@@ -32,8 +32,8 @@ import dev.ridehailing.mobile.domain.trip.TripRepository
 import dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingSession
 
 /**
- * Application composition container for `:app` (docs/02 §2.3, docs/05D §7.2 D-W03-06).
- * Provides explicit composition root wiring for dependencies without service locator drift (REV-D-02).
+ * Application composition container for `:app`.
+ * Provides explicit composition root wiring for dependencies without service locator drift.
  */
 interface AppContainer {
     val sessionProvider: SessionProvider
@@ -78,7 +78,7 @@ class DefaultAppContainer(
 ) : AppContainer {
     // The durable lifecycle store is composed first: logout invalidation is
     // wired into the auth repository and the stores guard both the Driver
-    // repository and the location source (D-W09-05). No production factory
+    // repository and the location source. No production factory
     // may silently fall back to an in-memory identity.
     override val driverLifecycleSessionStore: DriverLifecycleSessionStore =
         DataModule.createDriverLifecycleSessionStore(context)

@@ -23,7 +23,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- B-W05-01: real-Redis proof uses the centrally-pinned Testcontainers.Redis. -->
     <PackageReference Include="Testcontainers.Redis" />
     <!-- Slice 2: real-PostgreSQL proof. EF/Npgsql/Testcontainers families reuse
          the centrally-pinned versions (owner: C) — no new version pins. -->

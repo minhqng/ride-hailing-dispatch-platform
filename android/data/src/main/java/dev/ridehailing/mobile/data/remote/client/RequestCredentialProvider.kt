@@ -1,11 +1,11 @@
 package dev.ridehailing.mobile.data.remote.client
 
 /**
- * Neutral abstraction seam for HTTP request credential attachment (D-W03-01).
+ * Neutral abstraction seam for HTTP request credential attachment.
  *
  * Rules:
  * - Does NOT assume Bearer, JWT, cookie, or specific authorization schemes.
- * - When Member C's Identity contract is missing, [NoOpRequestCredentialProvider] performs
+ * - When Identity contract is missing, [NoOpRequestCredentialProvider] performs
  *   no-op credential application, ensuring production networking remains fail-closed.
  */
 interface RequestCredentialProvider {
@@ -32,7 +32,7 @@ data class RequestCredential(
 )
 
 /**
- * Production fail-closed implementation when Identity contract is pending from Member C.
+ * Production fail-closed implementation used when no identity credential is available.
  */
 class NoOpRequestCredentialProvider : RequestCredentialProvider {
     override suspend fun getCredential(): RequestCredential? = null

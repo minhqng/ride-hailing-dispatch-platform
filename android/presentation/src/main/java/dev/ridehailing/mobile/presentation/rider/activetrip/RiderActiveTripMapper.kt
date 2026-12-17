@@ -4,10 +4,10 @@ import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
- * Pure `TripSnapshot → RiderActiveTripUiState` mapping (A-W05-M01, docs/05A §9.2).
+ * Pure `TripSnapshot → RiderActiveTripUiState` mapping.
  *
  * Rules:
- * - Every canonical backend state in docs/01 §3.2 maps to its presentation.
+ * - Every canonical backend state maps to its presentation.
  * - Assignment-bearing states (DRIVER_RESERVED, DRIVER_ACCEPTED,
  *   READY_TO_START, IN_PROGRESS) require both [TripSnapshot.assignedDriverId]
  *   and [TripSnapshot.reservationId]; missing data maps to

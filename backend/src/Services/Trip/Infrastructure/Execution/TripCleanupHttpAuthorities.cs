@@ -57,8 +57,8 @@ public sealed class HttpDriverReleaseAuthority(HttpClient httpClient) : IDriverR
 /// surface — and is registered ONLY in Development when Trip has a Payment
 /// base address. Completion of VoidAuthorization
 /// obligations in production additionally needs a Payment-owned production
-/// void endpoint plus service authentication (open dependency, Payment/Member
-/// C owner); until then the executor never claims VoidAuthorization rows and
+/// void endpoint plus service authentication; until then the executor never claims
+/// VoidAuthorization rows and
 /// they stay visibly pending.
 ///
 /// The canonical identity is preserved: the void operation key is derived

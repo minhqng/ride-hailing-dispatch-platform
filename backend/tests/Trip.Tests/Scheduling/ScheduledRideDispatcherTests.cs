@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Scheduling;
 
-// Worker transition logic over the persistence port, with no database and no
-// real CreateRideHandler. Proves claim -> success/failure settling and the
-// three-attempt bound.
 public sealed class ScheduledRideDispatcherTests
 {
     private static readonly DateTime Now = new(2026, 12, 7, 10, 0, 0, DateTimeKind.Utc);

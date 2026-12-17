@@ -19,8 +19,7 @@ public sealed record NotificationDelivery(
     DateTimeOffset UpdatedAt);
 
 /// <summary>
-/// In-memory W4 worker skeleton. Notification-owned DB schema/atomic dedup
-/// arrives with the W9 consumer; this store cannot write business databases.
+/// In-memory notification store; it cannot write business databases.
 /// </summary>
 public sealed class NotificationStore
 {

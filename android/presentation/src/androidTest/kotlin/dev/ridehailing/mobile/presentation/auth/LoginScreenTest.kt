@@ -15,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose UI tests for the Auth screen shell (D-W02-08, D-W02-09).
+ * Instrumented Compose UI tests for the Auth screen shell.
  * Uses semantics/text selectors; verifies state rendering and action dispatch.
  */
 class LoginScreenTest {

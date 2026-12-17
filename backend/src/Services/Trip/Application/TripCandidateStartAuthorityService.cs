@@ -4,7 +4,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Application;
 
-// A-owned wire contract for the ordinary matching candidate-start precheck.
+// Wire contract for the ordinary matching candidate-start precheck.
 // Matching asks this before claiming an attempt; it is a bounded permission
 // observation, not a distributed lock. Trip still owns the assignment fence
 // and treats a reservation that arrives after cancellation as exact cleanup.

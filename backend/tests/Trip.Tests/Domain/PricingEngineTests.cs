@@ -3,8 +3,6 @@ using Trip.Domain.Pricing;
 
 namespace Trip.Tests.Domain;
 
-// Pure p1-v1 pricing proofs: versioned table, single half-away rounding rule,
-// minimum fare, additive breakdown, surge cap, promo caps and tax/commission.
 public sealed class PricingEngineTests
 {
     private static readonly DateTime At = PricingTestData.At;

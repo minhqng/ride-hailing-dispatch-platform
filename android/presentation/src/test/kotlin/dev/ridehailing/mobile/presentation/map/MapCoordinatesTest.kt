@@ -10,8 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure-JVM proofs for the map tap → [GeoPoint] conversion contract (W14 map
- * slice). The map component is an input device; these tests pin the exact
+ * Pure-JVM tests for the map tap → [GeoPoint] conversion contract. The map component is an input device; these tests pin the exact
  * validation, normalization and formatting behavior used by Rider Booking.
  */
 class MapCoordinatesTest {

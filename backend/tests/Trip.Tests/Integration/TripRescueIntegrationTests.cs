@@ -11,10 +11,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// W11 Ride Rescue proof on real PostgreSQL (docs/01 §4.5 RHI-026/027/028,
-// §6.9; docs/05A §15.4 A-W11-M10..M11). One Trip and one frozen fare survive
-// the superseded assignment; the newer matching round opens only after the
-// exact old release (and, when authorized, exact void) is conclusive.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
 {
@@ -27,16 +23,11 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
     private static MessageEnvelopeV1<JsonElement> DriverMessage(string type,
         TripIntegrationFact fact, long version) => new(Guid.NewGuid(), type, 1,
         DateTimeOffset.UtcNow, "rescue-flow", "rescue-cause", fact.DriverId!, version,
-        // The delivered W10 acceptance contract requires the business
-        // OperationId on DriverAccepted facts.
         JsonSerializer.SerializeToElement(
             type == "DriverAccepted" && fact.OperationId is null
                 ? fact with { OperationId = Guid.NewGuid() }
                 : fact, Web));
 
-    // PaymentEventV1 requires messageId == envelope.MessageId. Build the
-    // envelope first, then embed its id so the workflow's exact-identity check
-    // exercises the real C contract instead of a permissive stub.
     private static MessageEnvelopeV1<JsonElement> Payment(string type, Guid tripId,
         Guid operationId, string operationKey, string status, long amountMinor = 185000)
     {
@@ -58,9 +49,6 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
             "rescue-flow", "rescue-cause", operationId.ToString("D"), null, payload);
     }
 
-    // MatchingFailed requires the B-W09 result-identity binding: the payload's
-    // ResultIdentity is the event MessageId and WorkflowVersion is the envelope
-    // AggregateVersion. A malformed payload is rejected before any mutation.
     private static MessageEnvelopeV1<JsonElement> MatchingFailed(Guid tripId, int round)
     {
         var messageId = Guid.NewGuid();
@@ -159,8 +147,6 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
             Assert.Empty(await db.CleanupIntents.Where(x =>
                 x.TripId == trip.TripId && x.Kind == "VoidAuthorization").ToListAsync());
 
-            // W10 release authority: the durable cleanup intent is the
-            // obligation; no unroutable driver.release command is produced.
             Assert.Empty(await db.Outbox.Where(x =>
                 x.AggregateId == trip.TripId && x.MessageType == "ReleaseDriver").ToListAsync());
 
@@ -292,8 +278,6 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal(RescueTripStatus.Applied,
             (await RescueAsync(trip.TripId, lineage.DriverId)).Status);
 
-        // A foreign/old release identity settles only its own cleanup evidence;
-        // it must not conclude this rescue.
         await new TripMessageHandler(Options).HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, "driver-foreign", Guid.NewGuid()), 3), default);
 
@@ -392,9 +376,6 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
             trip.TripId, trip.RiderId, matching.Version);
         Assert.Equal(CancelTripStatus.Cancelled, cancelled.Status);
 
-        // The retained Trip-level authorization with no assignment is legal in
-        // the rescue terminal state: canonical reads and recovery must
-        // rehydrate it instead of failing closed on every access.
         var reread = await new CommittedRideReader(Options).GetTripAsync(trip.TripId, default);
         Assert.NotNull(reread);
         Assert.Equal(TripState.Cancelled, reread!.State);
@@ -508,9 +489,6 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
     [Fact]
     public async Task Legacy_trip_without_a_saga_rescues_without_authorizing_a_new_payment()
     {
-        // A Trip that reached DRIVER_ACCEPTED before Saga persistence existed
-        // has durable assignment truth but no workflow row. Insert it directly
-        // so the rescue is the first writer that has to adopt lineage.
         var legacy = Trip.Domain.Trip.Create(Guid.NewGuid(),
             "rider-rescue-legacy-" + Guid.NewGuid().ToString("N"),
             new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),

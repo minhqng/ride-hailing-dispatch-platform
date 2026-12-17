@@ -23,11 +23,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Test-only bearer scheme for the Driver internal endpoints. It maps two
-// exact configured credentials to the CleanupExecutor and TripService service
-// principals and stands in for the production Identity token issuer (declared
-// AUTH_RUNTIME_DEPENDENCY in both services). It never grants a Driver role,
-// never mints a Driver identity, and lives under tests/ only.
 public sealed class BearerCleanupExecutorOptions : AuthenticationSchemeOptions
 {
     public const string TestCleanupBearerToken = "test-cleanup-executor-bearer";
@@ -77,12 +72,6 @@ public sealed class BearerCleanupExecutorHandler(
     }
 }
 
-// Real cross-service cleanup E2E infrastructure: PostgreSQL containers for the
-// Trip, Driver and Payment owned databases plus real Redis for the Driver
-// projection, and production entrypoints for Driver and Payment behind
-// WebApplicationFactory. Trip hosts are created per test (they are cheap);
-// the cleanup executor is pumped deterministically with the REAL production
-// HTTP authority adapters bound to the in-process service servers.
 [CollectionDefinition(Name)]
 public sealed class TripCleanupE2ECollection : ICollectionFixture<TripCleanupE2EFixture>
 {
@@ -111,7 +100,6 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
     public string TripConnectionString => _tripPostgres.GetConnectionString();
 
     private string DriverConnectionString => _driverPostgres.GetConnectionString();
-    /// <summary>Driver connection string for direct evidence assertions/seeding.</summary>
     public string DriverDatabaseConnectionString => DriverConnectionString;
     /// <summary>Payment connection string for direct ledger assertions.</summary>
     public string PaymentConnectionString => _paymentPostgres.GetConnectionString();
@@ -119,21 +107,9 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
     /// <summary>Trip-owned data source for seeding and executor pumping.</summary>
     public NpgsqlDataSource TripDataSource => _tripDataSource!;
 
-    /// <summary>
-    /// Wipes cleanup rows in the shared Trip E2E database for a deterministic
-    /// next test. Each Trip host pumps its cleanup executor at startup;
-    /// leftover rows from a previous test would otherwise be claimed by the
-    /// WAF host's startup drain.
-    /// </summary>
     public async Task WipeCleanupDataAsync()
     {
         await using var connection = await _tripDataSource!.OpenConnectionAsync();
-        // Every Trip-owned child table declares its trips FK as Restrict, so
-        // the wipe must remove ALL of them before the parent row. Deleting
-        // only the two tables the first tests happened to need left any test
-        // that creates a pickup challenge (a real assignment does) failing
-        // here with 23001 instead of exercising the code under test. Child
-        // rows go first; the order below is most-dependent first.
         await using var command = connection.CreateCommand();
         command.CommandText = """
             DELETE FROM trip_chat_reads;
@@ -178,9 +154,6 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
             await driverDb.Database.MigrateAsync();
         }
 
-        // The Payment schema initializer is a hosted service on the real
-        // host; creating the tables here makes the operations table exist
-        // before the first drain regardless of host startup ordering.
         await using (var paymentConnection = new NpgsqlConnection(PaymentConnectionString))
         {
             await paymentConnection.OpenAsync();
@@ -197,9 +170,6 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
         var updater = new DriverProjectionUpdater(Mux, new DriverProjectionRedisOptions());
         Assert.True(await updater.EnsureFunctionAsync());
 
-        // The real Payment entrypoint with its owned PostgreSQL database.
-        // Development environment keeps the simulator surface mapped; the
-        // production schema comes from the owned Payment database.
         PaymentHost = new WebApplicationFactory<PaymentSvc::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -216,11 +186,6 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
         });
         _ = await PaymentHost.CreateClient().GetAsync("/health/live");
 
-        // The real Driver entrypoint with its owned PostgreSQL database and
-        // the real Redis projection; test-only bearer scheme stands in for
-        // the production Identity token issuer on the internal release
-        // endpoint (AUTH_RUNTIME_DEPENDENCY). No test header magic: the
-        // executor sends its real Authorization: Bearer credential.
         DriverHost = new WebApplicationFactory<DriverSvc::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -236,9 +201,6 @@ public sealed class TripCleanupE2EFixture : IAsyncLifetime
                 services.AddDbContext<DriverDbContext>(options =>
                     options.UseNpgsql(DriverConnectionString));
                 services.AddSingleton<TimeProvider>(TimeProvider.System);
-                // Scoped to mirror the production graph in Driver Program; a
-                // singleton lifetime would capture the scoped
-                // DbContextOptions and fail DI scope validation.
                 services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
                 services.AddScoped<DriverSvc::Driver.Application.ReserveDriverService>();
                 services.AddScoped<DriverSvc::Driver.Application.ReleaseDriverService>();

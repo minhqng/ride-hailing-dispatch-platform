@@ -1,4 +1,4 @@
-// Trip Slice-2 host: Slice-1 domain authority + CreateRide correctness
+// Trip service host: domain authority + CreateRide correctness
 // boundary (authenticated Rider, idempotent atomic create, one-active-Rider
 // DB enforcement, snapshot/error semantics). Integration side effects
 // use durable service-owned intents when Messaging:Enabled is configured.
@@ -54,13 +54,13 @@ if (matchingAdmission.Enabled &&
     throw new InvalidOperationException(
         "MatchingAdmission:Enabled requires ServiceIdentity:MatchingServiceSubject.");
 
-// Trip-owned persistence (W3 boundary: TripDbContext owns ONLY Trip schema).
+// Trip-owned persistence (TripDbContext owns only the Trip schema).
 // The connection string is read here, but the decision is resolve-time, not
 // startup-branching: the context is ALWAYS registered so test hosts can
 // replace its options per-host via ConfigureTestServices (no process-global
 // environment mutation). Without ConnectionStrings:TripDatabase the context
 // has no provider and business endpoints fail with 500 on use, while
-// health/info stay green (unchanged W3 semantics).
+// health/info stay green.
 var tripConnection = builder.Configuration.GetConnectionString(TripDbContext.ConnectionStringName);
 if (!string.IsNullOrWhiteSpace(tripConnection))
 {
@@ -261,7 +261,7 @@ if (driverOfferSweeperEnabled && !driverOfferSweeperRegistered)
     app.Logger.LogWarning(
         "Driver offer expiry sweeper not started: ConnectionStrings:TripDatabase and DriverAuthority:BaseUrl/BearerToken are required.");
 
-// docs/05A §16 A-W12-02: counters are process-global and the three gauges read
+// Counters are process-global and the three gauges read
 // Trip's own PostgreSQL schema, so bind them to the built host exactly once.
 // No hosted service is needed: observable gauges are pulled by the exporter.
 TripTelemetry.RegisterMetrics(app.Services);
@@ -303,7 +303,7 @@ app.MapSandboxPaymentEndpoints();
 // The rescue command is gated by the same decision that maps the replacement
 // authority endpoint: without a replacement consumer the command would move a
 // live Trip to RECOVERING with no way to open the next round
-// (DEC-W11-REPLACEMENT-TRANSPORT §6, default deny on both sides).
+// (default deny on both sides).
 app.MapDriverRideEndpoints(replacementEnabled);
 app.MapDriverOfferEndpoints();
 app.MapTripCandidateStartEndpoints();

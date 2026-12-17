@@ -7,13 +7,6 @@ using Xunit;
 
 namespace Trip.Tests.TrustClosure;
 
-// C-W13-M02 / RHI-023.
-//
-// Physical COMPLETED is terminal. A capture that is still pending or requires
-// review changes the receipt projection only; it must never roll the Trip back.
-// The receipt statuses are the same values Android maps to PendingCapture /
-// PendingReview, so a refresh displays "payment pending/review" while the ride
-// remains completed.
 public sealed class CaptureFailureReceiptTests
 {
     private static PaymentOperation Capture(global::Trip.Domain.Trip trip, DateTimeOffset now, params PaymentProviderMode[] modes)

@@ -1,12 +1,10 @@
 namespace Driver.Application;
 
 /// <summary>
-/// W7 guarded ReleaseDriver command (B-W07-02). Releases exactly the
-/// CURRENT reservation: <c>driverId + tripId + reservationId</c> fencing.
-/// An optional bounded <c>ReleaseReason</c> is audit only (never a fence).
-/// All identities arrive from the caller — the service never mints, invents
-/// or defaults an identity. Caller lineage does not participate in the
-/// ownership fence: only the exact trip and reservation do (docs/01 §6.7, §6.9).
+/// Guarded ReleaseDriver command. Releases exactly the current reservation, fenced by
+/// <c>driverId + tripId + reservationId</c>. The optional bounded <c>ReleaseReason</c> is
+/// audit only, never a fence. All identities come from the caller; caller lineage does not
+/// participate in the ownership fence.
 /// </summary>
 public sealed record ReleaseDriverRequest(
     string DriverId,

@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * State holder for the Rider trip-activity/history shell (D-W09-06, D-W09-07).
+ * State holder for the Rider trip-activity/history shell.
  *
  * Backend mode:
  * ```
@@ -28,7 +28,7 @@ import java.io.IOException
  * POST /rides/{tripId}/rating      → rating/tip for a COMPLETED Trip
  * ```
  * A repository that does not implement [RideProductRepository], or a backend
- * that answers 404 for the history endpoint, keeps the v1 behavior exactly:
+ * that answers 404 for the history endpoint, keeps the fallback behavior:
  * recovery pointer → per-Trip read → active lookup. No Trip, receipt or rating
  * is ever fabricated locally.
  */
@@ -168,7 +168,7 @@ class RiderTripHistoryViewModel(
                     if (generation != loadGeneration) return@launch
                     val failure = history.exceptionOrNull()
                     if (failure is UnsupportedOperationException) {
-                        // Backend predates the history endpoint: preserve v1.
+                        // Backend predates the history endpoint: use the fallback.
                         loadLegacy(generation, automatic)
                         return@launch
                     }
@@ -255,9 +255,8 @@ class RiderTripHistoryViewModel(
     }
 
     /**
-     * v1 behavior, preserved bit-for-bit for fixture/legacy wiring: the
-     * recovery pointer is a hint only, and exactly the server-confirmed Trips
-     * are presented.
+     * Fixture/legacy wiring: the recovery pointer is a hint only, and exactly the
+     * server-confirmed Trips are presented.
      */
     private suspend fun loadLegacy(generation: Long, automatic: Boolean = false) {
         val repository = tripRepository ?: return

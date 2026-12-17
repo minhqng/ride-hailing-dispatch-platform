@@ -13,32 +13,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Failing-first regression pin for the boundary where the shipped Driver
- * location pipeline actually dies.
+ * Regression pin for a failure thrown inside `driverApiService.uploadLocation(...)` before any
+ * response is read (for example an `IllegalArgumentException` from Retrofit resolving the response
+ * type). [RealDriverLocationUploader] must report the exception message, not only its class name,
+ * because such a failure never reaches the gateway access log.
  *
- * Device evidence (artifacts/driver-location-pipeline-repair/raw/run1/logcat.txt,
- * 13 consecutive attempts 23:04:49Z..23:07:23Z on the instrumented qaRelease
- * artifact) shows the sample travelling the whole way —
- *
- *   enqueued -> flush drained 1 -> request dispatched -> failure
- *
- * — and the failure being a plain `java.lang.IllegalArgumentException` thrown
- * *inside* `driverApiService.uploadLocation(...)` before any response is read.
- * [RealDriverLocationUploader] catches it at `catch (e: Exception)` and reports
- * only `e.javaClass.simpleName`, so the log line reads
- * "Location upload failed before a response was read: IllegalArgumentException."
- * and the single sentence that would name the cause is discarded. That is why a
- * deterministic, 100 %-reproducible failure survived two slices of runtime
- * forensics as "no evidence".
- *
- * Retrofit resolves the response type of a service method when it parses the
- * method, i.e. before any I/O, so a construction failure here is never visible
- * in a gateway access log — exactly what was observed (zero POST /driver/location
- * while the caller reports success at every earlier boundary).
- *
- * These tests use only the JDK dynamic proxy as the double: no new dependency,
- * no mock framework, and the production [RealDriverLocationUploader] with its
- * real [BoundedLocationBuffer].
+ * The double is a JDK dynamic proxy; the production [RealDriverLocationUploader] and
+ * [BoundedLocationBuffer] are real.
  */
 class RealDriverLocationUploaderRequestBuildFailureTest {
 

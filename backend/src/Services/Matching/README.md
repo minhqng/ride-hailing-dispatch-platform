@@ -1,79 +1,62 @@
-# Matching
+# Matching service
 
-Authority: MatchingRound/Stage/Attempt, ranking, Redis candidate projection.
+Finds a Driver for each trip round. Owns matching rounds, stages and attempts,
+candidate ranking and the Rider-facing nearby-drivers read model.
 
-Database: matching_db.
+- **Database:** `matching_db` (role `matching_app`).
+- **Redis:** reads the Driver-owned `driver:candidates` GEO set; never writes it.
+- **Dependencies:** BuildingBlocks; Trip and Driver over authenticated HTTP;
+  RabbitMQ.
 
-Dependencies: BuildingBlocks only; never another deployable service.
+## Flow
 
-Owner: B. Discovery/ranking and frozen round/attempt persistence are implemented.
+1. `MatchingIntakeWorker` consumes Trip's `RideRequested` (queue
+   `matching.intake.v1`) and records one round per trip round.
+2. `MatchingExecutionWorker` runs the stages. Each stage reads candidates from
+   Redis GEO (AVAILABLE, location ≤ 60 s old, matching vehicle type), ranks them
+   deterministically, asks Trip for permission to offer (`CandidateStartAuthority`)
+   and reserves the Driver through Driver (`DriverReservationAuthority`).
+3. A stage advances only after all its attempts have an outcome. A lost reply is
+   stored as `UNKNOWN` and reconciled with the same Driver/Trip/reservation ids;
+   it is never treated as a rejection.
+4. When every stage is exhausted the round ends `NO_DRIVER` and a
+   `MatchingFailed` event is written to the outbox in the same transaction; the
+   outbox worker publishes it and Trip marks the trip `MATCH_FAILED`.
+5. `MatchingCancellationWorker` (`matching.cancellation.v1`) stops a round when
+   the Rider cancels.
 
-Reservation execution is an explicitly invoked application primitive:
-`MatchingReservationExecutionService.StartAsync` requires `ICandidateStartGate`
-permission before the existing durable claim; `ReconcileAsync` observes an existing
-attempt with its original Driver/Trip/reservation/version identity. Inspection,
-Driver interaction and guarded round-locked finalization use separate scopes;
-no Matching connection or transaction is held during authority calls. Each
-invocation has a five-second authority budget, at most one query and one reserve.
-Optional same-identity retry also requires candidate permission.
+Default stages (`Matching:Progressive`): 3 km / 5 candidates, 10 km / 10,
+25 km / 20. The wide radii suit a two-device demo across districts; a dense
+city deployment would use smaller ones.
 
-Only exact, versioned ownership finalizes `RESERVED`. Exact historical release
-finalizes `REJECTED`; absent snapshots and negative reserve replies retain
-`UNKNOWN` because they do not exclude an earlier committed effect. Identity
-contradictions return an explicit invariant error and keep the attempt fenced.
-The round itself remains `PROCESSING`.
+## Ride Rescue
 
-Production registers unavailable Driver authority and a denying candidate gate
-for ordinary reservation execution. The W11 replacement command consumer is
-separate and opt-in: when `Matching:ReplacementAuthority:Enabled=true`, Matching
-hosts `matching.commands.v1`, calls the authenticated Trip authority and reads
-exact Driver release evidence without mutating Driver state. Both sides default
-to disabled. There is no ordinary reservation execution endpoint/worker or
-authenticated internal Driver reserve transport enabled. `DRIVER_BASE_URL`
-configures only the existing HTTP shell; it cannot enable reservation execution.
-Real Driver application-service adapters
-exist only in integration tests. Trip permission/epoch integration, Driver-owned
-event publication, late-reservation cleanup and C-owned transport remain external
-acceptance gates. See [reconciliation evidence](../../../../evidence/member-b/w07-unknown-reconciliation/README.md).
+With `Matching:ReplacementAuthority:Enabled=true`, `MatchingReplacementWorker`
+consumes Trip's replacement command (`matching.commands.v1`). It admits round
+N+1 only after Trip's authority endpoint grants it and Driver confirms that the
+old reservation was released. Trip's `ReplacementTransport:Enabled` must be on
+as well; enable the Matching consumer first and disable it first.
 
-## Local Outbox delivery readiness
+## Nearby drivers
 
-Apply `20261022020732_AddMatchingOutboxDelivery` before using this build.
-It extends the existing W8 `matching_outbox`; the terminal writer and atomic
-`NO_DRIVER + MatchingFailed` transaction remain unchanged. Existing rows retain
-their MessageId, Trip/round, type, stored envelope and creation time, with delivery
-state `PENDING` and attempt count zero.
+`GET /nearby-drivers` (Rider): 250 m grid cells with anonymous counts and
+distance buckets; cells with fewer than 3 drivers are hidden; radius clamped to
+200–5000 m, at most 20 cells. No driver ids, plates or raw coordinates. It is
+informational only and returns `503` (not an empty list) when Redis is down.
 
-`MatchingOutboxStore` claims with `FOR UPDATE SKIP LOCKED` in a short transaction,
-then returns the original stored envelope after commit. It requires explicit,
-validated attempt/lease/retry policy, parks exhausted work, and fences settlement
-by current worker, token and unexpired lease. Unknown outcomes cannot set `SENT`.
-Delivery updates never rebuild an envelope from the round's newer revision,
-including after cancellation, or change round/stage/attempt/result identity.
-Downgrade refuses to discard delivery evidence once a row has been processed.
+## Configuration
 
-No publisher, relay, worker or new endpoint is enabled. Trip consumes
-`MatchingFailed` under the canonical contract (messageId=resultIdentity,
-aggregateVersion=workflowVersion, current round required); joint wire/routing
-approval, authenticated transport, connected consumer acceptance and a
-production relay mode remain production gates. Local settlement tests simulate
-shared publish outcomes. The optional
-[isolated relay](Messaging/README.md) adds real relay-to-broker proofs,
-eligibility-aware claims and test-only worker registration, default off.
+| Key | Notes |
+|---|---|
+| `ConnectionStrings:MatchingDatabase`, `DatabaseMigrate:OnStartup` | Required for any worker |
+| `Messaging:Enabled` + `Messaging:*` | Outbox publisher and cancellation consumer |
+| `Matching:Ordinary:Enabled`, `PollMilliseconds` | Intake and execution workers; require the database, messaging and both authority URLs |
+| `CandidateStartAuthority:*`, `DriverReservationAuthority:*` | `BaseUrl` + `BearerToken` (MatchingService token) |
+| `Matching:ReplacementAuthority:Enabled`, `TripReplacementAuthority:*` | Ride Rescue consumer |
+| `Matching:Progressive` | Stage radii and candidate budgets |
 
-## Nearby Rider read model
+Startup fails when an enabled feature is missing a prerequisite. A process-local
+circuit breaker opens for 10 s after five consecutive Driver authority failures.
+`/dev/matching/diagnostics/{tripId}/{round}` is available in Development only.
 
-`GET /nearby-drivers` is a Rider-only, privacy-limited read over the same Redis
-GEO projection used by discovery: 250 m grid aggregation, k-anonymity
-suppression below three drivers per cell, anonymous count/distance buckets, and
-no driver ids, plates, reservation ids, or raw driver coordinates. Radius is
-clamped to 200-5000 m and cells to 20. It is advisory only and cannot assign a
-driver. Redis failure is `503`, never an empty result. See
-[docs/07 — Matching/Ride Rescue](../../../../docs/07-product-features-and-flows.md).
-
-SSE invalidation is intentionally not added in this slice: Matching cannot
-prove Rider/Driver trip ownership without crossing the Trip boundary, and the
-current Gateway forwarder is not a streaming transport. FCM remains a hint and
-clients refetch canonical Trip state. The same document records the required
-auth, ownership, heartbeat, connection-bound and hint-only preconditions for a
-future SSE slice.
+Tests: `backend/tests/Matching.Tests`, `backend/tests/DriverMatching.Integration`.

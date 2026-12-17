@@ -3,13 +3,6 @@ using Driver.Infrastructure.Persistence;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL N-way contention proofs (B-W06-05…B-W06-09, §24 matrix).
-// One SHARED service instance per scenario (no process-local semaphore as
-// authority — the single-row FOR UPDATE lock is the only contention
-// control). Start synchronization uses a Barrier (never sleeps,
-// never retry-until-pass); the final authoritative DB state is the oracle.
-// Every load-bearing scenario repeats 3 controlled times with fresh
-// identities; first-attempt failures are reported, never retried-until-green.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReserveDriverConcurrencyTests
 {
@@ -34,10 +27,6 @@ public sealed class ReserveDriverConcurrencyTests
         ReserveDriverService svc,
         IReadOnlyList<ReserveDriverRequest> requests)
     {
-        // Async start gate (never a blocking Barrier, never sleeps, never
-        // retry-until-pass): all actors begin ReserveAsync together without
-        // parking 100 threadpool threads, so a timeout implicates the
-        // database path rather than runner thread starvation.
         var gate = new StartGate(requests.Count);
         using var gateCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         var tasks = requests.Select(req => Task.Run(async () =>
@@ -148,9 +137,6 @@ public sealed class ReserveDriverConcurrencyTests
     [Fact]
     public async Task TwoDrivers_SameTrip_ExactlyOneActiveOwner()
     {
-        // Active-trip uniqueness (§13 B): one trip cannot be simultaneously
-        // reserved by two drivers. Exactly one winner; the loser is narrowly
-        // classified (never a same-driver replay).
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -190,9 +176,6 @@ public sealed class ReserveDriverConcurrencyTests
     [Fact]
     public async Task TwoDrivers_SameReservation_ExactlyOneOwner()
     {
-        // Reservation-identity uniqueness (§14): one R cannot own two
-        // drivers. No second reservation, no false replay success, no
-        // partially mutated loser row.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();

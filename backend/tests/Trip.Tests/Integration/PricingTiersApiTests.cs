@@ -8,10 +8,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP proofs for GET /pricing/tiers on the REAL Trip Program entrypoint.
-// The endpoint is read-only: no database, destination or quote lock. Every
-// number must come from the deployment-owned PricingTable, never a client or
-// demo literal.
 public sealed class PricingTiersApiTests : IClassFixture<TripApiFactory>
 {
     private readonly TripApiFactory _factory;

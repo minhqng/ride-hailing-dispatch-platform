@@ -6,7 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace Identity;
 
 /// <summary>
-/// Production identity slice configuration. All secrets arrive from
+/// Production identity configuration. All secrets arrive from
 /// configuration/environment; nothing here is committed. The guard fails
 /// startup instead of issuing tokens that cannot be verified or protecting MFA
 /// secrets with a placeholder key.

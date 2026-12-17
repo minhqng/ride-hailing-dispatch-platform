@@ -8,10 +8,6 @@ using Npgsql;
 
 namespace Matching.Tests;
 
-// U1 production composition proofs against the REAL Matching host: the local
-// claim/uncertainty/recovery primitive resolves only when the Matching
-// database is configured, with no new HTTP routes, no transport credentials,
-// and no background worker that begins remote actions.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingClaimHostTests
 {

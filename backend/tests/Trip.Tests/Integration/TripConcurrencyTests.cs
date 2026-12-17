@@ -6,10 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Deterministic stale-writer proof on real PostgreSQL with two independent
-// DbContexts. No threads, no delays, no retries: Context A commits Version
-// N -> N+1, then Context B (loaded at N) must fail instead of silently
-// overwriting the winner.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripConcurrencyTests
 {
@@ -107,7 +103,6 @@ public sealed class TripConcurrencyTests
             }
         }
 
-        // Hold a tracked v1 row, then move the database to v2 underneath it.
         await using var holder = CreateDbContext();
         var held = await holder.Trips.SingleAsync(r => r.TripId == tripId);
         Assert.Equal(1, held.Version);
@@ -122,8 +117,6 @@ public sealed class TripConcurrencyTests
             await new TripRepository(winner).SaveAsync(winning);
         }
 
-        // The held v1 entry must fail at the database WHERE version = 1,
-        // proving Version is a real EF concurrency token, not decoration.
         holder.Entry(held).Property(r => r.State).CurrentValue = "RECOVERING";
         await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => holder.SaveChangesAsync());
     }

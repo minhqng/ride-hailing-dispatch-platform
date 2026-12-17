@@ -5,10 +5,6 @@ using Driver.Tests.Integration;
 
 namespace Driver.Tests.Integration;
 
-// W05 vertical-slice proof (D-W05-01/02/05/06): real Driver HTTP seam over a
-// real-Redis derived projection, discovered through the real Matching
-// candidate path shape (GEO + projection hash). Each test uses a unique
-// driver identity; FLUSHALL isolation per test.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
 {
@@ -60,7 +56,6 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
             var offlineState = await client.GetAsync("/driver/state");
             Assert.Equal(HttpStatusCode.OK, offlineState.StatusCode);
 
-            // GoOnline with a fresh fix records AVAILABLE v1.
             var online = await client.PostAsJsonAsync("/driver/go-online",
                 GoOnlineBody("sess-1", 1, "m-1", MetersNorth(100), 106.6820));
             Assert.Equal(HttpStatusCode.OK, online.StatusCode);
@@ -75,7 +70,7 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
             Assert.Equal(driverId, stateDoc.GetProperty("driverId").GetString());
             Assert.Equal("AVAILABLE", stateDoc.GetProperty("status").GetString());
 
-            // Projection is discoverable through the B-owned namespace.
+            // Projection is discoverable through the driver-location namespace.
             var geo = await _redis.Db.GeoPositionAsync(
                 RedisProjectionFunction.CandidatesGeoKey, driverId);
             Assert.NotNull(geo);
@@ -111,7 +106,6 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
             var duplicateDoc = await duplicate.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
             Assert.Equal("IGNORED_AS_STALE", duplicateDoc.GetProperty("code").GetString());
 
-            // GoOffline removes GEO membership; the driver is ineligible.
             var offline = await client.PostAsJsonAsync("/driver/go-offline", new
             {
                 deviceSessionId = "sess-1",

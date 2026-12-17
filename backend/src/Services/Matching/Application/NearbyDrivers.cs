@@ -14,14 +14,13 @@ public sealed record NearbyDriverQuery(
     int MaxResults);
 
 /// <summary>
-/// Nearby read-model server policy (docs/MATCHING-REALTIME.md).
+/// Nearby read-model server policy.
 ///
-/// This endpoint is a PRIVACY-LIMITED projection, not a location feed:
-/// exact driver positions are consumed server-side only to aggregate into a
-/// fixed 250 m grid. Cells with fewer than three eligible drivers are omitted
-/// (k-anonymity), and the response carries only coarse cell centres plus
-/// anonymous count buckets. Driver ids, plates, reservation ids and raw
-/// coordinates never cross the API boundary.
+/// This endpoint is a privacy-limited projection, not a location feed: exact driver positions
+/// are consumed server-side only to aggregate into a fixed 250 m grid. Cells with fewer than
+/// three eligible drivers are omitted (k-anonymity), and the response carries only coarse cell
+/// centres plus anonymous count buckets. Driver ids, plates, reservation ids and raw coordinates
+/// never cross the API boundary.
 /// </summary>
 public static class NearbyDriversPolicy
 {
@@ -112,8 +111,8 @@ public static class NearbyDriversPolicy
 }
 
 /// <summary>
-/// Internal discovery evidence. <see cref="DriverId"/> is used only to join the
-/// Redis GEO member with its projection metadata and is never serialized.
+/// Internal discovery point. <see cref="DriverId"/> only joins the GEO member with its projection
+/// metadata and is never serialized.
 /// </summary>
 public sealed record NearbyDriverPoint(
     string DriverId,

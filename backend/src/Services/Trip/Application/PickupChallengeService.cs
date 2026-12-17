@@ -20,7 +20,7 @@ public sealed record PickupVerifyResult(PickupVerifyStatus Status, int Remaining
     TimeSpan? RetryAfter = null, Guid? ChallengeId = null);
 
 /// <summary>
-/// A-owned current-assignment PickupChallenge service. Verification and Start
+/// Current-assignment PickupChallenge service. Verification and Start
 /// share the Trip row lock; the challenge row carries attempts/expiry and is
 /// never exposed through the shared Trip snapshot.
 /// </summary>

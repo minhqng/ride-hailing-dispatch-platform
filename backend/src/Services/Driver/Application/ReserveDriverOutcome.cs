@@ -1,16 +1,13 @@
 namespace Driver.Application;
 
 /// <summary>
-/// Minimal typed outcomes for the W6 ReserveDriver primitive (B-W06-01…
-/// B-W06-03). No HTTP, no general result framework. Caller cancellation
-/// propagates as <see cref="OperationCanceledException"/>, never as an
-/// outcome. Unexpected invariants and bug-class database errors stay loud
-/// (exceptions), never mapped to these outcomes.
+/// Typed outcomes for the ReserveDriver command. Caller cancellation propagates as
+/// <see cref="OperationCanceledException"/>; unexpected invariants and bug-class database
+/// errors stay loud (exceptions).
 ///
-/// Replay identity: same <c>(driverId, tripId, reservationId)</c> already
-/// current → <see cref="ReplaySuccess"/> with no write and no increment.
-/// Same reservationId with a contradictory trip binding is never replay
-/// success — it is <see cref="DifferentReservationConflict"/>.
+/// Same <c>(driverId, tripId, reservationId)</c> already current is <see cref="ReplaySuccess"/>
+/// with no write. Same reservationId with a contradictory trip binding is
+/// <see cref="DifferentReservationConflict"/>, never replay success.
 /// </summary>
 public abstract record ReserveDriverOutcome
 {
@@ -20,8 +17,8 @@ public abstract record ReserveDriverOutcome
 
     /// <summary>
     /// First success: AVAILABLE + expectedVersion matched, now
-    /// RESERVED(R,T) at exactly original version + 1. Carries the bounded
-    /// post-commit projection seam (W6: always deferred, never authority).
+    /// RESERVED(R,T) at exactly original version + 1. Carries the bounded post-commit
+    /// projection seam (never authority).
     /// </summary>
     public sealed record Reserved(
         string DriverId,

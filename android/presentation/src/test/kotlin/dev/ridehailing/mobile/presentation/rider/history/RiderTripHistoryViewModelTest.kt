@@ -25,7 +25,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 /**
- * D-W09-S6 activity/history shell ViewModel oracle.
+ * activity/history shell ViewModel oracle.
  *
  * The shell presents exactly what the canonical contracts confirm: per-Trip
  * readback (terminal-readable) and the active lookup. No history endpoint is

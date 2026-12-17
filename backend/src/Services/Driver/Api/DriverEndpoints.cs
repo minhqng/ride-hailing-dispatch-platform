@@ -25,28 +25,23 @@ public static class DriverEndpoints
         app.MapPost("/driver/location", HandleLocationAsync).RequireAuthorization("Driver");
         app.MapPost("/driver/session-recoveries", HandleRecoveryAsync).RequireAuthorization("Driver");
         app.MapGet("/driver/session-recoveries/{requestId:guid}", HandleRecoveryLookupAsync).RequireAuthorization("Driver");
-        // Service-to-service current location read for Trip's Rider map. It is
-        // read-only and scoped to Driver's own authority: unknown drivers and
-        // rows without a complete location both fail closed as unavailable.
+        // Service-to-service current location read for Trip's Rider map. Read-only; unknown
+        // drivers and rows without a complete location both fail closed as unavailable.
         app.MapGet("/internal/driver/{driverId}/location", HandleInternalLocationAsync)
             .RequireAuthorization("TripService");
         // Service-to-service Rider-visible profile read. Only configured
         // fields are returned; unknown drivers fail closed as unavailable.
         app.MapGet("/internal/driver/{driverId}/profile", HandleInternalProfileAsync)
             .RequireAuthorization("TripService");
-        // service-to-service release surface for the Trip
-        // cancellation cleanup executor. Same authorization boundary as the
-        // Driver endpoints (authenticated, role-gated); the caller identity
-        // is a cleanup service principal, never a Driver. The ReleaseDriver
-        // fence below is the only writer of driver reservation state.
-        // Production service identity and transport approval are still dependencies.
-        // This route exercises the owned release authority only in development.
+        // Service-to-service release surface for the Trip cancellation cleanup executor. The
+        // caller is a cleanup service principal, never a Driver; the ReleaseDriver fence is
+        // the only writer of driver reservation state. Development only.
         if (app.Environment.IsDevelopment())
             app.MapPost("/internal/driver/release", HandleInternalReleaseAsync)
                 .RequireAuthorization("CleanupExecutor");
     }
 
-    // Android wire DTOs remain unchanged.
+    // Android wire DTOs.
     public sealed record GoOnlineBody(
         string? DeviceSessionId,
         long SequenceNo,
@@ -213,9 +208,8 @@ public static class DriverEndpoints
     };
 
     /// <summary>
-    /// Read-only authoritative location for one Driver. The Trip service is the
-    /// only caller; the response never invents coordinates and an incomplete
-    /// row is indistinguishable from an unknown Driver.
+    /// Read-only authoritative location for one Driver (Trip service only). Never invents
+    /// coordinates; an incomplete row is indistinguishable from an unknown Driver.
     /// </summary>
     private static async Task<IResult> HandleInternalLocationAsync(
         string driverId, IServiceProvider services, CancellationToken ct)
@@ -256,9 +250,8 @@ public static class DriverEndpoints
             statusCode: StatusCodes.Status404NotFound);
 
     /// <summary>
-    /// Read-only authoritative profile for one Driver. The Trip service is the
-    /// only caller; an unknown Driver is indistinguishable from one without a
-    /// profile, and no name/vehicle/plate is ever synthesized.
+    /// Read-only authoritative profile for one Driver (Trip service only). An unknown Driver
+    /// is indistinguishable from one without a profile; no value is ever synthesized.
     /// </summary>
     private static async Task<IResult> HandleInternalProfileAsync(
         string driverId, IServiceProvider services, CancellationToken ct)
@@ -284,10 +277,9 @@ public static class DriverEndpoints
     }
 
     /// <summary>
-    /// Read-only authoritative profile for the authenticated Driver. The
-    /// subject is taken only from the validated principal; a missing row is a
-    /// stable 404 envelope. Trip-owned rating aggregates are null here because
-    /// this service never reads another service's database.
+    /// Read-only authoritative profile for the authenticated Driver. The subject comes only
+    /// from the validated principal; a missing row is a stable 404 envelope. Rating
+    /// aggregates are null here because they are Trip-owned.
     /// </summary>
     private static async Task<IResult> HandleOwnProfileAsync(
         HttpContext http, IServiceProvider services, CancellationToken ct)
@@ -398,9 +390,8 @@ public static class DriverEndpoints
 
     private static IResult AuthoritativeOk(HttpContext http, DriverStateContract state, ReservationProjectionOutcome projection)
     {
-        // The body remains Android-compatible. Projection degradation is a
-        // separately observable post-commit condition, never a false claim
-        // about the committed PostgreSQL transition.
+        // The body stays Android-compatible. Projection degradation is a separately
+        // observable post-commit condition, never a claim about the committed transition.
         http.Response.Headers["X-Driver-Projection"] = projection.Result == ReservationProjectionResult.Applied
             ? "applied"
             : "degraded";
@@ -446,9 +437,8 @@ public static class DriverEndpoints
             currentReservationId?.ToString(), sessionEpoch);
 
     /// <summary>
-    /// Cleanup executor release request. Identity is the exact (driver,
-    /// reservation, trip) fence from the cancelling trip — never an expected
-    /// version, matching the ReleaseDriverService doc.
+    /// Cleanup executor release request. Identity is the exact (driver, reservation, trip)
+    /// fence from the cancelling trip, never an expected version.
     /// </summary>
     public sealed record InternalReleaseBody(
         Guid TripId,
@@ -459,12 +449,9 @@ public static class DriverEndpoints
     public sealed record InternalReleaseOutcome(string Outcome, string? Detail);
 
     /// <summary>
-    /// Service-surface release: same ReleaseDriverService guarded identity
-    /// (exactly-one-row update, history fence, replay idempotence under the
-    /// same (D,T,R)) regardless of who authenticated. 200 carries the
-    /// authoritative verdict; 503 UNKNOWN_COMMIT keeps possible-commit
-    /// semantics so callers reconcile the same identity. Errors never
-    /// promise a zero durable effect.
+    /// Service-surface release with the same ReleaseDriverService guarded identity. 200
+    /// carries the authoritative verdict; 503 UNKNOWN_COMMIT keeps possible-commit semantics
+    /// so callers reconcile the same identity. Errors never promise a zero durable effect.
     /// </summary>
     private static async Task<IResult> HandleInternalReleaseAsync(
         InternalReleaseBody request, IServiceProvider services, CancellationToken ct)

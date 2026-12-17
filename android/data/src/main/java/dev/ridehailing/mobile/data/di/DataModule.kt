@@ -74,7 +74,7 @@ private val Context.driverLifecyclePreferencesDataStore: DataStore<Preferences> 
 private val Context.driverAcceptPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "driver_accept")
 
 /**
- * Data layer factory boundary (docs/02 §2.6).
+ * Data layer factory boundary.
  * Encapsulates concrete HTTP client, Retrofit, and DataStore creation so that
  * :app and :presentation do not import transport or network libraries directly.
  */
@@ -146,7 +146,7 @@ object DataModule {
         recoveryPreferencesRepository: RecoveryPreferencesRepository? = null
     ): AuthRepository {
         // Logout must invalidate the durable Driver lifecycle generation
-        // (D-W09-05): stale account callbacks may not acquire a new command
+        //: stale account callbacks may not acquire a new command
         // identity after an account switch. Wiring is mandatory so the
         // invalidation hook cannot be silently dropped in production.
         // Recovery/presentation hints are device-global, not account-scoped;
@@ -162,8 +162,8 @@ object DataModule {
         sessionProvider: SessionProvider? = null,
         credentials: RequestCredentialProvider = NoOpRequestCredentialProvider(),
         authenticator: AuthorizationRefresher? = null): TripRepository {
-        // Only permit fixtures in explicit debug mode when configured (docs/05D §7.2 D-W03-06).
-        // Release builds strictly require real repository wiring (ARCH-RH-004).
+        // Only permit fixtures in explicit debug mode when configured.
+        // Release builds strictly require real repository wiring.
         return if (config.isDebug && config.useFixtures) {
             FixtureTripRepository()
         } else {
@@ -266,14 +266,13 @@ object DataModule {
         credentials: RequestCredentialProvider = NoOpRequestCredentialProvider(),
         authenticator: AuthorizationRefresher? = null
     ): DriverRepository {
-        // Enforces ARCH-RH-004: Release builds never bind fixtures.
-        // The W05 Driver HTTP seam is mapped, so production binds the real
-        // repository; Unavailable* adapters are retained for explicit
-        // fallback only and are no longer the default.
+        // Release builds never bind fixtures.
+        // The Driver HTTP seam is mapped, so production binds the real
+        // repository; Unavailable* adapters are for explicit fallback only.
         if (config.isDebug && config.useFixtures) {
             return FixtureDriverRepository()
         }
-        // D-W09-05: production driver commands must allocate session and
+        // production driver commands must allocate session and
         // sequence identities from the durable DataStore-backed session
         // store. A null store would silently fall back to an in-memory
         // counter that resets on process restart; production wiring must
@@ -361,7 +360,7 @@ object DataModule {
         context: Context,
         lifecycleSessionStore: DriverLifecycleSessionStore? = null
     ): DriverLocationSource {
-        // D-W09-05: production location minting must allocate identities
+        // production location minting must allocate identities
         // from the durable store so a stale account callback can never mint
         // the new account's session or sequence. A null store would silently
         // fall back to an in-memory per-sample counter; production wiring

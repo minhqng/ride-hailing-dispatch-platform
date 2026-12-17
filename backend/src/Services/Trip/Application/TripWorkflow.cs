@@ -15,7 +15,7 @@ public static class TripWorkflow
     private const string RescuedStep = "RESCUED";
 
     // Payment operation identity is per logical Trip effect, never per Driver
-    // assignment or Matching round (docs/01 §1.3, §6.9; docs/05C §2.4).
+    // assignment or Matching round.
     // Keep the three-argument overload for callers that also carry assignment
     // lineage; matchingRound is intentionally not part of Payment identity.
     public static string OperationKey(Guid tripId, string kind) => $"trip:{tripId:N}:{kind}:v1";
@@ -105,7 +105,7 @@ public static class TripWorkflow
         if (saga is null) saga = AdoptOrCreate(db, trip, now);
         if (saga is null) return;
 
-        // W11 Ride Rescue: the superseded round is compensated by its OWN Saga.
+        // Ride Rescue: the superseded round is compensated by its own Saga.
         // The Trip stays RECOVERING with the old matchingRound until the exact
         // release (and, when an authorization succeeded, its exact void) is
         // conclusive. A replacement round gets a separate Saga and fresh
@@ -373,7 +373,7 @@ public static class TripWorkflow
         var isVoid = operationKey == saga.VoidKey;
         if (!isAuth && !isCapture && !isVoid) return "StaleNoOp";
         var payload = envelope.Payload;
-        // The existing C PaymentEventV1 wire contract. Never accept a result
+        // PaymentEventV1 wire contract. Never accept a result
         // for another Trip, fare, operation or envelope under a coincidentally
         // equal key.
         if (!payload.TryGetProperty("tripId", out var tripProperty) || !tripProperty.TryGetGuid(out var payloadTripId) ||
@@ -588,10 +588,10 @@ public static class TripWorkflow
         var fresh = cleanup.ConfirmedAt is null;
         cleanup.ConfirmedAt ??= now;
 
-        // W11 Ride Rescue: only a conclusive release of the EXACT retained old
+        // Ride Rescue: only a conclusive release of the exact retained old
         // assignment may open the newer matching round. An UNKNOWN/absent
         // release outcome never reaches this method and therefore leaves the
-        // Trip RECOVERING with its matchingRound unchanged (RHI-027).
+        // Trip RECOVERING with its matchingRound unchanged.
         if (trip.State == TripState.Recovering &&
             trip.AssignedDriverId == driverId && trip.ReservationId == reservationId &&
             trip.MatchingRound == round)
@@ -616,7 +616,7 @@ public static class TripWorkflow
         return fresh;
     }
 
-    // W11 rescue conclusion: the exact release AND (when an authorization
+    // Rescue conclusion: the exact release and (when an authorization
     // succeeded) the exact void must be conclusive. An unresolved authorization
     // outcome keeps the Trip RECOVERING; it never opens a newer round.
     private static async Task TryCompleteRescueAsync(TripDbContext db, Domain.Trip trip, TripSaga saga,
@@ -757,7 +757,7 @@ public static class TripWorkflow
         if (voidIntent is { ConfirmedAt: null })
         {
             // An already-visible review is not cleared by a duplicate release
-            // repair: the void outcome is still unknown until C confirms it.
+            // repair: the void outcome is still unknown until Payment confirms it.
             saga.Move("PAYMENT_VOID_PENDING",
                 saga.Status == "REQUIRES_REVIEW" ? "REQUIRES_REVIEW" : CompensationPending,
                 saga.VoidKey, now, saga.FailureCode);

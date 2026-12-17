@@ -4,11 +4,6 @@ using Testcontainers.PostgreSql;
 
 namespace Identity.Tests;
 
-/// <summary>
-/// One real PostgreSQL container, one real Identity host (the actual Program
-/// entrypoint) configured with the production slice. The host applies the
-/// migration at startup, so every test exercises migrated schema.
-/// </summary>
 public sealed class IdentityTestHost : IAsyncLifetime
 {
     public const string Issuer = "identity-production-test-issuer";

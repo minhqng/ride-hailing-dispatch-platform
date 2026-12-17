@@ -10,9 +10,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for trip-scoped chat: participant authorization,
-// active-state gate, validation, ordered cursor pagination, flood guard and
-// database uniqueness. Auth uses the shared test-only header scheme.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripChatApiTests : IClassFixture<TripApiFactory>
 {
@@ -86,9 +83,6 @@ public sealed class TripChatApiTests : IClassFixture<TripApiFactory>
         }
 
         await using var db = new TripDbContext(Options);
-        // The shared PostgreSQL container starts empty; migration normally
-        // happens when the first API host is created. Tests seed rows first,
-        // so make the schema explicit here (idempotent).
         await db.Database.MigrateAsync();
         await new TripRepository(db).AddAsync(trip);
         return trip;

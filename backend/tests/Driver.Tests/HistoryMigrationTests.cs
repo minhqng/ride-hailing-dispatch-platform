@@ -5,10 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL migration proofs for W7 Slice 1 (P1/P2, §§13–14): fresh
-// W7 migration creates the history table with its full constraint/index
-// inventory; a W6 database with an existing active reservation upgrades
-// with R/T/version preserved and truthful backfill; Down stays scoped.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class HistoryMigrationTests
 {
@@ -90,9 +86,6 @@ public sealed class HistoryMigrationTests
     [Fact]
     public async Task W6ActiveReservation_Upgrades_BackfilledReplayReleaseQuery()
     {
-        // Simulate the real upgrade path: a W6 database (migrated ONLY to
-        // the W6 guard migration) holding an active reservation, then the
-        // W7 migration applies on top.
         var cs = await CreateFreshDatabaseAsync(_pg.ConnectionString);
         var options = OptionsFor(cs);
 
@@ -106,9 +99,6 @@ public sealed class HistoryMigrationTests
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         var beforeUpgrade = new DateTime(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);
-        // The current EF model has lifecycle-fence columns, but this database
-        // intentionally stops at the pre-fence schema. Seed it through the
-        // historical physical contract, then apply every later migration.
         await using (var seed = new NpgsqlConnection(cs))
         {
             await seed.OpenAsync();
@@ -125,7 +115,6 @@ public sealed class HistoryMigrationTests
             Assert.Equal(1, await command.ExecuteNonQueryAsync());
         }
 
-        // Apply the W7 migration on top of the W6 state.
         await using (var db = new DriverDbContext(options))
             await db.Database.MigrateAsync();
 
@@ -139,8 +128,6 @@ public sealed class HistoryMigrationTests
             Assert.Equal(r, row.ReservationId);
             Assert.Equal(t, row.ReservedTripId);
 
-            // One corresponding historical record, active, truthfully
-            // timestamped (migration-observed updated_at, not invented).
             var history = await db.ReservationHistory.AsNoTracking()
                 .SingleAsync(h => h.ReservationId == r);
             Assert.Equal(driverId, history.DriverId);

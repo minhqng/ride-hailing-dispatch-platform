@@ -1,8 +1,0 @@
-
-dev.ridehailing.mobile.presentation.a11y.CoreScreenAccessibilityTest:........................................
-
-Time: 1,040.522
-
-OK (40 tests)
-
-

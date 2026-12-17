@@ -8,8 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Driver.Application;
 
 /// <summary>
-/// W7 Driver-owned guarded ReleaseDriver application primitive (B-W07-02,
-/// B-W07-03; docs/01 §6.7, §6.9; docs/02 §12.4).
+/// Guarded ReleaseDriver command.
 ///
 /// Algorithm:
 /// <code>
@@ -24,27 +23,19 @@ namespace Driver.Application;
 /// post-commit projection refresh outside the transaction (never authority)
 /// </code>
 ///
-/// Release-target policy (task §18; docs/01 §3.1 "according to policy"):
-/// success always lands AVAILABLE. OFFLINE is reachable only via explicit
-/// <c>GoOffline</c>. Rationale: the Driver DB owns no location-validity gate
-/// for AVAILABLE; the post-commit projection re-indexes the last
-/// authoritative position at the new revision, and Matching freshness still
-/// excludes stale samples. No location/session data is fabricated to justify
-/// any other target.
+/// Release always lands AVAILABLE; OFFLINE is reachable only via explicit <c>GoOffline</c>.
+/// The post-commit projection re-indexes the last authoritative position and Matching
+/// freshness still excludes stale samples.
 ///
-/// Replay/exactly-once (§19): the first success increments once and marks
-/// history once; a retry of the same (D,T,R) observes durable history and
-/// returns <c>ReplayAlreadyReleased</c> with no second write.
+/// Replay: the first success increments once and marks history once; a retry of the same
+/// (D,T,R) observes durable history and returns <c>ReplayAlreadyReleased</c> with no write.
 ///
-/// ABA safety (§20): the mutation predicate fences on the CURRENT
-/// (reservationId, reservedTripId). A late Release(R1) against current R2
-/// matches zero rows as a mutation and classifies as
-/// <c>StaleReservationConflict</c> — R2 untouched, R1 never resurrected.
+/// ABA safety: the mutation predicate fences on the current (reservationId, reservedTripId),
+/// so a late Release(R1) against current R2 matches zero rows and classifies as
+/// <c>StaleReservationConflict</c>.
 ///
-/// Rules mirror Reserve: one row locked first, then targeted history work;
-/// no Redis/HTTP/Matching I/O inside the transaction; per-call DbContext;
-/// version increments exactly once per successful transition and never on
-/// replay/conflict/validation/lookup.
+/// Like Reserve: one row locked first, no Redis/HTTP/Matching I/O inside the transaction,
+/// per-call DbContext, and the version increments exactly once per successful transition.
 /// </summary>
 public sealed class ReleaseDriverService
 {
@@ -163,9 +154,8 @@ public sealed class ReleaseDriverService
                     if (request.RuntimeCommand is { } guarded)
                     {
                         var lineageHistory = await db.ReservationHistory.AsNoTracking().SingleOrDefaultAsync(x => x.ReservationId == request.ReservationId, ct);
-                        // Pre-start compensation wins a concurrent acceptance of the
-                        // SAME reservation. Only that durable, known revision may
-                        // intervene; ownership and current-row CAS remain exact.
+                        // Pre-start compensation wins a concurrent acceptance of the SAME
+                        // reservation; ownership and current-row CAS remain exact.
                         var acceptance = row.Version == guarded.ExpectedVersion ? null : await db.RuntimeOperations.AsNoTracking()
                             .SingleOrDefaultAsync(x => x.Kind == "Accept" && x.DriverId == request.DriverId && x.ReservationId == request.ReservationId, ct);
                         var acceptanceOnly = lineageHistory?.VersionAtReserve == guarded.ExpectedVersion &&

@@ -37,7 +37,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * F-01 ownership proof: Activity recreation must not mint a second tracking
+ * ownership test: Activity recreation must not mint a second tracking
  * coordinator. A host and its ViewModel resolve the process-retained session,
  * so surviving and recreated owners observe one collector and one state.
  */
@@ -252,7 +252,7 @@ class DriverTrackingActivityRecreationTest {
     fun `per-composition coordinator construction yields two collectors`() = runTest {
         // This mirrors the reviewed pre-repair ownership: one coordinator per
         // composition. It demonstrates the observable failure the retained
-        // owner removes; reverting production to this pattern fails F-01.
+        // owner removes; reverting production to this pattern fails.
         val source = CountingLocationSource()
         val oldHostA = DriverTrackingCoordinator(source)
         val oldHostB = DriverTrackingCoordinator(source)

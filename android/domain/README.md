@@ -1,9 +1,14 @@
 # `:domain`
 
-Pure Kotlin/JVM. Future home of typed IDs, Trip/Driver/Matching snapshots,
-`AppError`/`RetryDirective`, repository ports, pure reducers, and use cases.
+Pure Kotlin/JVM module: models, repository ports, use cases and policies shared
+by the other modules (`auth`, `trip`, `driver`, `location`, `map`, `chat`,
+`membership`, `recovery`, `error`).
 
-- Depends on: Kotlin stdlib only (test scope: JUnit).
-- Forbidden: Android SDK, Compose, map/FCM/HTTP/database libraries, DI
-  frameworks, service locators (ARCH-RH-001).
-- Owner: shared (A/B/C verticals, D for conventions).
+- Depends on the Kotlin standard library and coroutines only.
+- No Android SDK, Compose, HTTP, database, map, Firebase or DI framework types.
+- Errors are modelled as `AppError` plus a `RetryDirective`; callers never parse
+  exception messages.
+
+```bash
+./gradlew :domain:test
+```

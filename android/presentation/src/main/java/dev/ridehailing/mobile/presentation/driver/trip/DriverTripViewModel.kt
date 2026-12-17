@@ -37,18 +37,18 @@ import kotlinx.coroutines.isActive
 import java.time.OffsetDateTime
 
 /**
- * State holder and ViewModel for Driver Trip execution lifecycle (D-W10-01 through D-W10-10).
+ * State holder and ViewModel for Driver Trip execution lifecycle.
  *
  * Rules:
- * - Server authority is final (docs/01 §1.2).
- * - StartRide is guarded by current assignment, payment authorization, and verified pickup challenge (RHI-022).
- * - Duplicate Start / Complete commands are handled idempotently (RHI-004, RHI-006).
- * - UNKNOWN outcomes trigger canonical state reconciliation, never blind re-execution (docs/01 §6.13).
- * - COMPLETED is terminal for physical ride; payment capture settlement cannot roll back completion (RHI-023).
- * - Tracking stays active throughout RESERVED and ON_TRIP, and cleanly halts on OFFLINE (D-W10-09, D-W10-10).
+ * - Server authority is final.
+ * - StartRide is guarded by current assignment, payment authorization, and verified pickup challenge.
+ * - Duplicate Start / Complete commands are handled idempotently.
+ * - UNKNOWN outcomes trigger canonical state reconciliation, never blind re-execution.
+ * - COMPLETED is terminal for physical ride; payment capture settlement cannot roll back completion.
+ * - Tracking stays active throughout RESERVED and ON_TRIP, and cleanly halts on OFFLINE.
  * - Mutations are protected with synchronous in-flight guards against duplicate/concurrent taps.
  * - Authoritative local tracking state is observed directly without assuming active FGS from Trip status alone.
- * - Pickup verification is server-authoritative through the W12 verify endpoint; the PIN is
+ * - Pickup verification is server-authoritative through the verify endpoint; the PIN is
  *   transient UI memory and is never persisted, logged or put in navigation arguments.
  */
 private const val ROUTE_RECOMPUTE_METERS = 300.0
@@ -142,7 +142,7 @@ class DriverTripViewModel(
             val snapshot = lastKnownSnapshot ?: return false
             // One authority for the state rule: TripStartGuard accepts
             // READY_TO_START and a payment-authorized DRIVER_ARRIVED, matching
-            // the server (Trip.StartTrip) and docs/07 §3.4. Duplicating a
+            // the server (Trip.StartTrip). Duplicating a
             // stricter state check here left the Start command inert after a
             // late arrival.
             if (snapshot.state == "RECOVERING") return false
@@ -921,7 +921,7 @@ class DriverTripViewModel(
                     }
                 }
                 resolveDriverIdentity()
-                // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations (docs/01 §6.13)
+                // Reconcile by reading canonical state, NEVER by blindly re-issuing mutations
                 tripRepository.getDriverTripById(tripId).also { kotlinx.coroutines.currentCoroutineContext().ensureActive() }.fold(
                     onSuccess = { snapshot ->
                         if (snapshot != null) {
@@ -965,7 +965,7 @@ class DriverTripViewModel(
         if (isMutating || !canReportUnableToPickup || !isUnableConfirmationPending) return
         isMutating = true
 
-        // D-W11-06: Invalidate old local pickup verification context immediately
+        // Invalidate old local pickup verification context immediately
         currentPickupVerification = PickupVerificationState.Unverified
 
         val currentTripInfo = DriverTripUiState.ActiveDriverTripInfo.fromDomain(snapshot)
@@ -1110,7 +1110,7 @@ class DriverTripViewModel(
             clearPickupPin(clearState = false)
         }
         // A verified challenge is bound to the assignment it verified; a new
-        // reservation or matching round supersedes it (RHI-029, RHI-030).
+        // reservation or matching round supersedes it.
         if (currentPickupVerification.isVerified) {
             val context = verifiedAssignmentContext
             if (context == null ||
@@ -1325,7 +1325,7 @@ class DriverTripViewModel(
                 }
             }
             "RECOVERING" -> {
-                // Ride Rescue active: current assignment released (D-W11-04, D-W11-06)
+                // Ride Rescue active: current assignment released
                 currentPickupVerification = PickupVerificationState.Unverified
                 _uiState.value = DriverTripUiState.Superseded(
                     trip = info,

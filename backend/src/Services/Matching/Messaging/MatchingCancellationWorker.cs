@@ -4,9 +4,8 @@ using RideHailing.Messaging;
 namespace Matching.Messaging;
 
 /// <summary>
-/// Trip-authored cancellation fact. It is durable evidence, not a denial
-/// inference: the handler records the source version and can terminalize the
-/// round only when no remote attempt still needs exact reconciliation.
+/// Trip-authored cancellation fact. It is durable evidence: the handler records the source
+/// version and terminalizes the round only when no remote attempt needs reconciliation.
 /// </summary>
 public sealed record MatchingCancellationRequested(Guid TripId, int MatchingRound, string Reason);
 

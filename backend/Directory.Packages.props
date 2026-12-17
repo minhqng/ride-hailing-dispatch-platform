@@ -1,7 +1,6 @@
 <Project>
   <PropertyGroup><CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled></PropertyGroup>
-  <!-- Single NuGet version source for the backend (owner: C).
-       Exact patches are executable truth; families follow docs/02. -->
+  <!-- Single NuGet version source for the backend. -->
   <ItemGroup>
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.0" />
@@ -21,18 +20,13 @@
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.15.0" />
     <PackageVersion Include="Testcontainers.RabbitMq" Version="4.11.0" />
-    <!-- Member B W4 hardening: executable Redis projection path.
-         StackExchange.Redis is the redis.io-documented .NET client
-         (same official-vendor-client pattern as Npgsql / RabbitMQ.Client).
-         Testcontainers.Redis extends the already-approved Testcontainers
-         family (PostgreSql 4.15.0 / RabbitMq 4.11.0) for real-Redis proof.
-         Single Redis client only; no abstraction framework. -->
+    <!-- Redis client for the driver GEO projection; Testcontainers.Redis for integration tests. -->
     <PackageVersion Include="StackExchange.Redis" Version="3.3.1" />
     <PackageVersion Include="Testcontainers.Redis" Version="4.15.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
     <!-- Testcontainers transitive dependency; fixes GHSA-mggc-4xg6-vcxf / GHSA-q939-rpr3-3284. -->
     <PackageVersion Include="SSH.NET" Version="2026.0.0" />
-    <!-- Member A W3: Trip PostgreSQL persistence + integration harness. -->
+    <!-- Trip PostgreSQL persistence and integration test harness. -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.12" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12" />

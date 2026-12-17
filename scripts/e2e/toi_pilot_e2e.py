@@ -2130,9 +2130,9 @@ def run_flow(api: Api, cfg: Config, steps: Steps, ctx: Context) -> None:
         ctx,
         "payment.ready",
         # Authoritative readiness signal: payment authorization on the Trip.
-        # Either ordering is legal (docs/06 §7.3 #3): authorize-then-arrive
-        # leaves the trip DRIVER_ARRIVED; arrive-then-authorize reaches
-        # READY_TO_START. Both are start-eligible once authorized.
+        # Either ordering is legal: authorize-then-arrive leaves the trip
+        # DRIVER_ARRIVED; arrive-then-authorize reaches READY_TO_START. Both
+        # are start-eligible once authorized.
         lambda trip: str(trip.get("state") or "")
         in ("READY_TO_START", "DRIVER_ARRIVED")
         and bool(trip.get("isPaymentAuthorized")),

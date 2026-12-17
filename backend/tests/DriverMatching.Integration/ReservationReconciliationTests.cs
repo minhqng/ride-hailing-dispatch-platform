@@ -219,8 +219,6 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
         await using (var driver = new DriverDbContext(fixture.DriverOptions))
             Assert.Empty(await driver.ReservationHistory.Where(h => h.TripId == id.TripId).ToListAsync());
 
-        // Recovery uses the SAME logical operation identity; the real Driver
-        // authority is now reachable and commits exactly that reservation.
         authority.ReserveHook = null;
         var reconciled = await Service(authority).ReconcileAsync(id.TripId, 7, 0, retryNotObserved: true);
 
@@ -377,8 +375,6 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
         else
         {
             Assert.Equal("OFFLINE", row.Status);
-            // The authority now commits a permanent never-reserved decision;
-            // ordinary conflict can conclude without treating absence as proof.
             Assert.Equal(AttemptExecutionKind.Rejected, result.Kind);
             Assert.IsType<GoOfflineOutcome.WentOffline>(wentOffline);
             Assert.Equal("REJECTED", (await AttemptAsync(id)).Status);
@@ -487,8 +483,6 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
             }
             else
             {
-                // W7 has no StartDriverTrip application primitive: fixture models the
-                // subsequent legal lifecycle transition while preserving R/T/history.
                 await using var db = new DriverDbContext(fixture.DriverOptions);
                 await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE drivers SET status = 'ON_TRIP', version = version + 1 WHERE driver_id = {sent.DriverId}", ct);
             }
@@ -652,8 +646,6 @@ public sealed class ReservationReconciliationTests(ReservationReconciliationFixt
         Assert.Equal(AttemptExecutionKind.Unresolved, observation.Kind);
         Assert.Equal("currently-owned-by-other:historical-fence-required", observation.Reason);
         Assert.Equal("UNKNOWN", (await AttemptAsync(id)).Status);
-        // A delayed original request now obtains permanent exact negative
-        // evidence; the prior other-owner snapshot alone did not permit this.
         Assert.IsType<ReservationReserveReply.DefinitivelyRejected>(await authority.ReserveRealAsync(id));
         Assert.Equal(AttemptExecutionKind.Rejected, (await service.ReconcileAsync(id.TripId, 7, 0)).Kind);
         Assert.Equal("REJECTED", (await AttemptAsync(id)).Status);

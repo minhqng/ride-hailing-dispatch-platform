@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Wire-to-domain proofs for the Driver Pickup PIN verify endpoint
+ * Wire-to-domain tests for the Driver Pickup PIN verify endpoint
  * (`POST /driver/rides/{tripId}/pickup/verify`). No network: raw envelopes are
  * copied verbatim from `PickupChallengeEndpoints.cs`.
  */

@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Wire-to-domain proofs for the quote contract. Every monetary field is
+ * Wire-to-domain tests for the quote contract. Every monetary field is
  * asserted verbatim; absent promo and membership projections must stay null
  * rather than being replaced by a synthetic code, tier or discount.
  */

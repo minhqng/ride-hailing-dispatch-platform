@@ -25,13 +25,11 @@ data class FareDto(
 
 /**
  * Canonical remote trip snapshot wire DTO (TripContracts.cs TripSnapshotDto).
- * Matches Member A's published API contract on origin/feature/A-W04-trip-authority
- * and supports the five canonical Rider development fixtures from origin/feature/A-W03-trip-foundation.
  *
- * A-W05 extends the wire shape with the current assignment reference
+ * extends the wire shape with the current assignment reference
  * ([assignedDriverId]/[reservationId], both null when no assignment is current)
  * plus the Trip-side payment authorization flag ([isPaymentAuthorized]).
- * All three default so legacy W04 payloads without those fields still parse;
+ * All three default so legacy payloads without those fields still parse;
  * [HttpClientFactory.defaultJson] keeps `ignoreUnknownKeys = true` so future
  * slices (rescue/pickup/saga summaries) never break this DTO.
  * Assignment fields are read-only to Rider; the internal payment operation key
@@ -63,7 +61,7 @@ data class TripSnapshotDto(
      * suppressed by the attestation state. Defaults to false for older payloads.
      */
     val reviewRequired: Boolean = false,
-    // A-W12 optional current-assignment pickup metadata. Absent values stay
+    // optional current-assignment pickup metadata. Absent values stay
     // null; the clear PIN is deliberately absent from this snapshot contract.
     val pickupChallengeId: String? = null,
     val pickupVerificationState: String? = null,
@@ -80,8 +78,8 @@ data class TripSnapshotDto(
     val cashCollection: DriverCashCollectionFactDto? = null
 ) {
     /**
-     * Resolves the active fare object regardless of whether wire uses A-W04 'fare'
-     * or A-W03 fixture 'fareSnapshot' nomenclature.
+     * Resolves the active fare object regardless of whether wire uses 'fare'
+     * or fixture 'fareSnapshot' nomenclature.
      */
     val resolvedFare: FareDto?
         get() = fare ?: fareSnapshot

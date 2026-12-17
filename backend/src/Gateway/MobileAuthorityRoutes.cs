@@ -16,7 +16,7 @@ public static class MobileAuthorityRoutes
         // Identity owns /auth (login/register/refresh/logout/session). The
         // endpoints themselves enforce credentials; the public routes must not
         // be rejected by the gateway before Identity can answer. PATCH carries
-        // the authenticated profile edit (docs/09 P1-2) and is still
+        // the authenticated profile edit and is still
         // authorized by Identity's own bearer requirement.
         foreach (var route in new[] { "/auth", "/auth/{**path}" })
             app.MapMethods(route, ["GET", "POST", "PATCH"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Identity", publicRoute: true));
@@ -36,7 +36,7 @@ public static class MobileAuthorityRoutes
         // Trip owns the Driver earnings projections, while the remaining
         // /driver surface belongs to Driver. Literal routes take precedence
         // over the catch-all below; mapping them first keeps the split clear.
-        // /driver/earnings/trips (contract §c.4 per-trip history) is Trip-owned
+        // /driver/earnings/trips (per-trip history) is Trip-owned
         // too and must be listed here or the catch-all would send it to Driver.
         foreach (var route in new[] { "/driver/earnings/summary", "/driver/earnings/daily", "/driver/earnings/trips" })
             app.MapMethods(route, ["GET"], (HttpContext h, IHttpClientFactory clients, IConfiguration config, IHostEnvironment env) => ForwardAsync(h, clients, config, env, "Trip", requiredRole: "Driver"));

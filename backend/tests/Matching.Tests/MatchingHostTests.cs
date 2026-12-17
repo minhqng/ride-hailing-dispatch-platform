@@ -10,11 +10,6 @@ using Npgsql;
 
 namespace Matching.Tests;
 
-// Production composition proofs (REPAIR-02) against the REAL Program host:
-// with a valid MatchingDatabase connection string the durable graph resolves
-// (service + discovery seam + clock), readiness is healthy, and startup
-// performs no auto-migration. Configuration only via factory settings — no
-// process-global environment mutation.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingHostTests
 {
@@ -78,9 +73,6 @@ public sealed class MatchingHostTests
     [Fact]
     public async Task HostBoot_PerformsNoAutoMigration()
     {
-        // Fresh database the host never migrates: boot the REAL host against
-        // it, then prove the schema is still absent. Production schema
-        // application stays a deployment/test responsibility.
         var dbName = "slice2noautomig" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {

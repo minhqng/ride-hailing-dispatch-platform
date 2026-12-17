@@ -7,11 +7,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Identity.Tests;
 
-/// <summary>
-/// Development-only identity demo contract. These tests use an in-process host
-/// only: no Docker, database or broker is required. They deliberately exercise
-/// the configured demo issuer, not a production identity provider.
-/// </summary>
 public sealed class DevelopmentIdentityTests
 {
     private const string Issuer = "identity-demo-test-issuer";

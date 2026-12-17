@@ -4,11 +4,6 @@ using Trip.Api;
 
 namespace Trip.Tests.Realtime;
 
-// Deterministic proofs for the SSE state machine: initial snapshot, version
-// dedupe, heartbeat framing/cadence, terminal close, missing-row close and
-// the ten-minute backstop. No host, database, clock or Docker is involved:
-// the stream writes to a MemoryStream and time only moves when the fake
-// clock is asked to delay.
 public sealed class TripSnapshotStreamTests
 {
     private static readonly Guid TripId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -90,19 +85,6 @@ public sealed class TripSnapshotStreamTests
         Assert.Equal("snapshot", frames[0].Event);
     }
 
-    // CROSS-BOUNDARY CONTRACT, pinned on each side with no shared project: this
-    // stream's shipped heartbeat is the counterpart of the Android SSE read
-    // bound `TransportConfig.eventStreamReadTimeoutSeconds`
-    // (android/data/src/main/java/dev/ridehailing/mobile/data/config/
-    // TransportConfig.kt: `DEFAULT_EVENT_STREAM_READ_TIMEOUT_SECONDS = 45L`,
-    // `SERVER_EVENT_HEARTBEAT_SECONDS = 15L`). A Trip stream is idle whenever
-    // the Trip is idle, so on a quiet ride the heartbeat is the only traffic on
-    // the wire. If this interval ever reaches or exceeds the client read bound,
-    // the client tears down a healthy stream and reconnects in a loop — the
-    // exact defect this milestone fixed. The Android constant is only a mirror
-    // of the server value and cannot detect the drift by itself, so the fact is
-    // pinned here where a server-only change fails: RAISING THIS INTERVAL
-    // REQUIRES RAISING THE ANDROID READ BOUND IN THE SAME CHANGE.
     [Fact]
     public void production_stream_default_heartbeat_stays_within_the_event_stream_read_bound()
     {
@@ -117,9 +99,6 @@ public sealed class TripSnapshotStreamTests
             "The stream heartbeat must stay below the Android SSE read bound; otherwise a quiet " +
             "Trip stream is closed by the client and reconnects in a loop.");
 
-        // Both intervals are TimeSpans in the same positional constructor, so a
-        // swapped pair compiles. A heartbeat that is not slower than the poll
-        // cadence would also stop being the only frame on a quiet wire.
         Assert.True(TripSnapshotStreamOptions.Default.HeartbeatInterval >
             TripSnapshotStreamOptions.Default.PollInterval);
     }

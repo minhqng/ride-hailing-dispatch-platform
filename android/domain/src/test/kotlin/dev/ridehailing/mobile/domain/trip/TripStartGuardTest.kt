@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Isolated unit tests for [TripStartGuard] (RHI-022, docs/01 §6.11, D-W10-03).
+ * Isolated unit tests for [TripStartGuard].
  * Verifies strict precondition gates on startTrip without any Android framework dependencies.
  */
 class TripStartGuardTest {
@@ -138,7 +138,7 @@ class TripStartGuardTest {
     }
 
 
-    // docs/07 §3.4: start is legal from READY_TO_START "hoặc DRIVER_ARRIVED đã
+    // Start is legal from READY_TO_START "hoặc DRIVER_ARRIVED đã
     // payment-authorized". A late Arrive after the payment saga lands the trip
     // on DRIVER_ARRIVED, so the guard must not be stricter than the server.
     @Test

@@ -1,14 +1,14 @@
 package dev.ridehailing.mobile.domain.trip
 
 /**
- * Domain contract for Pickup PIN Verification state (docs/01 §4.7, §6.10, docs/05D §14.2 D-W10-02).
+ * Domain contract for Pickup PIN Verification state.
  *
  * Invariants:
  * - UI is NOT authoritative; only a server verify response may produce [Verified].
- * - StartTrip must never be enabled without confirmed verification evidence (RHI-022).
- * - Never log or persist plaintext PIN secrets (ARCH-RH-016).
+ * - StartTrip must never be enabled without confirmed verification.
+ * - Never log or persist plaintext PIN secrets.
  * - [Failed], [Locked], [Expired] and [Revoked] are canonical server outcomes
- *   (RHI-030) produced by the authenticated verify transport, never guessed from
+ * produced by the authenticated verify transport, never guessed from
  *   an HTTP status without a parsed error envelope.
  */
 sealed interface PickupVerificationState {
@@ -27,7 +27,7 @@ sealed interface PickupVerificationState {
         override val isVerified: Boolean get() = true
     }
 
-    /** Wrong: the server rejected the PIN (RHI-030). */
+    /** Wrong: the server rejected the PIN. */
     data class Failed(
         val reason: String,
         /** Server-reported remaining attempts; null when the server omits it. */
@@ -39,7 +39,7 @@ sealed interface PickupVerificationState {
         val retryAfterSeconds: Int? = null
     ) : PickupVerificationState
 
-    /** Expired: the current challenge lifetime elapsed (RHI-029/RHI-030). */
+    /** Expired: the current challenge lifetime elapsed. */
     data object Expired : PickupVerificationState
 
     /** Revoked or superseded: the challenge no longer belongs to the current assignment. */

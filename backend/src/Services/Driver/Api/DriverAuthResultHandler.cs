@@ -4,12 +4,9 @@ using RideHailing.Security;
 
 namespace Driver.Api;
 
-// Production authorization-failure shaping: the Driver policy is enforced by
-// AuthorizationMiddleware (RequireAuthorization("Driver")), but the default
-// challenge/forbid responses are empty status codes. This handler keeps the
-// stable error envelope (code + message, no internals) for 401/403 even when
-// no production authentication handler has run yet. It introduces no
-// authentication mechanism and no test hooks.
+// Shapes 401/403 responses into the stable error envelope (code + message, no internals).
+// The Driver policy is enforced by AuthorizationMiddleware; the default challenge/forbid
+// responses would otherwise be empty status codes.
 public sealed class DriverAuthResultHandler : IAuthorizationMiddlewareResultHandler
 {
     private readonly AuthorizationMiddlewareResultHandler _fallback = new();

@@ -46,8 +46,8 @@ class RealDriverAcceptCommands(
         // deliberately NOT taken here: every field they would compare is re-checked by the
         // server inside the accept transaction, so a pre-flight read cannot make an
         // acceptance more correct. It can only spend the 30 s offer window, and it cannot
-        // police the gap between itself and the POST - the observed supersession happened
-        // inside exactly that gap. See the report for the field-by-field server mapping.
+        // police the gap between itself and the POST - a supersession can happen
+        // inside exactly that gap.
         val authorization = authority.authorization(context.session) ?: return@withLock DriverAcceptResult.SessionChanged
 
         val attempt = DriverAcceptAttempt(UUID.randomUUID().toString(), context)

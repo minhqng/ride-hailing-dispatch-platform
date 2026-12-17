@@ -5,14 +5,12 @@ import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 
 /**
- * In-memory test double for [DriverRepository] (D-W05-01, D-W05-05, D-W05-06).
- *
- * Classification: PROPOSED_D_DOMAIN_DECISION
+ * In-memory test double for [DriverRepository].
  *
  * Invariants:
  * - Allowed ONLY in debug builds with explicit fixture configuration (config.isDebug && config.useFixtures).
- * - Enforces ARCH-RH-004: must NEVER be bound in production release builds.
- * - Simulates the frozen Member B DriverAggregate state transitions in memory for local testing.
+ * - must NEVER be bound in production release builds.
+ * - Simulates the Driver aggregate state transitions in memory for local testing.
  * - Does NOT perform HTTP networking or mock wire endpoints.
  */
 class FixtureDriverRepository(

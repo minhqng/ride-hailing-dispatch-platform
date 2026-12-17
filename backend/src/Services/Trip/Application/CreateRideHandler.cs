@@ -29,9 +29,9 @@ namespace Trip.Application;
 //   before claim INSERT      -> no rows; retry creates fresh.
 //   after claim, before Trip -> uncommitted; rollback removes claim.
 //   after COMMIT, response lost -> same-key retry hits the fast-path claim
-//     lookup and returns the canonical Trip; no second Trip (RHI-006/031).
+//     lookup and returns the canonical Trip; no second Trip.
 //
-// Exception-path recheck (RHI-006 Ghost Replay repair): the generic catch
+// Exception-path recheck: the generic catch
 // below NEVER reuses the failed request context. PostgreSQL Read Committed
 // lets a transaction read its own uncommitted writes, so rechecking through
 // the failed context could mistake uncommitted claim/Trip rows for durable
@@ -139,7 +139,7 @@ public sealed class CreateRideHandler
         // an optimization only; the partial unique index is final authority
         // under race (both contenders can observe none here).
         //
-        // Same-key precedence (RHI-006 before RHI-031): a concurrent winner
+        // Same-key precedence: a concurrent winner
         // may have committed our key between the claim read above and this
         // active read. Re-resolve the key first so the loser of a same-key
         // race replays instead of misreporting ActiveTripConflict. Each read
@@ -275,7 +275,7 @@ public sealed class CreateRideHandler
         {
             // Same-key precedence before reporting the active winner: our
             // claim rolled back with the Trip, but the committed winner of
-            // this key (if any) owns the canonical result. Resolve RHI-006
+            // this key (if any) owns the canonical result. Resolve the key
             // first through fresh committed state, never the rolled-back
             // request context. A recheck outage fails closed so the key stays
             // retryable instead of reporting a possibly wrong conflict.
@@ -345,7 +345,7 @@ public sealed class CreateRideHandler
         }
     }
 
-    // Committed-only exception reconciliation (RHI-006 Ghost Replay repair).
+    // Committed-only exception reconciliation.
     // Returns Replay solely for a durably committed claim with matching
     // fingerprint AND its durably committed Trip, both read on fresh contexts
     // outside the failed transaction. Returns Conflict for a committed

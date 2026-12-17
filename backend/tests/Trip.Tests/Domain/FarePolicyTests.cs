@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Pure unit proofs for the deterministic P0 fare policy (no DB, no web).
-// Freezes policy version, formula, representative inputs and rounding.
 public sealed class FarePolicyTests
 {
     [Fact]
@@ -16,7 +14,6 @@ public sealed class FarePolicyTests
             new GeoPoint(10.818, 106.652),
             new DateTime(2026, 9, 30, 8, 0, 0, DateTimeKind.Utc));
 
-        // Independently verified: ~7.17 km -> raw 101039.23 -> 101000.
         Assert.Equal(101000, fare.AmountMinor);
         Assert.Equal("VND", fare.Currency);
         Assert.Equal("p0-v1", fare.PriceVersion);

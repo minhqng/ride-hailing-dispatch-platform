@@ -33,7 +33,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Fresh-login grant bootstrap proofs.
+ * Fresh-login grant bootstrap tests.
  *
  * The production Identity JWT carries no Driver session claims. After login
  * the Driver state GET binds only the driver id; without a server grant the

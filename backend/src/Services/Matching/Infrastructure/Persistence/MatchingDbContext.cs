@@ -3,23 +3,16 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Matching.Infrastructure.Persistence;
 
-// Matching-owned persistence, including local pending outgoing intent.
-// No Trip / Driver / Payment / Saga objects or cross-service writes.
-// Cross-service writes are forbidden (docs/01 §2.4); Driver reservation and
-// Trip state are reached through explicit contracts in later slices, never
-// through this context.
+// Matching-owned persistence, including local pending outgoing intent. No Trip, Driver or
+// Payment objects and no cross-service writes.
 public sealed class MatchingDbContext : DbContext
 {
     public const string ConnectionStringName = "MatchingDatabase";
 
-    // Physical constraint names. The application service narrows
-    // PostgreSQL 23505 handling to exactly RoundPkName: any other unique
-    // violation (attempt PK, reservation UNIQUE, unexpected) stays loud.
-    // U1 adds RoundClaimIndexName: the partial-unique defense covering
-    // (trip_id, matching_round) WHERE status IN
-    // ('IN_FLIGHT','UNKNOWN','RESERVED'). Only that index may ever be
-    // classified as claim contention, and only after re-reading canonical
-    // state; every other 23505 stays loud.
+    // Physical constraint names. 23505 handling is narrowed to RoundPkName (duplicate round) and
+    // RoundClaimIndexName (partial-unique claim index over (trip_id, matching_round) WHERE
+    // status IN ('IN_FLIGHT','UNKNOWN','RESERVED'), classified only after re-reading committed
+    // state). Every other unique violation stays loud.
     public const string RoundPkName = "PK_matching_rounds";
     public const string AttemptPkName = "PK_matching_attempts";
     public const string ReservationUniqueName = "UQ_matching_attempts_reservation_id";
@@ -69,10 +62,8 @@ public sealed class MatchingDbContext : DbContext
             entity.Property(r => r.SelectedDriverId).HasColumnName("selected_driver_id").HasMaxLength(128);
             entity.Property(r => r.ResultIdentity).HasColumnName("result_identity");
 
-            // Invariant RHI-009 (one logical round per identity): the PK is
-            // the duplicate-create arbiter. Round numbers are Trip-supplied
-            // epochs, never negative. W5 owns only PROCESSING; the CHECK is
-            // expanded by migration when later behavior needs more states.
+            // One logical round per identity: the PK arbitrates duplicate creates. Round numbers
+            // are Trip-supplied epochs, never negative.
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_matching_rounds_round_nonnegative", "matching_round >= 0");
@@ -99,42 +90,26 @@ public sealed class MatchingDbContext : DbContext
             entity.HasIndex(a => new { a.TripId, a.MatchingRound, a.DriverId }).IsUnique()
                 .HasDatabaseName("UX_matching_attempts_round_driver");
 
-            // One reservation identity maps to one logical attempt ever
-            // (docs/00 §5.1, docs/01 §1.3 rule 2): a duplicate persisted
-            // reservationId is always a defect, never replay convergence.
+            // One reservation identity maps to one attempt ever; a duplicate is always a defect.
             entity.HasIndex(a => a.ReservationId).IsUnique().HasDatabaseName(ReservationUniqueName);
 
-            // U1 dual-gate defense-in-depth (docs/01 RHI-008): at most one
-            // unresolved-or-winning owner per (trip_id, matching_round).
-            // Covers IN_FLIGHT (claimed intent), UNKNOWN (inconclusive), and
-            // RESERVED (confirmed winner fence) so a RESERVED row keeps
-            // protecting the round after IN_FLIGHT→RESERVED. REJECTED rows are
-            // conclusively non-winning and excluded, permitting ordered
-            // progression. Transactional claim logic remains the primary gate;
-            // this index is the database-level backstop for writers that skip
-            // the round lock.
+            // Database-level backstop for the claim gate: at most one IN_FLIGHT, UNKNOWN or
+            // RESERVED owner per (trip_id, matching_round). REJECTED rows are excluded so ordered
+            // progression can continue. Transactional claim logic remains the primary gate.
             entity.HasIndex(a => new { a.TripId, a.MatchingRound })
                 .IsUnique()
                 .HasDatabaseName(RoundClaimIndexName)
                 .HasFilter("status IN ('IN_FLIGHT', 'UNKNOWN', 'RESERVED')");
 
-            // Same-service FK only: attempt rows cannot exist without their
-            // canonical round/snapshot. No Trip / Driver FK by design.
+            // Same-service FK only; no Trip or Driver FK by design.
             entity.HasOne<MatchingRoundRecord>()
                 .WithMany(r => r.Attempts)
                 .HasForeignKey(a => new { a.TripId, a.MatchingRound })
                 .HasConstraintName(AttemptRoundFkName)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Ordinal is a dense 0-based position, never remapped. Version 0
-            // is valid per the W4/Slice-1 contract, so the bound is >= 0.
-            // W7 U1 expands the attempt CHECK to the full local vocabulary:
-            // READY (persisted, unclaimed), IN_FLIGHT (durable intent),
-            // UNKNOWN (durable uncertainty, never auto-rejected), RESERVED
-            // (conclusive success, production-written only with trustworthy
-            // Driver evidence in a later slice), REJECTED (conclusive
-            // rejection, same authority rule). U1 production mutates only
-            // READY→IN_FLIGHT and IN_FLIGHT→UNKNOWN.
+            // Ordinal is a dense 0-based position, never remapped. Version 0 is valid, so the
+            // bound is >= 0. Status CHECK covers the full attempt vocabulary.
             entity.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_matching_attempts_ordinal_nonnegative", "ordinal >= 0");
@@ -195,8 +170,8 @@ public sealed class MatchingDbContext : DbContext
         {
             e.ToTable("matching_outbox");
             e.HasKey(x => x.MessageId);
-            // A round owns multiple progress facts plus its terminal outcome;
-            // the outbox primary key remains the per-message identity.
+            // A round owns multiple progress facts plus its terminal outcome; the outbox primary
+            // key is the per-message identity.
             e.HasIndex(x => new { x.TripId, x.MatchingRound });
             e.HasOne<MatchingRoundRecord>().WithMany().HasForeignKey(x => new { x.TripId, x.MatchingRound });
             e.Property(x => x.EnvelopeJson).HasColumnType("jsonb");
@@ -206,9 +181,8 @@ public sealed class MatchingDbContext : DbContext
     }
 }
 
-// Design-time factory for reproducible `dotnet ef` migrations. The connection
-// string is never opened during scaffolding (model building only); runtime
-// configuration comes from ConnectionStrings:MatchingDatabase.
+// Design-time factory for `dotnet ef`. The connection string is never opened during scaffolding;
+// runtime configuration comes from ConnectionStrings:MatchingDatabase.
 public sealed class MatchingDbContextFactory : IDesignTimeDbContextFactory<MatchingDbContext>
 {
     public MatchingDbContext CreateDbContext(string[] args)

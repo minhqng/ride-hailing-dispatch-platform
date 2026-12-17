@@ -3,14 +3,13 @@ package dev.ridehailing.mobile.presentation.rider.activetrip
 import dev.ridehailing.mobile.domain.map.GeoPoint
 
 /**
- * Screen-level state model for the Rider active-trip experience
- * (A-W05-M01, docs/05A §9.2 A-W05-M01/M02).
+ * Screen-level state model for the Rider active-trip experience.
  *
  * Rules:
  * - Canonical states ([Matching], [Assigned], [Accepted], [ReadyToStart],
  *   [InProgress], [Recovering], [Completed], [Cancelled], [MatchFailed]) are
  *   rendered interpretations of a canonical server [dev.ridehailing.mobile.domain.trip.TripSnapshot].
- *   They carry server-owned fields verbatim (docs/01 §3.2, RHI-019).
+ *   They carry server-owned fields verbatim.
  * - Client observation states ([Loading], [Refreshing], [NetworkUnavailable],
  *   [UnknownOutcome], [TripNotFound], [Unauthorized], [Inconsistent]) describe
  *   what the client could observe, never propose a business transition, and
@@ -102,7 +101,7 @@ sealed interface RiderActiveTripUiState {
         val isRefreshing: Boolean = false
     ) : Canonical
 
-    /** RECOVERING is nonterminal: same Trip/Fare, replacement pending (docs/01 §4.8). */
+    /** RECOVERING is nonterminal: same Trip/Fare, replacement pending. */
     data class Recovering(
         override val trip: ActiveTripInfo,
         val isRefreshing: Boolean = false

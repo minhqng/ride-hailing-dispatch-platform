@@ -1,9 +1,6 @@
 namespace Matching.Infrastructure.Persistence;
 
-/// <summary>
-/// Matching-local round vocabulary. Legacy rounds retain PROCESSING;
-/// progressive rounds persist their conclusive winner or exhaustion result.
-/// </summary>
+/// <summary>Matching-local round vocabulary.</summary>
 public static class MatchingRoundStatuses
 {
     public const string Processing = "PROCESSING";
@@ -13,16 +10,10 @@ public static class MatchingRoundStatuses
 }
 
 /// <summary>
-/// Durable attempt vocabulary owned by Matching (W7 U1 foundation).
-/// <c>READY</c> is the W5 persisted-but-unclaimed state. <c>IN_FLIGHT</c> is
-/// durable execution intent (a remote side effect may be pending or may never
-/// have started). <c>UNKNOWN</c> is durable inconclusive uncertainty (remote
-/// effect may have committed; never auto-resolved to rejection). <c>RESERVED</c>
-/// and <c>REJECTED</c> are conclusive terminal states persisted only when
-/// trustworthy Driver evidence becomes available (U1 production code never
-/// writes them; tests seed them via explicitly labeled fixtures to prove
-/// gating). Schema recognizes all five; production U1 mutates only
-/// READY→IN_FLIGHT and IN_FLIGHT→UNKNOWN.
+/// Durable attempt vocabulary. <c>READY</c> is persisted but unclaimed; <c>IN_FLIGHT</c> is
+/// durable execution intent; <c>UNKNOWN</c> is durable uncertainty (never auto-resolved to
+/// rejection); <c>RESERVED</c> and <c>REJECTED</c> are conclusive terminal states. Production
+/// code mutates only READY→IN_FLIGHT and IN_FLIGHT→UNKNOWN.
 /// </summary>
 public static class MatchingAttemptStatuses
 {
@@ -34,12 +25,10 @@ public static class MatchingAttemptStatuses
 }
 
 /// <summary>
-/// One durable matching round per logical <c>(tripId, matchingRound)</c>
-/// (docs/01 §3.4). Trip Service owns the current <c>matchingRound</c> value;
-/// Matching receives it as supplied command data and never increments the
-/// Trip row, writes the Trip DB, or references the Trip table (no
-/// cross-service FK). Legacy ranking evidence remains immutable. Progressive
-/// ranking evidence lives in stage snapshots; this row serializes workflow progress.
+/// One durable matching round per logical <c>(tripId, matchingRound)</c>. Trip owns the current
+/// <c>matchingRound</c>; Matching receives it as command data and never writes the Trip DB or
+/// references its tables. Legacy ranking evidence is immutable; progressive ranking evidence
+/// lives in stage snapshots.
 /// </summary>
 public sealed class MatchingRoundRecord
 {
@@ -60,9 +49,8 @@ public sealed class MatchingRoundRecord
     public string RankingConfigVersion { get; private set; } = string.Empty;
 
     /// <summary>
-    /// The single frozen evaluation instant captured by the application
-    /// clock before discovery. The only timestamp participating in freshness
-    /// semantics; <see cref="CreatedAt"/>/<see cref="UpdatedAt"/> never do.
+    /// The single frozen evaluation instant captured before discovery; the only timestamp used
+    /// for freshness. <see cref="CreatedAt"/>/<see cref="UpdatedAt"/> never are.
     /// </summary>
     public DateTime EvaluatedAt { get; private set; }
 
@@ -75,9 +63,8 @@ public sealed class MatchingRoundRecord
     public string? RequiredCapability { get; private set; }
 
     /// <summary>
-    /// Frozen snapshot document (jsonb). Semantic determinism lives in the
-    /// ordered candidates + determinants, never in raw JSON bytes (jsonb may
-    /// normalize representation). No hash: no canonical requirement needs one.
+    /// Frozen snapshot document (jsonb). Determinism lives in the ordered candidates and
+    /// determinants, not in raw JSON bytes.
     /// </summary>
     public string SnapshotJson { get; private set; } = string.Empty;
 
@@ -123,10 +110,8 @@ public sealed class MatchingRoundRecord
     }
 
     /// <summary>
-    /// Terminal cancellation is legal only after the authenticated Trip fact
-    /// is durably observed and no in-flight/UNKNOWN attempt still owns
-    /// reconciliation. The caller enforces both; this method refuses to erase
-    /// uncertainty on its own.
+    /// Terminal cancellation is legal only after the Trip fact is durably observed and no
+    /// in-flight/UNKNOWN attempt still needs reconciliation; the caller enforces both.
     /// </summary>
     internal void Cancel(DateTime now)
     {
@@ -177,15 +162,10 @@ public sealed class MatchingRoundRecord
 }
 
 /// <summary>
-/// One durable logical attempt position inside a persisted round
-/// (docs/01 §3.6, Slice-2 subset). Ordinal identifies the position forever:
-/// it is dense <c>0..N-1</c> in frozen ranked-candidate order and is never
-/// remapped to another driver within the same round. W5 never appends.
-/// <c>ReservationId</c> is minted once per logical attempt and is stable
-/// forever after commit (future fencing/idempotency input only — W5 never
-/// claims the Driver accepted it). <c>ObservedDriverVersion</c> is carried
-/// verbatim from the Slice-1 projection for future W6 expectedVersion use;
-/// W5 never re-queries or enforces it.
+/// One durable logical attempt position inside a round. Ordinal is dense <c>0..N-1</c> in frozen
+/// ranked order and never remapped. <c>ReservationId</c> is minted once per attempt and stable
+/// after commit. <c>ObservedDriverVersion</c> is carried verbatim from the projection for the
+/// later expectedVersion.
 /// </summary>
 public sealed class MatchingAttemptRecord
 {
@@ -208,9 +188,8 @@ public sealed class MatchingAttemptRecord
     public DateTime CreatedAt { get; private set; }
 
     /// <summary>
-    /// Last durable workflow mutation instant (claim/uncertainty). Initialized
-    /// to <see cref="CreatedAt"/> on first persistence; advanced on every
-    /// U1 status transition. Never participates in freshness/ranking semantics.
+    /// Last durable workflow mutation instant; starts at <see cref="CreatedAt"/> and advances on
+    /// every status transition. Never used for freshness or ranking.
     /// </summary>
     public DateTime UpdatedAt { get; private set; }
 

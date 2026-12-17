@@ -8,9 +8,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for chat receipts and retry-safe sends: monotonic
-// per-participant read cursors, unread badges, other-participant visibility,
-// clientMessageId replay/conflict and terminal/auth gates.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripChatReceiptsApiTests : IClassFixture<TripApiFactory>
 {

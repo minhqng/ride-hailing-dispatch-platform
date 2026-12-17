@@ -10,9 +10,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Gateway.Tests;
 
-// In-process fake Trip edge. Records method/path/headers/body and either
-// returns a fixed JSON response, throws a transport failure, or serves a
-// caller-supplied response (used for gated SSE streams).
 internal sealed class FakeTripHandler : HttpMessageHandler
 {
     private readonly object _gate = new();
@@ -65,9 +62,6 @@ internal sealed record RecordedRequest(
     public string? Header(string name) => Headers.TryGetValue(name, out var value) ? value : null;
 }
 
-// SSE body that yields the first event immediately, then blocks until the
-// test releases the second one. If the Gateway buffers the response instead
-// of streaming it, the client's first read can never complete.
 internal sealed class GatedEventStream(byte[][] chunks, TaskCompletionSource? release = null) : Stream
 {
     private int _chunk;

@@ -3,8 +3,6 @@ using StackExchange.Redis;
 
 namespace Matching.Tests;
 
-// F2/F3 deterministic taxonomy proof (no Redis needed): pins the failure
-// classification contract that real-Redis tests (R10/R11/P1/T) exercise end to end.
 public sealed class DiscoveryTaxonomyTests
 {
 #pragma warning disable CS0618 // Obsolete string ctors are the only public construction path on the pinned client.
@@ -29,9 +27,6 @@ public sealed class DiscoveryTaxonomyTests
     [Fact]
     public void PinnedClientTimeoutInstance_MapsToTimeoutReason()
     {
-        // The REAL pinned timeout type through the REAL classifier: no redis,
-        // no timing, fully deterministic. This is the arm the pre-repair
-        // RedisException-only catch could never reach.
 #pragma warning disable CS0618 // String ctors are the only public construction path on the pinned client.
         var timeout = new RedisTimeoutException("Timeout performing GEOSEARCH (300ms)", CommandStatus.Sent);
 #pragma warning restore CS0618
@@ -41,10 +36,6 @@ public sealed class DiscoveryTaxonomyTests
     [Fact]
     public void PinnedClientTimeout_DerivesTimeoutException()
     {
-        // StackExchange.Redis 3.3.1 authority: RedisTimeoutException derives from
-        // System.TimeoutException (NOT from RedisException), so the TimeoutException
-        // arm above is the only correct narrow catch. Fails loudly on client upgrade
-        // if the hierarchy ever changes.
         Assert.True(typeof(RedisTimeoutException).IsSubclassOf(typeof(TimeoutException)));
         Assert.False(typeof(RedisTimeoutException).IsSubclassOf(typeof(RedisException)));
     }
@@ -91,10 +82,6 @@ public sealed class DiscoveryTaxonomyTests
     [Fact]
     public void MemberNonWrongType_StaysWholeDiscovery()
     {
-        // P3 decision proof: connection loss, timeouts, and unexpected server
-        // errors during the metadata phase must bubble to whole-discovery
-        // failure, never degrade into per-member drops (which would forge a
-        // false complete-empty result during an outage).
         Assert.False(CandidateDiscoveryAdapter.IsIsolatedMemberFailure(OtherServerError()));
         Assert.False(CandidateDiscoveryAdapter.IsIsolatedMemberFailure(ConnectionLoss()));
         Assert.False(CandidateDiscoveryAdapter.IsIsolatedMemberFailure(new TimeoutException("slow")));
@@ -104,8 +91,6 @@ public sealed class DiscoveryTaxonomyTests
     [Fact]
     public void MetadataBatchSize_IsPositiveAndBounded()
     {
-        // Structural bound proof complement to B1: in-flight reads per batch are
-        // hard-capped by construction, independent of radius population.
         Assert.InRange(CandidateDiscoveryAdapter.MetadataBatchSize, 1, 100);
     }
 }

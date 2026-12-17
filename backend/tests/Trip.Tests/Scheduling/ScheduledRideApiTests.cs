@@ -13,9 +13,6 @@ using Xunit;
 
 namespace Trip.Tests.Scheduling;
 
-// The real Trip Program entrypoint driven over HTTP without PostgreSQL or
-// containers: only the persistence port is replaced, so auth, routing,
-// request validation, idempotency and Rider ownership run in production code.
 public sealed class ScheduledRideApiFactory : WebApplicationFactory<Program>
 {
     public InMemoryScheduledRideStore Store { get; } = new();

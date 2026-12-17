@@ -21,23 +21,16 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 
 /**
- * State holder and ViewModel for Rider Home shell (D-W03-M01, docs/02 §3.1).
+ * State holder for Rider Home.
  *
- * Rules:
- * - Observes non-authoritative recovery pointer from [RecoveryPreferencesRepository] (ARCH-RH-006).
- * - Refetches canonical Trip authority from [TripRepository] (RHI-019, RHI-020).
- * - Never claims active trip truth solely from local recovery pointer.
- * - Identity-stale empty results (canonical no-active reply while the marker
- *   was replaced mid-read, CAS refusal) trigger a bounded reconciliation
- *   re-observation instead of converging to an obsolete empty state
- *   (D-W09-S4); the budget is finite per observation and every explicit or
- *   automatic refresh starts a fresh bounded observation.
- * - Sign Out is a presentation entry point only: it delegates to the single
- *   [AuthRepository] owner, which clears the local session, invalidates the
- *   durable Driver lifecycle generation, and clears device-global recovery
- *   hints. The screen navigates to Auth only after that call completes, so a
- *   failed sign-out never looks successful and cannot leak account state.
- * - Free of internal project schedule or milestone copy.
+ * - Observes the non-authoritative recovery pointer from [RecoveryPreferencesRepository] and
+ *   refetches the canonical Trip from [TripRepository]; the pointer alone never proves an
+ *   active trip.
+ * - An identity-stale empty result (the marker was replaced mid-read, or the CAS was refused)
+ *   triggers a bounded re-observation; every explicit or automatic refresh starts a fresh budget.
+ * - Sign Out only delegates to [AuthRepository], which clears the session, the durable Driver
+ *   lifecycle generation and the recovery hints. The screen navigates to Auth after that call
+ *   completes, so a failed sign-out never looks successful.
  */
 class RiderHomeViewModel(
     private val tripRepository: TripRepository? = null,
@@ -54,9 +47,8 @@ class RiderHomeViewModel(
     val sessionEnded: StateFlow<Boolean> = _sessionEnded.asStateFlow()
 
     /**
-     * Real device-fix state for the Home map hero. Independent of Trip
-     * recovery: a slow or denied location never rewrites the canonical active
-     * Trip, and a failed fix never falls back to a demo coordinate.
+     * Real device-fix state for the Home map hero. Independent of Trip recovery; a failed fix
+     * never falls back to a demo coordinate.
      */
     private val _locationState =
         MutableStateFlow<RiderHomeLocationState>(RiderHomeLocationState.Idle)
@@ -84,24 +76,21 @@ class RiderHomeViewModel(
     private var recenterToken = 0L
 
     /**
-     * Once sign-out starts, the old account's data must never be re-presented
-     * or refreshed, even if the auth call fails. Only another explicit Sign Out
-     * may follow, so an incomplete sign-out stays visible and retryable.
+     * Once sign-out starts, the old account's data is never re-presented or refreshed, even if
+     * the auth call fails; only another explicit Sign Out may follow.
      */
     private var endingSession = false
     private var logoutInProgress = false
 
     /**
-     * Monotonic read generation. Every recovery load captures its generation
-     * synchronously before launch; stale results are discarded after every
+     * Monotonic read generation, captured before launch. Stale results are discarded after every
      * suspension point and can neither update the UI nor clear a newer marker.
      */
     private var loadGeneration = 0L
 
     /**
-     * True while a canonical load (manual or automatic) is unsettled. Automatic
-     * refreshes skip instead of stacking a second read; an explicit user retry
-     * still starts a fresh generation so the existing retry semantics hold.
+     * True while a canonical load is unsettled. Automatic refreshes skip instead of stacking a
+     * second read; an explicit retry starts a fresh generation.
      */
     private var loadInFlight = false
 
@@ -110,20 +99,12 @@ class RiderHomeViewModel(
         loadScheduledRides()
     }
 
-    /**
-     * Binds the real Android location adapter. Composition owns attachment
-     * (same precedent as RiderBookingViewModel); tests inject a fake so no OS
-     * permission or sensor is touched.
-     */
+    /** Binds the Android location adapter; tests inject a fake. */
     fun attachDeviceLocationProvider(provider: RiderDeviceLocationProvider) {
         locationProvider = provider
     }
 
-    /**
-     * Binds the real reverse-geocoder used for the location pill. Composition
-     * owns attachment (Android/network needs are injected), tests use a fake,
-     * and no label is fabricated when the provider is absent or fails.
-     */
+    /** Binds the reverse geocoder for the location pill; no label is fabricated when it fails. */
     fun attachPlaceLabelProvider(provider: RiderHomePlaceLabelProvider) {
         placeLabelProvider = provider
     }
@@ -176,10 +157,8 @@ class RiderHomeViewModel(
     }
 
     /**
-     * Reads one real fix. A new generation fences late results so a completed
-     * retry can never be overwritten by an older denial, and the last real fix
-     * stays on screen while a refresh is in flight. A successful fix may then
-     * attach a real reverse-geocoded label without ever inventing one.
+     * Reads one real fix. A new generation fences late results, and the last real fix stays on
+     * screen while a refresh is in flight.
      */
     private fun refreshLocation() {
         val provider = locationProvider ?: return
@@ -209,8 +188,7 @@ class RiderHomeViewModel(
                     recenterToken = if (recentered) recenterToken else 0L
                 )
                 val label = try {
-                    // A numeric-only or coordinate-only geocode result has no
-                    // usable text; it must never reach the pill.
+                    // A numeric-only geocode result has no usable text and never reaches the pill.
                     placeLabelProvider?.labelFor(point)?.getOrNull()?.text
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -244,18 +222,15 @@ class RiderHomeViewModel(
     }
 
     /**
-     * Delegates sign-out to the single auth owner. Local cleanup (session,
-     * lifecycle generation, recovery hints) belongs to that owner, so this
-     * screen never becomes a second auth authority and never fabricates a
-     * token or identity. Navigation is signaled only after the owner returns.
+     * Delegates sign-out to the auth owner, which performs all local cleanup. Navigation is
+     * signaled only after the owner returns.
      */
     private fun endSession() {
         if (authRepository == null) return
         if (logoutInProgress || _sessionEnded.value) return
         endingSession = true
         logoutInProgress = true
-        // Discard every read captured before the sign-out boundary; a late
-        // result may not repaint the old account after session clearing.
+        // Discard reads captured before the sign-out boundary.
         loadGeneration++
         scheduledGeneration++
         scheduledLoadInFlight = false
@@ -282,9 +257,8 @@ class RiderHomeViewModel(
     }
 
     /**
-     * Reads the server's scheduled-ride list without a second polling
-     * framework: it rides the existing Home refresh. A failure stays inline in
-     * the card and never replaces canonical active-trip content.
+     * Reads the scheduled-ride list on the existing Home refresh. A failure stays inline in the
+     * card and never replaces active-trip content.
      */
     private fun loadScheduledRides() {
         val repository = scheduledRideRepository ?: return
@@ -367,9 +341,8 @@ class RiderHomeViewModel(
             try {
                 if (generation != loadGeneration) return@launch
 
-                // An automatic tick keeps the settled screen visible; only a
-                // first read or an explicit retry shows the full-page loading
-                // state.
+                // An automatic tick keeps the settled screen; only a first read or an explicit
+                // retry shows the full-page loading state.
                 if (!automatic) {
                     _uiState.value = RiderHomeUiState.Loading
                 }
@@ -378,7 +351,7 @@ class RiderHomeViewModel(
                 if (generation != loadGeneration) return@launch
 
                 if (tripRepository != null) {
-                    // If a trip repository is wired, attempt authoritative refetch
+                    // With a trip repository wired, refetch the canonical Trip.
                     val result = tripRepository.getActiveTrip()
                     if (generation != loadGeneration) return@launch
 
@@ -392,9 +365,8 @@ class RiderHomeViewModel(
                                 selectedServiceTier = selectedServiceTier
                             )
                         } else {
-                            // Server confirmed no active Trip for the identity this read
-                            // observed. Clear only the exact recovery identity this read
-                            // observed; a newer marker is preserved (atomic CAS).
+                            // Server confirmed no active Trip: clear only the recovery identity this read
+                            // observed, so a newer marker survives (atomic CAS).
                             val markerCleared = if (recoveryTripId == null) {
                                 recoveryPreferencesRepository?.activeTripId?.firstOrNull() == null
                             } else {
@@ -403,11 +375,8 @@ class RiderHomeViewModel(
                             if (generation != loadGeneration) return@launch
 
                             if (!markerCleared && remainingReconciliations > 0) {
-                                // CAS refused: the marker was replaced while this GET was
-                                // in flight, so this empty result describes the obsolete
-                                // identity. Re-observe under a newer generation within
-                                // the remaining bounded budget instead of converging to
-                                // an obsolete empty state.
+                                // CAS refused: the marker changed during the GET, so this empty result is
+                                // obsolete. Re-observe within the remaining budget.
                                 loadRiderState(
                                     remainingReconciliations = remainingReconciliations - 1,
                                     automatic = automatic
@@ -415,10 +384,8 @@ class RiderHomeViewModel(
                                 return@launch
                             }
                             if (!markerCleared) {
-                                // Reconciliation budget exhausted: hold an honest checking
-                                // state for the current marker. No further automatic reads
-                                // (an adversarial marker writer must not drive an unbounded
-                                // refresh loop); a user refresh resets the budget.
+                                // Budget exhausted: hold an honest checking state with no further automatic reads
+                                // (marker churn must not drive an unbounded loop); a user refresh resets it.
                                 val currentMarker =
                                     recoveryPreferencesRepository?.activeTripId?.firstOrNull()
                                 if (generation != loadGeneration) return@launch
@@ -445,12 +412,10 @@ class RiderHomeViewModel(
                             )
                         }
                     } else {
-                        // A silent tick keeps the last confirmed Home state; the
-                        // next tick retries instead of downgrading the card or
-                        // inventing an error page over valid content.
+                        // A silent tick keeps the last confirmed state and retries on the next tick.
                         if (automatic) return@launch
-                        // Network/auth/UNKNOWN is not proof of Trip termination: retain the
-                        // recovery pointer and show an honest checking state.
+                        // Network/auth/unknown errors do not prove Trip termination: keep the pointer
+                        // and show a checking state.
                         val error = result.exceptionOrNull()
                         if (recoveryTripId != null) {
                             _uiState.value = RiderHomeUiState.Content(
@@ -469,7 +434,7 @@ class RiderHomeViewModel(
                         }
                     }
                 } else {
-                    // Standalone shell scenario: display recovery pointer if present, otherwise clean content
+                    // Standalone shell: show the recovery pointer if present.
                     _uiState.value = RiderHomeUiState.Content(
                         activeTripId = recoveryTripId,
                         isCheckingActiveTrip = recoveryTripId != null,
@@ -477,9 +442,7 @@ class RiderHomeViewModel(
                     )
                 }
             } catch (_: IOException) {
-                // An automatic tick must not replace settled content or an
-                // already-visible retry state with a fresh error screen; the
-                // next tick retries silently.
+                // An automatic tick must not replace settled content with an error screen.
                 if (generation == loadGeneration && !automatic) {
                     _uiState.value = RiderHomeUiState.Error(
                         "Không thể đọc thông tin chuyến đi. Làm mới để thử lại."
@@ -494,10 +457,8 @@ class RiderHomeViewModel(
     }
 
     /**
-     * Production composition factory for the RiderHome destination.
-     * Repositories arrive downward from the application composition root.
-     * Nullable constructor defaults remain only as an explicit test/preview
-     * seam (same precedent as RiderBookingViewModel / RiderActiveTripViewModel).
+     * Production composition factory for the RiderHome destination; repositories come from the
+     * application root.
      */
     class Factory(
         private val tripRepository: TripRepository,
@@ -521,10 +482,8 @@ class RiderHomeViewModel(
 
     private companion object {
         /**
-         * Automatic reconciliation reads allowed per user-initiated load when a
-         * canonical empty result arrives with a replaced recovery marker
-         * (D-W09-S4). Bounded so marker churn can never drive an unbounded
-         * refresh loop; every user Refresh starts a fresh budget.
+         * Automatic reconciliation reads allowed per user-initiated load when a canonical empty
+         * result arrives with a replaced marker. Bounded so marker churn cannot loop forever.
          */
         const val MAX_AUTOMATIC_RECONCILIATIONS = 2
     }

@@ -128,9 +128,6 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
     {
         var options = await Database("20261019091000_AddReservationDecisions");
         var r = Guid.NewGuid(); var trip = Guid.NewGuid();
-        // The pinned legacy schema predates the Driver profile columns
-        // (20261127160000_AddDriverProfile); seed it with raw SQL over the
-        // pin-era column set instead of the current EF model.
         await using (var seed = new DriverDbContext(options))
         {
             await seed.Database.ExecuteSqlInterpolatedAsync($"""
@@ -222,9 +219,6 @@ public sealed class DriverOutboxDeliveryTests(DriverPostgresFixture pg)
         await using var db = new DriverDbContext(options);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE driver_reservation_history SET matching_round = 4, correlation_id = 'original', causation_id = 'reserve-command' WHERE reservation_id = {r}");
         Assert.Empty(await db.Outbox.ToArrayAsync());
-        // W10 adds a second down-migration epoch. Keep the rejected W9
-        // downgrade atomic so the guard, not a partial W10 rollback, is what
-        // preserves the original lineage.
         await using (var transaction = await db.Database.BeginTransactionAsync())
         {
             await Assert.ThrowsAsync<PostgresException>(() => db.GetService<IMigrator>()

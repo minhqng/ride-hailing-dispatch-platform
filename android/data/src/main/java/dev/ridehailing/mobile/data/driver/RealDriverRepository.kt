@@ -36,7 +36,7 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Production implementation of [DriverRepository] connecting to the backend Driver
- * service (W05 DriverEndpoints.cs). Driver identity is never sent; the backend derives
+ * service. Driver identity is never sent; the backend derives
  * it from auth context. Every failure carries [AppErrorException] so callers branch on
  * typed errors, never message text. No success is fabricated when the backend is
  * unavailable: transport failures surface as failures, never as fake OFFLINE/AVAILABLE.
@@ -148,7 +148,7 @@ class RealDriverRepository(
 
     override suspend fun goOnline(): Result<DriverState> {
         // GoOnline authorizes OFFLINE → AVAILABLE against a real device fix
-        // (D-W05-01). The first emission of the location source is consumed
+        //. The first emission of the location source is consumed
         // with a bounded timeout; coordinates are never invented here. When
         // no fix is available the command is not issued and the failure is
         // reported honestly rather than fabricated.
@@ -168,7 +168,7 @@ class RealDriverRepository(
         )
         // The fix is consumed under the generation bound at command start. An
         // account switch or logout in between advances the durable generation
-        // (D-W09-05); this callback then goes stale and must not issue the
+        //; this callback then goes stale and must not issue the
         // other account's first GoOnline.
         bind.freshGeneration(boundGeneration)?.let { return Result.failure(it) }
         return goOnline(
@@ -183,7 +183,7 @@ class RealDriverRepository(
     }
 
     /**
-     * GoOnline authorized by an explicit fresh location fix (D-W05-01).
+     * GoOnline authorized by an explicit fresh location fix.
      * The fix is the caller's latest tracked sample; coordinates are never invented here.
      * Session and sequence travel together from the same location flow (F-14):
      * mixing the repo session with a foreign flow sequence would regress
@@ -270,7 +270,7 @@ class RealDriverRepository(
                 ?.pendingOfflineCommand(messageIdFactory, expectedGeneration = boundGeneration)
             // Re-verify after allocation: an account switch or logout that
             // advanced the durable generation must not let this stale
-            // callback carry the minted identity to the backend (D-W09-05).
+            // callback carry the minted identity to the backend.
             // An invalidated lifecycle has no snapshot at all and aborts too.
             val boundGrant = if (pending != null) {
                 val snapshot = lifecycleSessionStore.snapshot()
@@ -337,7 +337,7 @@ class RealDriverRepository(
     /**
      * Binds local recovery metadata only after the server has authenticated
      * the Driver identity. The returned binding carries the durable
-     * lifecycle generation the command runs under (D-W09-05). Legacy callers
+     * lifecycle generation the command runs under. Legacy callers
      * without a production session store keep their previous behavior.
      */
     private suspend fun bindLifecycleSessionFromAuthority(): LifecycleBind {
@@ -463,7 +463,7 @@ class RealDriverRepository(
         }
     }
 
-    /** Sealed outcome of the per-command authority bind (docs/01 §4.2 ordering). */
+    /** Sealed outcome of the per-command authority bind. */
     private sealed interface LifecycleBind {
         /** No durable session store: fixture/legacy seam retains old behavior. */
         object Legacy : LifecycleBind

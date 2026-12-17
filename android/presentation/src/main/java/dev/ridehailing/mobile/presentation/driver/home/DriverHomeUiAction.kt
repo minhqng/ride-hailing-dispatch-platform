@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.driver.home
 
 /**
- * User and platform actions for Driver Home (D-W04-08, D-W05-01, D-W05-05).
+ * User and platform actions for Driver Home.
  */
 sealed interface DriverHomeUiAction {
     data object Refresh : DriverHomeUiAction
@@ -23,7 +23,7 @@ sealed interface DriverHomeUiAction {
         val shouldShowRationale: Boolean
     ) : DriverHomeUiAction
     /**
-     * Production OS state re-synchronization (P1): dispatched on Activity
+     * Production OS state re-synchronization: dispatched on Activity
      * resume and settings return with freshly inspected grant/rationale
      * values. Unlike [UpdatePermissionResult] (an actual OS dialog result),
      * this preserves [dev.ridehailing.mobile.domain.driver.PermissionState.NotDetermined]

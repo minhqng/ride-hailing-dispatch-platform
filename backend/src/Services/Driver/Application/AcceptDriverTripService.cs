@@ -42,8 +42,8 @@ public sealed class AcceptDriverTripService(DbContextOptions<DriverDbContext> op
             if (await db.RuntimeOperations.AnyAsync(x => x.Kind == "Accept" && x.ReservationId == command.ReservationId, ct))
                 return new("Conflict");
             var now = clock.GetUtcNow().UtcDateTime;
-            // RHI-021: the server owns offer expiry. This check is independent of
-            // every client-provided deadline and precedes the only Accept write.
+            // The server owns offer expiry; the check ignores any client-provided deadline
+            // and precedes the only Accept write.
             if (history.ReservedAt.AddSeconds(_offerTtlSeconds) <= now)
                 return new("Conflict");
             var version = checked(row.Version + 1);

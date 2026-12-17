@@ -4,10 +4,10 @@ using System.Text.RegularExpressions;
 namespace RideHailing.Security;
 
 /// <summary>
-/// C-owned telemetry guard for Pickup PIN secrecy. It is intentionally
+/// Telemetry guard for Pickup PIN secrecy. It is intentionally
 /// conservative about field names and numeric values: a clear PIN is a
-/// short numeric secret, never a durable account credential. A/D can call
-/// these helpers at log, trace, FCM and analytics boundaries.
+/// short numeric secret, never a durable account credential. Call these helpers
+/// at log, trace, FCM and analytics boundaries.
 /// </summary>
 public static class PickupPinPrivacy
 {

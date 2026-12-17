@@ -1,8 +1,8 @@
 namespace Driver.Api;
 
 /// <summary>
-/// Live-map safe DTO (B-W04-M02). Projection only; marker ≠ assignment.
-/// Rider renders assignment only from canonical Trip snapshot refetch.
+/// Live-map safe DTO. Projection only: a marker is not an assignment; Rider renders
+/// the assignment only from the canonical Trip snapshot.
 /// </summary>
 public sealed record LiveMapDriverContract(
     string DriverId,

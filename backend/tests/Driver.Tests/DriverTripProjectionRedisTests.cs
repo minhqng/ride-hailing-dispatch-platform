@@ -42,7 +42,6 @@ public sealed class DriverTripProjectionRedisTests(RedisTestHost redis)
             Assert.Equal(ProjectionResult.IgnoredAsStale,
                 (await updater.UpdateAsync(id, DriverStatus.OnTrip, 9, Sample("late", 1))).Result);
             Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
-            // v3 remains registered and callable under its own identity.
             Assert.Equal(0, (int)await redis.Db.ExecuteAsync("FCALL", "update_driver_status_v3", 2,
                 redis.MetaKey(id), redis.GeoKey, "9", "ON_TRIP", id));
         }
@@ -83,7 +82,6 @@ public sealed class DriverTripProjectionRedisTests(RedisTestHost redis)
         await redis.Updater.UpdateStatusAsync(id, DriverStatus.Available, 10);
         Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
 
-        // Delivery order models an accepted v9 sample arriving after v10 completion.
         var delayed = await redis.Updater.UpdateAsync(id, DriverStatus.OnTrip, 9, Sample("late-trip", 2));
         Assert.Equal(ProjectionResult.IgnoredAsStale, delayed.Result);
         Assert.Equal("1", await redis.Db.HashGetAsync(redis.MetaKey(id), "sequenceNo"));

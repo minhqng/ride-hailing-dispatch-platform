@@ -37,8 +37,8 @@ class RealDriverAcceptCommandsTest {
     private val session = DriverAcceptSession("driver-contract", UUID.randomUUID().toString(), 7, 3)
     private val context = DriverAcceptContext(UUID.randomUUID().toString(), UUID.randomUUID().toString(), 4, 8, "contract-flow", session)
     private var currentSession: DriverAcceptSession? = session
-    // A credential resolution is two network round trips on the production link (measured
-    // 2.06 s), so the command must resolve exactly once and fence on durable grant state.
+    // A credential resolution is two network round trips on the production link,
+    // so the command must resolve exactly once and fence on durable grant state.
     private var authorizationCalls = 0
     private var forcedRevalidate: Boolean? = null
     private val authority = object : DriverAcceptAuthority {
@@ -53,7 +53,7 @@ class RealDriverAcceptCommandsTest {
     private var driver = DriverState(session.driverId, DriverStatus.RESERVED, 8, context.tripId, context.reservationId, session.epoch)
     private var trip: TripSnapshot? = TripSnapshot(context.tripId, "DRIVER_RESERVED", 40, GeoPoint(0.0, 0.0),
         GeoPoint(0.0, 0.0), 100, "VND", 4, session.driverId, context.reservationId, false, "now", "now")
-    // Round-trip instrumentation: acceptance cost is measured in canonical reads and
+    // Round-trip instrumentation: acceptance cost is counted in canonical reads and
     // ledger reads, which are the only client-side work the command path controls.
     private var driverReads = 0
     private var tripReads = 0
@@ -223,11 +223,9 @@ class RealDriverAcceptCommandsTest {
     }
 
     @Test fun staleContextIsRefusedByTheAuthoritativeServerInOnePost() = runTest {
-        // The command no longer pre-reads Driver/Trip before dispatch. Every field those
-        // reads compared is re-checked by the server inside the accept transaction
-        // (AcceptDriverTripService.cs:31 epoch/session, :35 status+trip, :36 reservation+version,
-        // :38-40 reservation history + round, :47 server-owned expiry). A stale context
-        // therefore costs exactly ONE authoritative POST and is refused there.
+        // The command does not pre-read Driver/Trip before dispatch. The server re-checks epoch,
+        // session, status, reservation, version, round and expiry inside the accept transaction,
+        // so a stale context costs exactly one authoritative POST and is refused there.
         repeat(4) {
             server.enqueue(MockResponse().setResponseCode(409).setBody("""{"outcome":"Conflict","version":null}"""))
         }
@@ -461,8 +459,8 @@ class RealDriverAcceptCommandsTest {
     }
 
     // ---- Pre-dispatch round-trip budget ------------------------------------------------
-    // The measured tap->gateway Accept cost 12.55 s of a 30 s reservation. These tests pin
-    // the CLIENT-side work the command path owns, so a future change cannot silently
+    // The tap->gateway Accept path spends the 30 s reservation window. These tests pin
+    // the client-side work the command path owns, so a future change cannot silently
     // reintroduce a canonical read or a second ledger read before the authoritative POST.
 
     @Test fun submitSpendsNoCanonicalReadAndOneLedgerReadBeforeDispatch() = runTest {
@@ -479,8 +477,7 @@ class RealDriverAcceptCommandsTest {
     }
 
     @Test fun submitResolvesTheGrantExactlyOnce() = runTest {
-        // Measured: one credential resolution = 2.06 s (two round trips). Two of them made
-        // the accept command ~10 s on device; the fence must not re-resolve.
+        // One credential resolution costs two round trips; the fence must not re-resolve.
         server.enqueue(MockResponse().setBody("""{"outcome":"Applied","version":9}"""))
         authorizationCalls = 0
         val repo = countingRepository()

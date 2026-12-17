@@ -5,8 +5,6 @@ using StackExchange.Redis;
 
 namespace Driver.Tests.Integration;
 
-// P0 auth gap: Identity's driverApproved claim must gate the Driver host's
-// "Driver" policy, while configured service principals remain unaffected.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverApprovalHttpTests : IAsyncLifetime
 {

@@ -2,7 +2,6 @@ using Matching.Domain;
 
 namespace Matching.Tests;
 
-// B-W05-03: server policy is versioned, validated at startup, never request-controlled.
 public sealed class MatchingPolicyTests
 {
     [Fact]
@@ -82,9 +81,6 @@ public sealed class MatchingPolicyTests
     [Fact]
     public void FromEnvironment_FallsBackToValidDefault()
     {
-        // Unknown environment in test host: must still produce a valid policy.
-        // NOTE: this documents ABSENT-variable behavior only. Present-but-malformed
-        // values must fail (see MalformedEnv_* below); absence and malformed are distinct.
         using var _ = new ScopedEnv(new Dictionary<string, string?>
         {
             ["MATCHING_RANKING_VERSION"] = null,
@@ -221,10 +217,6 @@ public sealed class MatchingPolicyTests
         Assert.NotEmpty(policy.Validate());
     }
 
-    /// <summary>
-    /// Test-only process-env scope: restores every touched variable on dispose so
-    /// parallel test classes never observe leaked config.
-    /// </summary>
     private sealed class ScopedEnv : IDisposable
     {
         private readonly Dictionary<string, string?> _original = new();

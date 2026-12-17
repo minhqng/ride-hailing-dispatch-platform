@@ -42,7 +42,7 @@ public sealed class FailureRouter : IAsyncDisposable
     }
     // A free-text reason is allowlisted metadata, but an exception message can
     // still echo user input. Redact PIN-like numeric sequences before the
-    // bounded diagnostic reaches broker headers (C-W12-M02 secrecy sink).
+    // bounded diagnostic reaches broker headers.
     private static readonly Regex PinLikeNumbers = new(
         @"(?<!\d)\d{4,8}(?!\d)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 

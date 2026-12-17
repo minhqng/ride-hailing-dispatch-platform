@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.presentation.map.MapPointTarget
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 
 /**
- * Screen UiActions for Rider booking (A-W04-M02, D-W02-04 conventions).
+ * Screen UiActions for Rider booking.
  * All UI events are discrete typed actions; duplicate/in-flight submits are gated by the
  * ViewModel, never by the composable.
  */
@@ -35,7 +35,7 @@ sealed interface RiderBookingUiAction {
     data object QuoteExpired : RiderBookingUiAction
 
     /**
-     * W14 map slice: one point was selected (or re-selected) on the map.
+     * One point was selected (or re-selected) on the map.
      * Carries an already-validated [GeoPoint]; the ViewModel formats it into
      * the canonical coordinate strings, so the map remains an input device and
      * never becomes a second business authority.

@@ -17,10 +17,6 @@ using Trip.Tests.TestAuth;
 
 namespace Trip.Tests.Integration;
 
-// Real Kestrel + test authentication + real PostgreSQL. Two hosts share one
-// migrated schema: the enabled sandbox host drives start/checkout/IPN, while
-// the disabled host proves the Payment:Sandbox:Enabled gate. Anonymous HTML
-// calls intentionally carry no auth header (the mobile browser has none).
 [Collection(TripDatabaseCollection.Name)]
 public sealed class SandboxPaymentApiTests(TripPostgresFixture postgres) : IAsyncLifetime
 {

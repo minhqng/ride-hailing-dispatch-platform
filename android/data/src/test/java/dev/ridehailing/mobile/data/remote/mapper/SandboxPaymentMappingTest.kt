@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Mapping proofs for the internal mock PSP (sandbox) wire extension:
+ * Mapping tests for the internal mock PSP (sandbox) wire extension:
  * `onlinePaid` / `onlinePaidAt` on Trip snapshots and the sandbox session DTO.
  *
  * Invariants: absent/null means "not paid"; ONLINE_PAID takes precedence over

@@ -121,14 +121,14 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableStateOf
 
 /**
- * Driver Trip execution screen (docs/05D §14, D-W10-01 through D-W10-10).
+ * Driver Trip execution screen.
  *
  * Rules:
  * - Collects [DriverTripUiState] with lifecycle awareness.
- * - StartRide is disabled until READY_TO_START, payment authorized, and pickup verified (RHI-022).
+ * - StartRide is disabled until READY_TO_START, payment authorized, and pickup verified.
  * - Authoritative local tracking state is rendered during IN_PROGRESS.
- * - COMPLETED displays truthful payment receipt status without synthetic operation keys (RHI-023).
- * - Pickup PIN entry is wired to the server-authoritative W12 verify endpoint; Start remains
+ * - COMPLETED displays truthful payment receipt status without synthetic operation keys.
+ * - Pickup PIN entry is wired to the server-authoritative verify endpoint; Start remains
  *   disabled until the server confirms verification.
  * - Start/Complete/Unable actions live in a sticky [TripActionBar]; the body always scrolls
  *   independently so compact and landscape viewports keep the primary action reachable.

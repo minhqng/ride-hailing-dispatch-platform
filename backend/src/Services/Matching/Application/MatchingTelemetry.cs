@@ -4,11 +4,9 @@ using System.Diagnostics.Metrics;
 namespace Matching.Application;
 
 /// <summary>
-/// Matching-owned observability surface (B-W12-02/B-W12-03). Trip/round/
-/// candidate identities stay on traces and structured logs; metric labels are
-/// limited to bounded outcomes and legal stage numbers. Instrumentation never
-/// ranks candidates, advances a round, mints a reservation, acknowledges a
-/// message or triggers a retry.
+/// Matching observability surface. Trip/round/candidate identities stay on traces and logs;
+/// metric labels are limited to bounded outcomes and stage numbers. Instrumentation never ranks,
+/// advances a round, mints a reservation, acknowledges a message or triggers a retry.
 /// </summary>
 public static class MatchingTelemetry
 {
@@ -28,11 +26,9 @@ public static class MatchingTelemetry
             "Eligible ranked candidates admitted by one stage opening.");
 
     /// <summary>
-    /// Driver reserve adapter executions, including calls rejected locally by
-    /// the circuit breaker. This counts command execution attempts
-    /// (including the single same-identity retry owned by reconciliation), not
-    /// distinct business operations; the durable attempt ledger is the
-    /// distinct-operation count.
+    /// Driver reserve adapter executions, including calls rejected locally by the circuit
+    /// breaker. Counts execution attempts (including the single same-identity retry), not
+    /// distinct business operations; the attempt ledger is the distinct-operation count.
     /// </summary>
     public static readonly Counter<long> Attempts =
         Meter.CreateCounter<long>("matching_attempt_total", "attempts",

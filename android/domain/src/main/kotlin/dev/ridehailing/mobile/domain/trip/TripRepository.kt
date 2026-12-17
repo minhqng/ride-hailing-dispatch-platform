@@ -3,10 +3,9 @@ package dev.ridehailing.mobile.domain.trip
 import dev.ridehailing.mobile.domain.map.GeoPoint
 
 /**
- * Domain port for Trip lifecycle queries and recovery (docs/04 §W3, docs/05D §7.2 D-W03-05).
- * W3 consumes read-only active trip lookup for Rider recovery; command mutations belong to W4+.
+ * Domain port for Trip lifecycle queries and recovery.
  *
- * A-W04 extends the port with the Rider CreateRide command (docs/05A §8.3 A-W04-M01):
+ * extends the port with the Rider CreateRide command:
  * failures carry [dev.ridehailing.mobile.domain.error.AppErrorException] so callers branch on
  * typed code/retryDirective/resourceId, never on message text.
  */
@@ -29,7 +28,7 @@ interface TripRepository {
 
     /**
      * Reads the current-assignment PickupChallenge for [tripId]
-     * (GET /rides/{tripId}/pickup-challenge, A-W12-M07).
+     * (GET /rides/{tripId}/pickup-challenge).
      *
      * The returned clear PIN is an in-memory UI secret: implementations must
      * never persist, log or signal it. A missing/inactive/expired/revoked
@@ -143,9 +142,9 @@ interface TripRepository {
     )
 
     /**
-     * Advances Trip from READY_TO_START to IN_PROGRESS (docs/01 §6.11, RHI-022, D-W10-03).
+     * Advances Trip from READY_TO_START to IN_PROGRESS.
      * Requires valid current assignment, payment authorization, and verified pickup challenge.
-     * Duplicate call with same current assignment is idempotent (RHI-006).
+     * Duplicate call with same current assignment is idempotent.
      */
     suspend fun startTrip(
         tripId: String,
@@ -169,7 +168,7 @@ interface TripRepository {
         Result.failure(UnsupportedOperationException("Arrival is unavailable."))
 
     /**
-     * Advances Trip from IN_PROGRESS to COMPLETED (docs/01 §6.12, RHI-023, D-W10-06).
+     * Advances Trip from IN_PROGRESS to COMPLETED.
      * Duplicate call with same current assignment returns canonical COMPLETED.
      */
     suspend fun completeTrip(
@@ -181,10 +180,10 @@ interface TripRepository {
         Result.failure(UnsupportedOperationException("CompleteTrip is unavailable."))
 
     /**
-     * Driver reports unable to pick up rider (docs/01 §6.9, RHI-026..RHI-030, D-W11-03).
+     * Driver reports unable to pick up rider.
      * Allowed only in eligible pre-start states (DRIVER_ACCEPTED, READY_TO_START).
      * Supersedes current assignment and initiates Ride Rescue on dispatch authority.
-     * Duplicate call with same current assignment is idempotent (RHI-006).
+     * Duplicate call with same current assignment is idempotent.
      */
     suspend fun reportUnableToPickup(
         tripId: String,

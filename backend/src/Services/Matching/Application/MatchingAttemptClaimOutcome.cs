@@ -1,9 +1,7 @@
 namespace Matching.Application;
 
 /// <summary>
-/// One stable claimed attempt as returned on success: the original durable
-/// identities, never reminted. Driver, reservation, and observed version are
-/// echoed from the persisted ledger row that was atomically transitioned.
+/// A claimed attempt as returned on success: the original durable identities, never reminted.
 /// </summary>
 public sealed record ClaimedAttempt(
     Guid TripId,
@@ -14,12 +12,8 @@ public sealed record ClaimedAttempt(
     int ObservedDriverVersion);
 
 /// <summary>
-/// Bounded local recovery inspection view (U1 foundation only). Returned by a
-/// read-only lookup that never mutates, never sends HTTP, never mints a new
-/// reservation identity, and never advances the ordinal. For
-/// <c>IN_FLIGHT</c>/<c>UNKNOWN</c> the reason truthfully states that remote
-/// reconciliation of the SAME reservation is required; for other states it
-/// states that no reconciliation is owned by this primitive.
+/// Read-only recovery view of one attempt. For IN_FLIGHT/UNKNOWN the reason states that remote
+/// reconciliation of the same reservation is required.
 /// </summary>
 public sealed record MatchingAttemptRecoveryView(
     Guid TripId,
@@ -32,21 +26,15 @@ public sealed record MatchingAttemptRecoveryView(
     string RecoveryReason);
 
 /// <summary>
-/// Typed outcomes for the Driver-independent local claim primitive
-/// (<c>READY → IN_FLIGHT</c>). Ordinary contention (duplicate workers,
-/// ordering, dual-gate blocks) is an outcome, never an exception. Caller
-/// cancellation propagates as <see cref="OperationCanceledException"/>;
-/// unexpected invariants and bug-class database errors stay loud.
+/// Typed outcomes for the local claim primitive (<c>READY → IN_FLIGHT</c>). Ordinary contention
+/// is an outcome, never an exception; cancellation propagates and unexpected invariants stay loud.
 /// </summary>
 public abstract record MatchingAttemptClaimOutcome
 {
     /// <summary>Exactly one worker won the durable claim.</summary>
     public sealed record Claimed(ClaimedAttempt Attempt) : MatchingAttemptClaimOutcome;
 
-    /// <summary>
-    /// The target ordinal is already owned (IN_FLIGHT/UNKNOWN/RESERVED):
-    /// a duplicate same-attempt claim. Follower, never a second winner.
-    /// </summary>
+    /// <summary>The target ordinal is already owned: a duplicate claim, never a second winner.</summary>
     public sealed record AlreadyClaimed(
         Guid TripId, int MatchingRound, int Ordinal, string CurrentStatus)
         : MatchingAttemptClaimOutcome;
@@ -66,10 +54,7 @@ public abstract record MatchingAttemptClaimOutcome
         Guid TripId, int MatchingRound, int Ordinal, int BlockingOrdinal)
         : MatchingAttemptClaimOutcome;
 
-    /// <summary>
-    /// An earlier ordinal is not conclusively REJECTED (READY/IN_FLIGHT/
-    /// UNKNOWN/RESERVED): ordered progression forbids skipping.
-    /// </summary>
+    /// <summary>An earlier ordinal is not REJECTED: ordered progression forbids skipping.</summary>
     public sealed record PredecessorNotConclusivelyRejected(
         Guid TripId, int MatchingRound, int Ordinal, int BlockingOrdinal, string BlockingStatus)
         : MatchingAttemptClaimOutcome;
@@ -78,10 +63,7 @@ public abstract record MatchingAttemptClaimOutcome
 
     public sealed record AttemptNotFound(Guid TripId, int MatchingRound, int Ordinal) : MatchingAttemptClaimOutcome;
 
-    /// <summary>
-    /// Target is not READY (e.g. REJECTED terminal) or the round is not
-    /// locally eligible (non-PROCESSING). No mutation occurred.
-    /// </summary>
+    /// <summary>Target is not READY or the round is not PROCESSING. No mutation.</summary>
     public sealed record InvalidTransition(
         Guid TripId, int MatchingRound, int Ordinal, string CurrentStatus)
         : MatchingAttemptClaimOutcome;
@@ -89,21 +71,16 @@ public abstract record MatchingAttemptClaimOutcome
     public sealed record ValidationFailure(string Reason) : MatchingAttemptClaimOutcome;
 
     /// <summary>
-    /// A dependency is unavailable (Matching PostgreSQL
-    /// connection/shutdown/timeout failure). The requested claim could not be
-    /// confirmed: a failure around commit observation leaves the durable
-    /// effect UNKNOWN — the attempt may already be IN_FLIGHT. Recovery is
-    /// always inspection of the SAME logical attempt, never a new identity.
-    /// Reason is a stable <c>degraded:*</c> token, never SQL text.
+    /// Matching PostgreSQL is unavailable. A failure around commit leaves the effect unknown
+    /// (the attempt may already be IN_FLIGHT); recovery inspects the same attempt. Reason is a
+    /// stable <c>degraded:*</c> token, never SQL text.
     /// </summary>
     public sealed record DependencyUnavailable(string Reason) : MatchingAttemptClaimOutcome;
 }
 
 /// <summary>
-/// Typed outcomes for the durable uncertainty primitive
-/// (<c>IN_FLIGHT → UNKNOWN</c>). Records uncertainty only; never asserts any
-/// Driver effect occurred. No timeout detector or HTTP adapter calls this in
-/// U1 production.
+/// Typed outcomes for the durable uncertainty primitive (<c>IN_FLIGHT → UNKNOWN</c>). Records
+/// uncertainty only; never asserts a Driver effect occurred.
 /// </summary>
 public abstract record MatchingAttemptUnknownOutcome
 {
@@ -121,10 +98,7 @@ public abstract record MatchingAttemptUnknownOutcome
 
     public sealed record AttemptNotFound(Guid TripId, int MatchingRound, int Ordinal) : MatchingAttemptUnknownOutcome;
 
-    /// <summary>
-    /// Predecessor is READY (direct READY→UNKNOWN forbidden) or terminal
-    /// RESERVED/REJECTED (never downgraded). No mutation occurred.
-    /// </summary>
+    /// <summary>READY (direct READY to UNKNOWN is forbidden) or terminal state. No mutation.</summary>
     public sealed record InvalidTransition(
         Guid TripId, int MatchingRound, int Ordinal, string CurrentStatus)
         : MatchingAttemptUnknownOutcome;
@@ -134,10 +108,7 @@ public abstract record MatchingAttemptUnknownOutcome
     public sealed record DependencyUnavailable(string Reason) : MatchingAttemptUnknownOutcome;
 }
 
-/// <summary>
-/// Typed outcomes for bounded local recovery inspection. Read-only; never
-/// mutates, never sends HTTP, never mints identities.
-/// </summary>
+/// <summary>Typed outcomes for read-only recovery inspection.</summary>
 public abstract record MatchingAttemptInspectOutcome
 {
     public sealed record Found(MatchingAttemptRecoveryView Attempt) : MatchingAttemptInspectOutcome;

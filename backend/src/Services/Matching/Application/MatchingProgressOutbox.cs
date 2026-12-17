@@ -5,9 +5,8 @@ using RideHailing.Messaging;
 namespace Matching.Application;
 
 /// <summary>
-/// Matching-owned progress facts. A row is added inside the same transaction
-/// as the durable stage/round mutation it describes; publication remains the
-/// production outbox relay's responsibility.
+/// Matching progress facts. A row is added in the same transaction as the stage/round mutation it
+/// describes; publication is the outbox relay's responsibility.
 /// </summary>
 public static class MatchingProgressOutbox
 {

@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.data.remote.client
 import java.util.UUID
 
 /**
- * Seam for providing request correlation identifiers (docs/01 §1.2, D-W03-01).
+ * Seam for providing request correlation identifiers.
  * Allows client-side correlation propagation without hardcoding unverified cross-service header names.
  */
 interface CorrelationIdProvider {

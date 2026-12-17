@@ -2,7 +2,7 @@ package dev.ridehailing.mobile.presentation.map
 
 /**
  * Readiness of the map style/tile pipeline as observed from the real renderer
- * state (W14 map slice). Feedback is communicated with text, never color alone.
+ * state. Feedback is communicated with text, never color alone.
  */
 enum class RideMapReadiness {
     /** Style is being fetched/installed (initial or retry). */

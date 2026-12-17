@@ -9,9 +9,9 @@ import kotlin.coroutines.cancellation.CancellationException
 /**
  * Development-only [AuthRepository] backed by the Identity demo endpoints.
  *
- * Scope and limits (see docs/identity-demo.md):
+ * Scope and limits:
  * - only constructed by [DevelopmentIdentityDemo], which refuses non-debug transport;
- * - the role always comes from the Identity response, never from local UI state (RHI-019);
+ * - the role always comes from the Identity response, never from local UI state;
  * - logout revokes the server-side demo session, clears the local token, then runs
  *   the existing lifecycle/recovery invalidation hooks in the same order as
  *   DefaultAuthRepository;

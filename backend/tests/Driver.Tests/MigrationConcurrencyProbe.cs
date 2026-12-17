@@ -8,12 +8,7 @@ namespace Driver.Tests;
 
 internal static class MigrationConcurrencyProbe
 {
-    // A slow CI host must not turn a deterministic lock barrier into a false
-    // failure. The barrier still succeeds only on the exact lock observation;
-    // this bound is a failure guard, not a timing assertion.
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    // The paused writer/gate must outlive the probe's failure guard so a probe
-    // timeout can never release the very lock the probe is waiting for.
     public static readonly TimeSpan PauseTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task WaitForBlockedAsync(string connectionString, string application,
@@ -71,9 +66,6 @@ internal static class MigrationConcurrencyProbe
                 Assert.Same(transaction, command.Transaction);
                 locks.Add(sql);
             }
-            // W10 adds a second down-migration epoch, so a full downgrade reaches
-            // more than one post-lock guard in the same migration transaction.
-            // Validate each guard against the locks acquired since the prior one.
             if (!sql.StartsWith("DO $$ BEGIN IF EXISTS (SELECT 1 FROM driver_", StringComparison.Ordinal) ||
                 !sql.Contains($"FROM {table}", StringComparison.Ordinal))
                 return result;

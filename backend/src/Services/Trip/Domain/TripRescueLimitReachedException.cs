@@ -1,6 +1,6 @@
 namespace Trip.Domain;
 
-// P0 Ride Rescue policy rejection kept distinct from generic illegal-state
+// Ride Rescue policy rejection kept distinct from generic illegal-state
 // rejection so the API can return a stable, non-retryable rescue-limit error
 // instead of a generic conflict. No state changes when this is thrown.
 public sealed class TripRescueLimitReachedException : InvalidOperationException

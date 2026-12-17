@@ -3,9 +3,8 @@ using Matching.Application;
 namespace Matching.Api;
 
 /// <summary>
-/// Privacy-limited Rider read edge (docs/MATCHING-REALTIME.md). Advisory only:
-/// it never assigns a driver or proves availability. The response carries no
-/// driver identity, plate, reservation id, or raw coordinate.
+/// Privacy-limited Rider read edge. Advisory only: it never assigns a driver or proves
+/// availability, and carries no driver identity, plate, reservation id or raw coordinate.
 /// </summary>
 public static class NearbyDriversEndpoint
 {

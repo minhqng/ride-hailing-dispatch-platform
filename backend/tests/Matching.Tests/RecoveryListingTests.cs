@@ -15,10 +15,10 @@ public sealed class RecoveryListingTests(MatchingPostgresFixture postgres)
     private async Task<Guid> SeedAsync()
     {
         var id = Guid.NewGuid();
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
-        var discovery = StubDiscoverySource.Fixed(Slice2Builders.Discovered(candidates:
-            [Slice2Builders.Raw("recovery-one", 100), Slice2Builders.Raw("recovery-two", 200)]));
-        var service = new MatchingRoundService(Options, discovery, Slice2Builders.Policy(), clock);
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
+        var discovery = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(candidates:
+            [MatchingTestBuilders.Raw("recovery-one", 100), MatchingTestBuilders.Raw("recovery-two", 200)]));
+        var service = new MatchingRoundService(Options, discovery, MatchingTestBuilders.Policy(), clock);
         Assert.IsType<MatchingRoundOutcome.CanonicalRound>(await service.GetOrCreateAsync(id, 0, 10.762, 106.682));
         return id;
     }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base window theme explicitly disabling legacy window-decorator ActionBar (REV-D-01, D-W02-10).
+    <!-- Base window theme explicitly disabling legacy window-decorator ActionBar.
          Uses built-in platform Material Light NoActionBar parent; zero external XML dependencies required. -->
     <style name="Theme.RideHailing" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowNoTitle">true</item>

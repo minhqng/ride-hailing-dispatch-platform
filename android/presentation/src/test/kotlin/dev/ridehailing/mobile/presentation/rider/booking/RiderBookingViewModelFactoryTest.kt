@@ -21,10 +21,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Production-composition regression proof for F1 (A-W04 repair).
+ * Production-composition regression test.
  *
- * The reviewed defect: the RiderBooking production route built its ViewModel
- * through the nullable standalone-shell path, so no test ever proved the real
+ * The RiderBooking production route must not build its ViewModel through the nullable
+ * standalone-shell path; this verifies the real
  * `AppContainer -> Factory -> ViewModel -> CreateRideUseCase -> TripRepository`
  * seam constructs a functional screen. These tests drive exactly that seam:
  * a factory built with non-null repositories must yield a ViewModel whose

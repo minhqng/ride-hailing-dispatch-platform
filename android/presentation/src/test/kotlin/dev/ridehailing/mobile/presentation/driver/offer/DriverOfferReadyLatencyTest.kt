@@ -29,15 +29,11 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Failing-first coverage for the acceptance blocker.
- *
- * Measured on trip `6925ff58`: the offer sheet rendered at booking **+14.5 s**
- * and the Accept control stayed **disabled until +21.7 s** — a 7.2 s dead
- * period that consumed most of the 30 s reservation TTL, so the accept landed
- * 0.9 s after the round was superseded.
+ * The Accept control must become live as soon as the offer sheet renders; a delay
+ * would consume most of the 30 s reservation TTL.
  *
  * Mechanism: `executeFetch` published the card from the presence-only read and
- * then awaited a SECOND `GET /driver-offers/current` (`currentContext()`) before
+ * then awaited a SECOND `GET /driver-offers/current` (`currentContext`) before
  * it could set [DriverAcceptUiState.Ready], plus a third in `syncActionOffer`.
  * One authoritative reply is now sufficient, and identity, acceptance context
  * and deadline are published in the same pass.
@@ -170,7 +166,7 @@ class DriverOfferReadyLatencyTest {
 
     @Test
     fun `an accept submits the context the sheet holds without re-reading the offer`() = runTest {
-        // The pre-submit `currentContext()` re-read cost a GET plus two ~2 s grant
+        // The pre-submit `currentContext` re-read cost a GET plus two ~2 s grant
         // resolutions (measured four resolutions per tap), all to answer a staleness
         // question the accept transaction already answers with 409 Conflict.
         val commands = NoPendingCommands()

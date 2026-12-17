@@ -2,11 +2,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Identity.Tests;
 
-/// <summary>
-/// The production slice must fail startup when enabled without externally
-/// supplied issuer/audience/signing/admin/MFA configuration. These checks are
-/// configuration-only and need no database or container.
-/// </summary>
 public sealed class IdentityProductionOptionsTests
 {
     [Fact]

@@ -10,11 +10,11 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * Maps remote error envelopes and transport exceptions to typed domain [AppError]s (D-W03-02).
+ * Maps remote error envelopes and transport exceptions to typed domain [AppError]s.
  *
  * Rules:
- * - Never parses exception message strings for control flow (docs/05D §3.5).
- * - Distinguishes between safe READ operations and MUTATING commands (docs/01 §1.3, docs/02 §ARCH-RH-018):
+ * - Never parses exception message strings for control flow.
+ * - Distinguishes between safe READ operations and MUTATING commands:
  *   - Timeout on safe READ -> [AppError.Transient] with [RetryDirective.RETRY_SAME_COMMAND].
  *   - Timeout on MUTATING command -> [AppError.UnknownOutcome] with [RetryDirective.RECONCILE_EXISTING] because
  *     remote state may have mutated.

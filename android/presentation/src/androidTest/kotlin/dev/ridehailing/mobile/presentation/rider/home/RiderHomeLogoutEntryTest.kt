@@ -12,8 +12,8 @@ import org.junit.Test
  *
  * The sheet used to carry its own "Lịch sử" and "Đăng xuất" buttons: History is
  * the "Chuyến đi" tab and sign-out lives in "Tài khoản", so both rows were a
- * second path to the same place. This proof keeps the duplication from coming
- * back; the instrumented sign-out proof now lives on the Account screen
+ * second path to the same place. This test keeps the duplication from coming
+ * back; the instrumented sign-out test now lives on the Account screen
  * (`rider/account/RiderAccountLogoutTest`), where the control actually is.
  *
  * Requires a device/emulator.

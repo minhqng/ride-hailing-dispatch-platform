@@ -1,8 +1,7 @@
 #!/bin/bash
-# Foundation roles + logical databases ONLY. No business schemas or tables.
-# All six P0 stateful services own their database, including Notification
-# (delivery-attempt status + consumer dedup record must commit atomically
-# with ACK; see docs/02 §11-12, docs/05C W4/W9).
+# Foundation roles + logical databases only. No business schemas or tables.
+# Each of the six stateful services owns its database, including Notification
+# (delivery-attempt status and consumer dedup record commit atomically with ACK).
 # All secrets arrive via environment (see .env.example); this file is safe to commit.
 set -euo pipefail
 

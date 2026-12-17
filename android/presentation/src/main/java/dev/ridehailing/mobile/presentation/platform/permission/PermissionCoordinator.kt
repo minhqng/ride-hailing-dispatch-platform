@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Presentation coordinator for runtime location permission state (D-W04-02).
+ * Presentation coordinator for runtime location permission state.
  *
  * Rules:
  * - Accurately differentiates [PermissionState.NotDetermined] from [PermissionState.PermanentlyDenied]

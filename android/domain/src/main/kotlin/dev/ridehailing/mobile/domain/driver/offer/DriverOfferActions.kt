@@ -6,7 +6,7 @@ import java.time.Instant
 /**
  * Server-owned current offer projection. [context] is the exact identity the
  * Accept command must echo; [expiresAt] is display metadata and never local
- * authority (RHI-021). Only a fresh server query produces this value.
+ * authority. Only a fresh server query produces this value.
  *
  * [serverTime] and [observedAt] together are what makes a client-side check
  * clock-safe. `expiresAt` and `serverTime` come from the *same* server reply, so

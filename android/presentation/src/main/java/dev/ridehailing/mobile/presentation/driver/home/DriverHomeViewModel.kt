@@ -39,7 +39,7 @@ import kotlinx.coroutines.sync.Mutex
 
 
 /**
- * State holder and ViewModel for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
+ * State holder and ViewModel for Driver Home platform layer.
  *
  * Rules:
  * - Requires non-null [DriverRepository], [DriverLocationUploader], and [DriverTrackingCoordinator].
@@ -49,11 +49,10 @@ import kotlinx.coroutines.sync.Mutex
  * - GoOffline follows canonical backend-first ordering: backend call commits before local tracking stop.
  * - Telemetry upload state is observed and exposed without mutating authoritative DriverState.
  * - Raw tracking bypass is eliminated: no direct StartTracking/StopTracking handlers in production.
- * - Foreground reconciliation (D-W07-05): every genuine Home RESUME re-requests Driver-state
+ * - Foreground reconciliation: every genuine Home RESUME re-requests Driver-state
  *   reconciliation unless a query is already running (resume storms coalesce) or an
  *   authority mutation is in flight. Manual Refresh always issues a new sequence-fenced
- *   read (subject to the mutation guard) so rapid taps converge on the latest tap
- *   (W05 F-03 latest-wins).
+ *   read (subject to the mutation guard) so rapid taps converge on the latest tap.
  * - authorityEpoch invalidates every read that began before a later GoOnline/GoOffline ATTEMPT,
  *   including attempts that later fail. Query cancellation is local cleanup only, never authority.
  * - A typed unknown outcome or unprovable side-effect failure installs an uncertainty fence before
@@ -268,34 +267,28 @@ class DriverHomeViewModel(
     private val offerQueryLock = Mutex()
 
     /**
-     * Local generation invalidating stale Driver-state reads (D-W07-05).
+     * Local generation invalidating stale Driver-state reads.
      *
      * Incremented ONLY when an accepted GoOnline/GoOffline mutation ATTEMPT begins —
      * never on queries or on mutation completion. A read captures this value before its
      * repository call and may apply its result only when the value is unchanged, so reads
      * older than a later attempt (including failed attempts) are always discarded.
      * Main-thread ViewModel entries mutate this synchronously before suspension.
-     * This subsumes the earlier W05 fetch-generation fence (which bumped only on
-     * mutation success): invalidation at attempt start is strictly earlier and covers
-     * failed attempts as well, so no separate success-only generation is retained.
      */
     private var authorityEpoch: Long = 0
     private var endingSession = false
     private var logoutInProgress = false
 
     /**
-     * Latest-wins sequence for concurrent Driver-state reads (W05 F-03, unified with
-     * D-W07-05 by leader repair).
+     * Latest-wins sequence for concurrent Driver-state reads.
      *
      * Every issued read (init, manual Refresh, non-coalesced foreground resume) takes
      * the next sequence value; only the newest issued sequence may apply its result.
      * Manual Refresh always issues a new read while no authority mutation is in
-     * flight, so rapid taps converge on the latest tap (F-03); stale completions and
-     * stale failures are discarded. This replaces
-     * D-W07's draft single-flight-ignore, which dropped overlapping manual Refresh
-     * calls and regressed F-03. Foreground auto-resume still coalesces with an
+     * flight, so rapid taps converge on the latest tap; stale completions and
+     * stale failures are discarded. Foreground auto-resume still coalesces with an
      * in-flight read (see [activeQueries]) because a resume storm adds no information
-     * beyond the already-running query; no W05 oracle covers foreground entry.
+     * beyond the already-running query.
      */
     private var readSequence = 0L
     private var latestIssuedSequence = 0L
@@ -304,14 +297,14 @@ class DriverHomeViewModel(
      * Currently running Driver-state read jobs. Used ONLY to coalesce system-driven
      * foreground resumes with an already-running query (non-empty set ⇒ resume adds
      * no new query). Manual Refresh never consults this set and always issues its own
-     * sequence-fenced read (W05 F-03 latest-wins).
+     * sequence-fenced read.
      *
      * A mutation attempt cancels and untracks every job in this set (best-effort
      * drain): cooperative reads abort, and non-cooperative reads that still produce
      * a late result are discarded by [authorityEpoch]/sequence mismatch. Cancellation
      * is therefore cleanup/drain only — never authority — but it IS load-bearing:
      * without it, a swallowed late result lingers in test fakes (and conceivably in
-     * real transports) and poisons the next legitimately-issued query (D-W07 S1-11).
+     * real transports) and poisons the next legitimately-issued query.
      */
     private val activeQueries = mutableSetOf<Job>()
     private var removeInvalidationListener: (() -> Unit)? = null
@@ -493,11 +486,11 @@ class DriverHomeViewModel(
     }
 
     /**
-     * Foreground reconciliation entry (D-W07-05 Home scope).
+     * Foreground reconciliation entry.
      * Called on genuine Home RESUME / navigation re-entry. Read-only refetch request;
      * coalesced with an already-running query (resume storms add no information) and
      * guarded by the mutation lock. Never invents state. Manual Refresh always issues
-     * its own fenced read (W05 F-03) and is unaffected by this coalescing.
+     * its own fenced read and is unaffected by this coalescing.
      *
      * It is also the Driver's earnings-refresh boundary: a trip completed — and, for
      * cash, collected — on the trip destination mutates the Trip-owned projection, so
@@ -698,7 +691,7 @@ class DriverHomeViewModel(
                 onTrackingPrerequisitesChanged()
             }
             is DriverHomeUiAction.SyncPermissionState -> {
-                // P1 production sync: resume/settings-return re-observation of
+                // Production sync: resume/settings-return re-observation of
                 // the real OS state. Uses checkPermission (not
                 // onPermissionResult) so a fresh install that never prompted
                 // stays NotDetermined instead of being misread as
@@ -730,11 +723,11 @@ class DriverHomeViewModel(
     /**
      * Single shared Driver-state read entry for init, manual Refresh and foreground resume.
      *
-     * Rules (leader-unified W05 F-03 + D-W07-05):
+     * Rules:
      * - No new query while [_isMutatingState] is true (authority intent in flight).
      * - Foreground auto-resume coalesces with an already-running query (resume storms
      *   add no information); manual Refresh always issues (the mutation guard above
-     *   applies first) so rapid taps converge on the latest tap (F-03 latest-wins).
+     *   applies first) so rapid taps converge on the latest tap.
      * - Captures [authorityEpoch] and a read sequence before the repository call; a
      *   result (success or failure) applies only when the captured epoch still matches,
      *   the sequence is still the newest issued, and no mutation is active.
@@ -753,7 +746,7 @@ class DriverHomeViewModel(
         // Lazy start + register-then-start: under Main.immediate a repository result
         // that completes without suspending would otherwise finish the coroutine
         // before activeQueries.add(job), leaving a dead job tracked indefinitely and
-        // silently coalescing every future foreground resume away (W7-S1-16).
+        // silently coalescing every future foreground resume away.
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 driverRepository.getDriverState().fold(
@@ -790,7 +783,7 @@ class DriverHomeViewModel(
                         _hasStatusCheckCompleted.value = true
                         // A successful canonical read is the only evidence that
                         // authorization/account permission is usable again. The
-                        // action fence is dropped only after that proof arrives.
+                        // action fence is dropped only after that read arrives.
                         _mutationAuthorityRequirement.value = MutationAuthorityRequirement.NONE
                         if (hadAuthorityRequirement) {
                             _errorMessage.value = null
@@ -1530,7 +1523,7 @@ class DriverHomeViewModel(
             return
         }
 
-        // Authority-attempt invalidation (D-W07-05): every accepted mutation attempt
+        // Authority-attempt invalidation: every accepted mutation attempt
         // invalidates older reads, including attempts that later fail. Synchronous on the
         // Main thread before suspension so no in-flight query can slip a completion between
         // acceptance and invalidation. In-flight reads are cancelled as a best-effort
@@ -1587,7 +1580,7 @@ class DriverHomeViewModel(
     private fun goOffline() {
         if (!offlineEntryAllowed()) return
 
-        // Authority-attempt invalidation (D-W07-05): symmetric to goOnline().
+        // Authority-attempt invalidation: symmetric to goOnline().
         authorityEpoch++
         activeQueries.toList().forEach { it.cancel() }
         activeQueries.clear()

@@ -1,2 +1,0 @@
-current|30
-history|30

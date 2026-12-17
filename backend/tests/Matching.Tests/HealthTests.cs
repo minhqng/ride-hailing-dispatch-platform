@@ -5,10 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Matching.Tests;
 
-// Foundation smoke test WITHOUT required Matching database configuration:
-// the process boots (live), but readiness truthfully reports NOT READY and
-// the durable application graph is not falsely resolvable. With-config
-// proofs live in MatchingHostTests (real host composition + Testcontainers).
 public sealed class HealthTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory;

@@ -27,7 +27,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * TỚI Home state proofs: real tier selection, explicit recenter truth and the
+ * TỚI Home state tests: real tier selection, explicit recenter truth and the
  * real reverse-geocoded label seam. No network, sensor or fake coordinate is
  * used; every provider is a deterministic fake.
  */

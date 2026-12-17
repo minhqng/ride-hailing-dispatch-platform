@@ -548,7 +548,7 @@ class DriverTripViewModelTest {
         advanceUntilIdle()
         assertEquals(0, tripRepo.startCalls)
 
-        // Setting verified pickup state via test seam unlocks start capability (D-W10-02)
+        // Setting verified pickup state via test seam unlocks start capability
         viewModel.setPickupVerificationForTesting(PickupVerificationState.Verified("ch-sample-123", "pin-1234"))
         advanceUntilIdle()
 
@@ -672,7 +672,7 @@ class DriverTripViewModelTest {
         assertTrue(state is DriverTripUiState.Completed)
         val completed = state as DriverTripUiState.Completed
         assertEquals("COMPLETED", completed.trip.state)
-        // D-W10-08: Truthful payment presentation
+        // Truthful payment presentation
         assertEquals("Chuyến đi đã hoàn tất.", completed.rideCompletionText)
         assertNotNull(completed.paymentState)
         assertTrue(completed.paymentState is PaymentReceiptState.Unavailable)
@@ -829,10 +829,10 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
-        // Tracking must stay running during ON_TRIP (D-W10-09)
+        // Tracking must stay running during ON_TRIP
         assertTrue(trackingCoordinator.trackingState.value is TrackingState.Running)
 
-        // After trip completion and driver going offline, tracking must be stopped (D-W10-10)
+        // After trip completion and driver going offline, tracking must be stopped
         viewModel.completeRide()
         advanceUntilIdle()
 
@@ -1053,7 +1053,7 @@ class DriverTripViewModelTest {
         )
         advanceUntilIdle()
 
-        // Driver A directly calls completeRide()
+        // Driver A directly calls completeRide
         vmDriverA.completeRide()
         advanceUntilIdle()
 
@@ -1421,7 +1421,7 @@ class DriverTripViewModelTest {
 
         // Same Driver, same Trip, but the canonical assignment now carries a
         // different reservation: the old challenge is bound to the old
-        // reservation and must not survive (RHI-029).
+        // reservation and must not survive.
         tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true, reservationId = "res-202")
         viewModel.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()
@@ -1450,7 +1450,7 @@ class DriverTripViewModelTest {
         assertTrue(viewModel.canStartTrip)
 
         // Same Driver, same reservation, newer matching round: a replayed or
-        // superseded challenge cannot authorize StartTrip (RHI-030).
+        // superseded challenge cannot authorize StartTrip.
         tripRepo.snapshot = sampleTrip("READY_TO_START", 11L, true).copy(matchingRound = 2)
         viewModel.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()

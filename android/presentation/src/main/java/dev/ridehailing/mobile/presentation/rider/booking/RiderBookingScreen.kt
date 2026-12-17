@@ -65,24 +65,15 @@ import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import kotlinx.coroutines.delay
 
 /**
- * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3 A-W04-M02).
+ * Rider Booking screen (CreateRide).
  *
- * Rules:
- * - Collects [RiderBookingUiState] lifecycle-aware via [collectAsStateWithLifecycle].
- * - Renders canonical CreateRide semantics only: editing, submitting, checking-existing,
- *   created, validation error, network-unavailable and fail-closed failure.
- * - Never shows "create new" after an ambiguous timeout: [RiderBookingUiState.NetworkUnavailable]
- *   offers same-key retry only, never a fresh submit.
- * - Created is the W4 terminal state; a MATCHING trip opens the canonical
- *   RiderTrip search screen once so the live wait is rendered where it belongs.
- * - Coordinates are plain decimal inputs (no geocoding/routing/map validation in W4).
- *
- * A-W05 adds an explicit onward seam: the Created card offers entry into the
- * single canonical RiderTrip destination via [onNavigateToTrip]. A MATCHING
- * Created trip opens that destination once automatically so the Rider sees the
- * live search clock, stage hint and cancel action instead of a static status
- * card. Assigned/terminal states never auto-open, and returning to Booking does
- * not re-open the same Trip.
+ * - Collects [RiderBookingUiState] lifecycle-aware and renders the canonical CreateRide states:
+ *   editing, submitting, checking-existing, created, validation error, network-unavailable and
+ *   fail-closed failure.
+ * - After an ambiguous timeout, [RiderBookingUiState.NetworkUnavailable] offers a same-key
+ *   retry only, never a fresh submit.
+ * - A created MATCHING trip opens the canonical RiderTrip screen once via [onNavigateToTrip];
+ *   assigned/terminal states never auto-open, and returning to Booking does not reopen the Trip.
  */
 @Composable
 fun RiderBookingScreen(
@@ -100,11 +91,8 @@ fun RiderBookingScreen(
     var autoOpenedTripId by rememberSaveable { mutableStateOf("") }
     var leftCreatedTripId by rememberSaveable { mutableStateOf("") }
 
-    // A created-Trip card is a one-shot handoff, never a return destination.
-    // If this screen already opened the live Trip, coming back (including the
-    // Back press after a Rider cancellation) must not resurrect the
-    // pre-booking "Chuyến đi đã tạo" copy; leave for Home instead. A Trip that
-    // converged to CANCELLED is terminal and takes the same exit.
+    // The created-Trip card is a one-shot handoff: coming back after the live Trip was opened
+    // (or after a cancellation) leaves for Home instead of reviving it.
     LaunchedEffect(Unit) {
         val created = createdState ?: return@LaunchedEffect
         if (shouldLeaveCreatedConfirmation(created.tripId, autoOpenedTripId, created.tripState) &&
@@ -115,10 +103,7 @@ fun RiderBookingScreen(
         }
     }
 
-    // A just-created MATCHING trip is a live wait, not a confirmation detail.
-    // Open the canonical RiderTrip screen once per Trip so the searching UI owns
-    // the experience; the same screen then follows DRIVER_RESERVED/ACCEPTED and
-    // terminal server states without any client-driven navigation.
+    // Open the RiderTrip screen once per created MATCHING Trip; it then follows server state.
     LaunchedEffect(createdState?.tripId, createdState?.tripState) {
         val created = createdState ?: return@LaunchedEffect
         if (created.tripState.equals("CANCELLED", ignoreCase = true)) {
@@ -134,13 +119,11 @@ fun RiderBookingScreen(
         onNavigateToTrip(created.tripId)
     }
 
-    // Production location wiring: bind the real Android adapter once and make
-    // the first GPS attempt on entry. A denial is surfaced as an explicit
-    // "Bật GPS" state; no coordinate is ever defaulted.
+    // Bind the Android location adapter once and attempt the first GPS fix on entry; a denial
+    // is an explicit "Bật GPS" state.
     LaunchedEffect(viewModel, context) {
-        // "Đặt lại" arrives as a process-local draft. Consume it before the
-        // first GPS attempt so the failed Trip's pickup is not replaced by the
-        // Rider's current position, and so the form is never briefly empty.
+        // A "Đặt lại" draft arrives process-locally; consume it before the first GPS attempt so
+        // the failed Trip's pickup is kept.
         viewModel.onAction(RiderBookingUiAction.ConsumeRebookHandoff)
         viewModel.attachDeviceLocationProvider(
             AndroidRiderDeviceLocationProvider(context.applicationContext)
@@ -153,8 +136,8 @@ fun RiderBookingScreen(
         }
     }
 
-    // Server expiry is authoritative. Wake exactly at `expiresAt` and mark the
-    // displayed quote stale; submission is blocked until "Cập nhật giá".
+    // Server expiry is authoritative: mark the quote stale at `expiresAt` and block submit
+    // until "Cập nhật giá".
     val displayedQuote = ((uiState as? RiderBookingUiState.Editing)?.quote
         as? RiderQuoteUiState.Ready)?.takeIf { !it.stale }
     LaunchedEffect(
@@ -177,16 +160,9 @@ fun RiderBookingScreen(
 }
 
 /**
- * Rider Booking screen for the A-W04 CreateRide vertical (docs/05A §8.3, A-W05).
- * W14 map slice: the Editing state is the owner-approved map-first booking form
- * (real OpenFreeMap map), keeping the manual coordinate fallback and every
- * canonical CreateRide state below untouched.
- *
- * Visual layer: TỚI (warm sand page, navy ink, orange action, peach accents,
- * floating white rounded cards over a full-bleed map). The theme is scoped to
- * this screen only; the ViewModel, actions and canonical CreateRide branches
- * are unchanged, with the caller supplying the explicit Home seam for a
- * terminal match failure.
+ * Rider Booking content. The Editing state is the map-first booking form with a manual
+ * coordinate fallback; the TỚI theme is scoped to this screen, and the caller supplies the
+ * Home seam for a terminal match failure.
  */
 @Composable
 fun RiderBookingScreenContent(
@@ -199,8 +175,7 @@ fun RiderBookingScreenContent(
 ) {
     MaterialTheme(colorScheme = ToiBookingColorScheme) {
         when (val state = uiState) {
-            // Map-first TỚI surface: edge-to-edge map with floating white
-            // cards; the form owns its own safe-area insets.
+            // Edge-to-edge map with floating cards; the form owns its safe-area insets.
             is RiderBookingUiState.Editing -> {
                 MapFirstBookingForm(
                     input = state.input,
@@ -230,11 +205,8 @@ fun RiderBookingScreenContent(
                             CheckingExistingTripContent(contentPadding = contentPadding)
                         }
                         is RiderBookingUiState.Created -> {
-                            // The confirmation converges on the canonical Trip
-                            // snapshot while it is on screen, so a backend
-                            // MATCH_FAILED replaces the MATCHING label the
-                            // creation response captured. Terminal states stop
-                            // the loop - there is nothing further to wait for.
+                            // Converge on the canonical Trip snapshot while on screen so a backend MATCH_FAILED
+                            // replaces the creation-time MATCHING label; terminal states stop the loop.
                             AutoRefreshEffect(
                                 interval = CreatedTripConvergenceInterval,
                                 enabled = !isTerminalTripState(state.tripState)
@@ -623,23 +595,14 @@ private fun ToiBookingHeader(
 private fun Modifier.toiBookingCard(elevation: Dp = 6.dp): Modifier =
     shadow(elevation = elevation, shape = CardShape, clip = false)
 
+/** Light-only TỚI booking color scheme, scoped to this screen. */
 /**
- * Light-only TỚI booking scheme: navy ink, orange action, warm sand page,
- * peach tints. Theme files are owned by the design-system integrator, so the
- * remap stays scoped to this screen.
- */
-/**
- * Convergence cadence for the created-Trip confirmation. It reuses the existing
- * [AutoRefreshEffect] rather than introducing a second polling framework, runs
- * only while the screen is STARTED, and stops once the Trip is terminal.
+ * Convergence cadence for the created-Trip confirmation, run via [AutoRefreshEffect] only while
+ * STARTED and until the Trip is terminal.
  */
 internal val CreatedTripConvergenceInterval: Duration = 5.seconds
 
-/**
- * Vietnamese label for the canonical created-Trip state. Unknown values fall
- * through verbatim so an unrecognised server state is never re-labelled as
- * something the client believes instead.
- */
+/** Vietnamese label for the created-Trip state; unknown server values pass through verbatim. */
 internal fun riderCreatedTripStateLabel(state: String): String = when (state.uppercase()) {
     "MATCHING" -> "Đang tìm tài xế"
     "DRIVER_RESERVED" -> "Đang giữ tài xế"
@@ -654,14 +617,9 @@ internal fun riderCreatedTripStateLabel(state: String): String = when (state.upp
 }
 
 /**
- * The confirmation card is a one-shot handoff, not a return destination.
- *
- * [autoOpenedTripId] is the Trip this screen already handed to the live Trip
- * destination. Returning to Booking after that handoff (including the Back
- * press after a Rider cancellation) must leave for Home instead of reviving
- * the pre-booking "Chuyến đi đã tạo" copy. A CANCELLED Trip is terminal, so it
- * can never reopen the confirmation either — even if the saved handoff id is
- * missing after process death.
+ * The confirmation card is a one-shot handoff. [autoOpenedTripId] is the Trip already handed to
+ * the live destination; returning after that (or after a cancellation) leaves for Home, even if
+ * the saved id is lost to process death.
  */
 internal fun shouldLeaveCreatedConfirmation(
     createdTripId: String,
@@ -682,8 +640,7 @@ internal fun createdTripShowsFare(tripState: String): Boolean =
     !tripState.equals("CANCELLED", ignoreCase = true)
 
 private val ToiBookingColorScheme = LightColorScheme.copy(
-    // Deep orange keeps white CTA labels above the 4.5:1 contrast gate while
-    // still reading as the TỚI coral action colour.
+    // Deep orange keeps white CTA labels above the 4.5:1 contrast gate.
     primary = Color(0xFFC2410C),
     onPrimary = Color.White,
     primaryContainer = ToiBrand.Mint,

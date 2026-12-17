@@ -2,9 +2,6 @@ using Trip.Domain;
 
 namespace Trip.Tests.TrustClosure;
 
-// Shared pure fixture for C-W13 mobile resilience proofs. It drives the real
-// Trip aggregate through the public lifecycle; no test-only transition hook is
-// used, so the completed physical ride is the same state production commits.
 internal static class CompletedTripFixture
 {
     internal const string DriverId = "driver-c-w13-001";

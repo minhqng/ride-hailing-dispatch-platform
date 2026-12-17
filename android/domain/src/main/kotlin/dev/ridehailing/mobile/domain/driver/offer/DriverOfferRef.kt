@@ -1,9 +1,7 @@
 package dev.ridehailing.mobile.domain.driver.offer
 
 /**
- * Minimal domain reference to an active driver offer (D-W06-01).
- *
- * Classification: PROPOSED_D_INTERNAL_MODEL_NOT_WIRE_DTO
+ * Minimal domain reference to an active driver offer.
  *
  * Invariants:
  * - [tripId] must be non-blank.

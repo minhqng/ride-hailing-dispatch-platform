@@ -5,10 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Deterministic SQLSTATE taxonomy proofs (W5 taxonomy reused for the Driver
-// boundary, §22): real Npgsql PostgresException objects classified by stable
-// SqlState (and narrow constraint name for 23505) only — never by message
-// text, never by IsTransient alone. No containers, no I/O.
 public sealed class ReserveDriverTaxonomyTests
 {
     private static PostgresException Pg(string sqlState) =>

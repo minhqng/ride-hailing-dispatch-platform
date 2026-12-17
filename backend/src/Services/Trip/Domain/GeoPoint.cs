@@ -1,6 +1,6 @@
 namespace Trip.Domain;
 
-// Immutable server-side geographic point (docs/02 §8.2).
+// Immutable server-side geographic point.
 //
 // Geometric validity only: finite coordinates inside the WGS-84 ranges.
 // Validity is NOT routability — no geocoding, routing, ETA or map services.

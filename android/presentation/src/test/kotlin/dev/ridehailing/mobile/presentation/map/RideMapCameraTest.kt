@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure-JVM proofs for the map camera seed used by the TỚI demo and the
+ * Pure-JVM tests for the map camera seed used by the TỚI demo and the
  * production map. Explicit camera wins; otherwise route/driver bounds keep the
  * journey visible; with no data the canonical demo camera is preserved.
  */

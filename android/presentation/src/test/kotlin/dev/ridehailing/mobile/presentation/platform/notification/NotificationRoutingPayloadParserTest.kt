@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * D-W08-03 behavioral tests for the untrusted notification payload boundary.
+ * behavioral tests for the untrusted notification payload boundary.
  * These tests are intentionally synchronous and deterministic.
  */
 class NotificationRoutingPayloadParserTest {

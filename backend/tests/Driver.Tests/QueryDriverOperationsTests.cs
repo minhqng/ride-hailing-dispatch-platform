@@ -6,8 +6,6 @@ using RideHailing.Messaging;
 
 namespace Driver.Tests;
 
-// Pure mapping/validation proofs for the read-only Accept operation query.
-// The PostgreSQL advisory-lock race proof lives with the Docker-backed suites.
 public sealed class QueryDriverOperationsTests
 {
     private static DriverRuntimeCommand Command(Guid operationId, string driverId, Guid reservationId, Guid tripId) =>

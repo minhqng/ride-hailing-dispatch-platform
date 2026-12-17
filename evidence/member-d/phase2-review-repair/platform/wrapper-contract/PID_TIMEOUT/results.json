@@ -1,9 +1,0 @@
-﻿{
-    "Name":  "PID_TIMEOUT",
-    "Expected":  "COMMAND_TIMEOUT; never process absence",
-    "Result":  "PASS",
-    "TestExit":  0,
-    "ObservedCommandExit":  null,
-    "Seconds":  1.93,
-    "Detail":  ""
-}

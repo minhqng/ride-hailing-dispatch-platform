@@ -13,11 +13,6 @@ using Trip.Tests.TestAuth;
 
 namespace Trip.Tests.Integration;
 
-// #92: the production Trip -> Driver replacement-evidence path. This exercises
-// the REAL Driver entrypoint and the REAL authorization policy (service role +
-// configured subject) over the ASP.NET test transport, plus the REAL Trip
-// authority endpoint's MatchingService policy. No policy bypass: the test
-// bearer scheme only stands in for the external Identity issuer.
 [Collection(TripCleanupE2ECollection.Name)]
 public sealed class TripReplacementAuthorityHttpTests(TripCleanupE2EFixture e2e)
 {

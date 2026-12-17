@@ -9,12 +9,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// W10 B-owned compensation proofs. A's connected Saga is not available in
-// this build, so these tests exercise the Driver-owned exact primitive that an
-// approved Saga adapter must call: the original (D,T,R) with an explicit
-// release reason. They prove local idempotency, stale fencing, outage
-// reconciliation and the pre-start boundary; they do not claim connected A
-// integration.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverCompensationTests(DriverPostgresFixture pg)
 {

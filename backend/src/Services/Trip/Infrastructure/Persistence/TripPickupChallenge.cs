@@ -1,7 +1,7 @@
 namespace Trip.Infrastructure.Persistence;
 
 /// <summary>
-/// Trip-owned pickup challenge row (A-W12). The clear PIN is never stored:
+/// Trip-owned pickup challenge row. The clear PIN is never stored:
 /// <see cref="PinProtected"/> is an ASP.NET Data Protection ciphertext used
 /// only by the authenticated Rider PIN read and the Driver verification path.
 /// The challenge is bound to the exact current assignment and expires.

@@ -8,12 +8,7 @@ namespace Matching.Tests;
 
 internal static class MigrationConcurrencyProbe
 {
-    // A slow CI host must not turn a deterministic lock barrier into a false
-    // failure. The barrier still succeeds only on the exact lock observation;
-    // this bound is a failure guard, not a timing assertion.
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
-    // The paused writer/gate must outlive the probe's failure guard so a probe
-    // timeout can never release the very lock the probe is waiting for.
     public static readonly TimeSpan PauseTimeout = TimeSpan.FromMinutes(2);
 
     public static async Task WaitForBlockedAsync(string connectionString, string application,

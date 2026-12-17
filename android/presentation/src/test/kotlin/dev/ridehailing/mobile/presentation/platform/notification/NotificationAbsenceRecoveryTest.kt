@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * T10 / D-W08-07: no notification is required for canonical convergence.
+ * T10 /: no notification is required for canonical convergence.
  * This reuses the existing Rider active-trip ViewModel and repository GET path;
  * no notification coordinator, polling coordinator or duplicate cache exists.
  */

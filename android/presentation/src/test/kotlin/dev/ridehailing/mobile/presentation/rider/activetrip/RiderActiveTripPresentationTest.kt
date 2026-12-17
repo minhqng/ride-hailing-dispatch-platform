@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure presentation proofs for the Rider redesign: state -> headline/step,
+ * Pure presentation tests for the Rider redesign: state -> headline/step,
  * profile visibility, fare/payment formatting and action availability.
  */
 class RiderActiveTripPresentationTest {

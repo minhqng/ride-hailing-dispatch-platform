@@ -16,12 +16,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// A-W10 durable shared core (docs/05A §14, exit gate G1) on real PostgreSQL:
-// Saga/cleanup/Outbox intents commit in the SAME transaction as Trip state;
-// authoritative Payment results settle only registered operation keys;
-// stale/duplicate facts are no-ops; restart/recovery reuses the same
-// operation identities; a COMPLETED Trip is never regressed
-// (point-of-no-return); release/void cleanup is exact and never faked.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 {
@@ -111,8 +105,6 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
 
     private async Task<Snapshot> SnapshotAsync(Guid tripId, int? sagaRound = null)
     {
-        // Keep related Outbox/cleanup/receipt queries alive for the assertions
-        // that use the returned snapshot; each caller disposes it with await using.
         var db = new TripDbContext(Options);
         var saga = sagaRound is { } round
             ? await db.Sagas.AsNoTracking().SingleOrDefaultAsync(x => x.TripId == tripId && x.MatchingRound == round)
@@ -355,14 +347,11 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal(lineage.DriverId, intent.DriverId);
         Assert.Equal(lineage.Round, intent.MatchingRound);
         Assert.Null(intent.ConfirmedAt);
-        // DEC-W10-DRIVER-RELEASE: release is executed by the guarded HTTP
-        // authority, so no unroutable driver.release command is generated.
         Assert.Empty(await OutboxAsync(after.Db, trip.TripId, "ReleaseDriver"));
         Assert.DoesNotContain(await after.Db.Outbox.Where(x => x.AggregateId == trip.TripId).ToListAsync(),
             x => x.RoutingKey == "driver.release");
         Assert.Empty(await VoidIntentsAsync(after.Db, trip.TripId));
 
-        // Exact reservation evidence completes pre-start compensation.
         await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var finished = await SnapshotAsync(trip.TripId);
@@ -372,7 +361,6 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Equal("COMPENSATED", finished.Saga.Status);
         Assert.Empty(await VoidIntentsAsync(finished.Db, trip.TripId));
 
-        // Redelivered release evidence changes nothing and is reported stale.
         var replay = DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3);
         await handler.HandleAsync(replay, default);
@@ -700,10 +688,6 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         var (trip, lineage) = await ReserveAndAcceptAsync();
         var authKey = lineage.AuthKey;
 
-        // Physical completion is truth while the authorization outcome is still
-        // UNKNOWN. The public domain transition cannot express this combination,
-        // so the durable state is written directly (as a recovered/legacy
-        // completion would be) and then observed through the normal SaveAsync path.
         await using (var db = new TripDbContext(Options))
         {
             await db.Database.ExecuteSqlInterpolatedAsync(
@@ -825,7 +809,6 @@ public sealed class TripSagaIntegrationTests(TripPostgresFixture fixture)
         Assert.Single(await OutboxAsync(released.Db, trip.TripId, "VoidPayment"));
         Assert.Single(await VoidIntentsAsync(released.Db, trip.TripId));
 
-        // Redelivered release evidence (new transport id) is a no-op repair.
         await handler.HandleAsync(DriverMessage("DriverReservationReleased",
             new(trip.TripId, lineage.Round, lineage.DriverId, lineage.Reservation), 3), default);
         await using var stable = await SnapshotAsync(trip.TripId);

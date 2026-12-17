@@ -14,9 +14,6 @@ internal enum DriverFaultPoint
 
 internal sealed record DriverFaultIdentity(string DriverId, Guid TripId, Guid ReservationId);
 
-// A private options instance binds this interceptor to one exact service call.
-// No production assembly, configuration, environment variable or DI registration
-// can activate it. EF supplies the actual provider transaction boundaries.
 internal sealed class DriverCommitFault(DriverFaultPoint point, DriverFaultIdentity identity) : DbTransactionInterceptor, IDisposable
 {
     private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);

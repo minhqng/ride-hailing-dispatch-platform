@@ -24,7 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * F-05 production bridge proofs at the lowest layer (coordinator → uploader).
+ * production bridge tests at the lowest layer (coordinator → uploader).
  * No device GPS; verifies the call chain, lifecycle ordering and fail-closed
  * behavior with controlled flows. FGS start/stop is observed in NavHost
  * (instrumentation compiles, device execution requires emulator).

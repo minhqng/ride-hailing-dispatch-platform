@@ -2,7 +2,6 @@ using Matching.Domain;
 
 namespace Matching.Tests;
 
-// B-W05-02: eligibility precedes ranking. Fixed instants only — no sleeps, no wall clock.
 public sealed class EligibilityTests
 {
     private static readonly DateTime T0 = new(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);

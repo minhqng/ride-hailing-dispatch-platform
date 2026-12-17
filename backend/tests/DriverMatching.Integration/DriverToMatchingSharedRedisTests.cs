@@ -1,8 +1,6 @@
 extern alias DriverSvc;
 extern alias MatchingSvc;
 
-// F-13 single cross-service Redis proof: Driver HTTP → real projection →
-// Matching discovery, same Redis, same identity/session, no seeded candidate.
 using System.Net;
 using System.Net.Http.Json;
 using DriverSvc::Driver.Infrastructure;

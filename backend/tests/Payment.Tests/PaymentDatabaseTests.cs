@@ -104,7 +104,6 @@ public sealed class PaymentDatabaseTests
             1000, "USD", PaymentProviderMode.Success, DateTimeOffset.UtcNow, authorizationOperationKey: "pending-auth");
         Assert.Equal(PaymentOperationState.CapturePending, captured.State);
         Assert.Equal("PROVIDER_OUTCOME_UNKNOWN", captured.ErrorCode);
-        // Upgrade an existing W4 database rather than testing fresh tables only.
         await using (var connection = await dataSource.OpenConnectionAsync())
         {
             await using var drop = new Npgsql.NpgsqlCommand("ALTER TABLE payment_operations DROP COLUMN provider_error_code", connection);

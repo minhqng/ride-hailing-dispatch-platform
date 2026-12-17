@@ -1,25 +1,20 @@
 # Local demo overlay. NEVER a production deployment.
 #
-# Adds only the Development Identity demo environment on top of
-# compose.integration.yaml, so the Android debug app can obtain a local demo
-# session. Layer it with the integration overlay and keep the documented
-# project name:
+# Adds the Development Identity demo environment on top of compose.integration.yaml
+# so the Android debug app can obtain a local demo session. Layer it with the
+# integration overlay and keep the documented project name:
 #
 #   docker compose -p ride-hailing-mobile-integration \
 #     -f compose.yaml -f compose.integration.yaml -f compose.demo.yaml \
 #     up -d --build postgres redis rabbitmq identity gateway trip driver matching
 #
-# Deliberately no top-level `name`: this file must layer on the integration
-# overlay so `-p ride-hailing-mobile-integration` and the integration guard
-# remain authoritative.
+# No top-level `name` on purpose: `-p ride-hailing-mobile-integration` and the
+# integration guard must stay authoritative.
 #
 # Security boundary:
-# - issuer/audience/signing key come from the untracked .env via
-#   INTEGRATION_AUTH_*; no key is committed here;
-# - `ride-demo-local` is a fixed non-secret local demo password, not production
-#   identity, and must never be reused elsewhere;
-# - demo routes are mapped only in Development with the demo flag enabled;
-# - no other secrets or service overrides are introduced.
+# - issuer/audience/signing key come from the untracked .env via INTEGRATION_AUTH_*;
+# - `ride-demo-local` is a fixed non-secret local demo password; never reuse it elsewhere;
+# - demo routes are mapped only in Development with the demo flag enabled.
 services:
   identity:
     environment:

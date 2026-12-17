@@ -23,7 +23,7 @@ import dev.ridehailing.mobile.data.remote.dto.DriverOfferRejectResponseDto
 import retrofit2.http.Query
 
 /**
- * Retrofit service boundary for Driver endpoints matching the backend W05 contract
+ * Retrofit service boundary for Driver endpoints matching the backend contract
  * (DriverEndpoints.cs). Driver identity is never sent; the backend derives it from
  * auth context. Paths are relative to the configured gateway base URL; live gateway
  * routing to the Driver service remains a platform dependency (same as Trip today).

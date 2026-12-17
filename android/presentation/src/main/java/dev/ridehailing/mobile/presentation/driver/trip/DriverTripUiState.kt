@@ -16,12 +16,12 @@ internal const val DRIVER_TRIP_NOT_ASSIGNED_MESSAGE =
     "Chưa có chuyến đang hoạt động cho bạn. Hãy quay lại bảng điều khiển để nhận hoặc làm mới chuyến."
 
 /**
- * Screen UiState for Driver Trip lifecycle execution (docs/01 §4.6, §6.11, §6.12, docs/05D §14).
+ * Screen UiState for Driver Trip lifecycle execution.
  *
  * Rules:
  * - Driver acts on authoritative server Trip snapshots.
  * - [ReadyToStart] requires confirmed payment authorization; pickup verification is tracked explicitly.
- * - [Completed] is terminal for physical ride; payment capture settlement does not roll back ride completion (RHI-023).
+ * - [Completed] is terminal for physical ride; payment capture settlement does not roll back ride completion.
  * - UNKNOWN network outcomes are modeled explicitly as [UnknownOutcome] for canonical reconciliation.
  */
 sealed interface DriverTripUiState {
@@ -295,7 +295,7 @@ sealed interface DriverTripUiState {
         Unavailable,
     }
 
-    /** Typed UI-facing verification failures; mirrors the W12 wire outcomes. */
+    /** Typed UI-facing verification failures; mirrors the wire outcomes. */
     sealed interface PickupPinError {
         data class Invalid(val attemptsRemaining: Int? = null) : PickupPinError
         data object Expired : PickupPinError

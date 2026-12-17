@@ -1,10 +1,8 @@
 namespace Driver.Infrastructure;
 
 /// <summary>
-/// Owned-database boundary for Driver Service (B-W03-01).
-/// Reads connection config from environment; no business logic.
-/// PROVISIONAL: Npgsql/EF wiring + `Include Error Detail` value need C review.
-/// Actual client packages arrive with C-approved Directory.Packages.props (owner: C).
+/// Owned-database boundary for Driver Service. Reads connection config from the
+/// environment; no business logic.
 /// </summary>
 public sealed record DriverDbOptions
 {

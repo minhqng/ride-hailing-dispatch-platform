@@ -92,7 +92,6 @@ public sealed class DriverProjectionReorderTests(RedisTestHost redis, ITestOutpu
             Assert.Equal("5", await redis.Db.HashGetAsync(redis.MetaKey(id), "aggregateVersion"));
             Assert.Equal("OFFLINE", await redis.Db.HashGetAsync(redis.MetaKey(id), "derivedStatus"));
             Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
-            // Both libraries remain callable; a delayed v3 status cannot undo v4 authority.
             Assert.Equal(0, (int)await redis.Db.ExecuteAsync("FCALL", "update_driver_status_v3", 2,
                 redis.MetaKey(id), redis.GeoKey, "3", "ON_TRIP", id));
             Assert.Equal("5", await redis.Db.HashGetAsync(redis.MetaKey(id), "aggregateVersion"));

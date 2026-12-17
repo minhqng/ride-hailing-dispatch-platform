@@ -6,12 +6,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Matching.Tests;
 
-// Slice-2 concurrency proofs P10/P11 (+ N=3) against real PostgreSQL.
-// Duplicate same-round creates are orchestrated with a TaskCompletionSource
-// gate inside stub discovery (two independent services/contexts, never one
-// shared DbContext), so both actors provably pass the no-row load before
-// either inserts — no Task.Delay/Sleep/retry-until-pass. Final database
-// state is the oracle; each scenario repeats x3 with fresh identities.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingRoundConcurrencyTests
 {
@@ -35,8 +29,8 @@ public sealed class MatchingRoundConcurrencyTests
         ICandidateDiscoverySource discovery) => new(
             options,
             discovery,
-            Slice2Builders.Policy(),
-            new ManualTimeProvider(Slice2Builders.T0));
+            MatchingTestBuilders.Policy(),
+            new ManualTimeProvider(MatchingTestBuilders.T0));
 
     private sealed class RaceGate
     {
@@ -105,10 +99,10 @@ public sealed class MatchingRoundConcurrencyTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             var gate = new RaceGate(2);
-            var proposal = Slice2Builders.Discovered(candidates:
+            var proposal = MatchingTestBuilders.Discovered(candidates:
             [
-                Slice2Builders.Raw("W5-P10-D1", 100),
-                Slice2Builders.Raw("W5-P10-D2", 200),
+                MatchingTestBuilders.Raw("W5-P10-D1", 100),
+                MatchingTestBuilders.Raw("W5-P10-D2", 200),
             ]);
             var stub = GatedRaceSource(gate, _ => proposal);
             var svcA = Service(options, stub);
@@ -142,15 +136,15 @@ public sealed class MatchingRoundConcurrencyTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             var gate = new RaceGate(2);
-            var proposalA = Slice2Builders.Discovered(candidates:
+            var proposalA = MatchingTestBuilders.Discovered(candidates:
             [
-                Slice2Builders.Raw("W5-P11-D1", 100),
-                Slice2Builders.Raw("W5-P11-D2", 200),
+                MatchingTestBuilders.Raw("W5-P11-D1", 100),
+                MatchingTestBuilders.Raw("W5-P11-D2", 200),
             ]);
-            var proposalB = Slice2Builders.Discovered(candidates:
+            var proposalB = MatchingTestBuilders.Discovered(candidates:
             [
-                Slice2Builders.Raw("W5-P11-D3", 100),
-                Slice2Builders.Raw("W5-P11-D4", 200),
+                MatchingTestBuilders.Raw("W5-P11-D3", 100),
+                MatchingTestBuilders.Raw("W5-P11-D4", 200),
             ]);
             var stub = GatedRaceSource(gate, call => call == 1 ? proposalA : proposalB);
             var svcA = Service(options, stub);
@@ -170,9 +164,6 @@ public sealed class MatchingRoundConcurrencyTests
             Assert.Equal(1, db.Rounds);
             Assert.Equal(2, db.Attempts);
 
-            // Final state equals exactly proposal A or exactly proposal B:
-            // never a union, never an interleave, never a mixed
-            // snapshot-A/attempts-B graph (load-time coherence would fail).
             var drivers = db.Rows.Select(r => r.DriverId).ToArray();
             var isA = drivers.SequenceEqual(["W5-P11-D1", "W5-P11-D2"]);
             var isB = drivers.SequenceEqual(["W5-P11-D3", "W5-P11-D4"]);
@@ -193,10 +184,10 @@ public sealed class MatchingRoundConcurrencyTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var gate = new RaceGate(3);
-        var proposal = Slice2Builders.Discovered(candidates:
+        var proposal = MatchingTestBuilders.Discovered(candidates:
         [
-            Slice2Builders.Raw("W5-PN3-D1", 100),
-            Slice2Builders.Raw("W5-PN3-D2", 200),
+            MatchingTestBuilders.Raw("W5-PN3-D1", 100),
+            MatchingTestBuilders.Raw("W5-PN3-D2", 200),
         ]);
         var stub = GatedRaceSource(gate, _ => proposal);
 

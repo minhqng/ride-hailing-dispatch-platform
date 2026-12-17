@@ -25,7 +25,7 @@ class AuthException(
 ) : Exception(message)
 
 /**
- * Domain port for authentication and session management (docs/04 §W3, docs/05D §7.2 D-W03-03).
+ * Domain port for authentication and session management.
  * Extends [SessionProvider] so consumers can query the authoritative session state.
  *
  * The password-based [login] is the production contract. The identifier-only
@@ -75,7 +75,7 @@ interface AuthRepository : SessionProvider {
 
     /**
      * Applies one validated personal-information edit to the authenticated
-     * account (`PATCH /auth/me`, docs/09 P1-2).
+     * account (`PATCH /auth/me`).
      *
      * The server is the only writer: it re-validates the values, rejects a phone
      * that another account already owns (`PHONE_ALREADY_IN_USE`), keeps the

@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Driver Pickup PIN verification request
- * (`POST /driver/rides/{tripId}/pickup/verify`, W12).
+ * (`POST /driver/rides/{tripId}/pickup/verify`).
  *
  * The body intentionally contains no Driver or reservation identity: the
  * endpoint derives the Driver from the authenticated session and fences the

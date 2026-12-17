@@ -241,7 +241,7 @@ public sealed class MatchingReservationExecutionService(
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Never classify caller cancellation as remote rejection. If this
-            // bounded best-effort write cannot commit, IN_FLIGHT still fences D2.
+            // bounded best-effort write cannot commit, IN_FLIGHT still fences later attempts.
             using var cleanup = new CancellationTokenSource(AuthorityBudget);
             await FinalizeAsync(snapshot, ReservationEvidence.Unresolved("caller-cancelled:remote-effect-unknown"), cleanup.Token);
             throw;
@@ -342,7 +342,7 @@ public sealed class MatchingReservationExecutionService(
                 if (changed != 1) throw new InvalidOperationException("Guarded finalization did not update exactly one attempt.");
                 if (next == MatchingAttemptStatuses.Reserved)
                 {
-                    // Legacy rounds retain the W7 contract. Progressive winners close
+                    // Legacy rounds keep the original contract. Progressive winners close
                     // the workflow in the same transaction as the exact attempt.
                     var resultId = Guid.NewGuid();
                     await db.Database.ExecuteSqlInterpolatedAsync($"""

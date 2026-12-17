@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Proves the complete W3 persistence chain against real PostgreSQL:
-// fresh container -> current migrations apply from empty state ->
-// minimal Trip record roundtrips with exact values.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripPersistenceTests
 {
@@ -69,9 +66,6 @@ public sealed class TripPersistenceTests
     {
         using var db = CreateDbContext();
 
-        // Service-isolation property: the Trip context must never map a
-        // Driver / Matching / Payment table. Saga and outbox are Trip-owned.
-        // Slice 2 adds the Trip-owned ride_create_keys idempotency table.
         var tables = db.Model.GetEntityTypes()
             .Select(e => e.GetTableName())
             .OfType<string>()

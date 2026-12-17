@@ -10,9 +10,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for the Rider map's current-assignment location.
-// Trip ownership and assignment are the only gates; the typed location comes
-// from the Driver authority client and never defaults to a coordinate.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class DriverLocationApiTests : IAsyncLifetime
 {

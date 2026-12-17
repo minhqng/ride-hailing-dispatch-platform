@@ -33,34 +33,21 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * State holder for the Rider active-trip experience
- * (A-W05-M01/M02, docs/05A §9.2, docs/01 §6.16, RHI-019/RHI-020).
+ * State holder for the Rider active-trip screen.
  *
- * Flow:
- * ```
- * enter with tripId (route arg or activeTripId marker)
- *   → fetch canonical Trip by ID (GET /rides/{tripId})
- *   → map TripSnapshot to RiderActiveTripUiState
- *   → render
- * ```
- * When no marker is known, the existing active-trip lookup (GET
- * /rides/active) is preserved as fallback. When the marker is stale but the
- * server holds another active Trip, the marker is reconciled to the canonical
- * Trip (never to a fabricated one).
+ * Flow: fetch the canonical Trip by ID (`GET /rides/{tripId}`), map the snapshot to
+ * [RiderActiveTripUiState] and render. Without a known trip ID the active-trip lookup
+ * (`GET /rides/active`) is the fallback; a stale marker is reconciled to the server's
+ * active Trip, never to a fabricated one.
  *
  * Rules:
- * - Server authority only: no optimistic local lifecycle transitions, no
- *   locally authorized Driver assignment or Payment success.
- * - Refresh preserves the last known committed assignment; network failure
- *   never converts an active Trip into COMPLETED or CANCELLED.
- * - Delayed older responses (lower statusVersion for the same Trip) never
- *   overwrite a newer confirmed snapshot.
- * - A terminal snapshot readback clears the recovery marker under the
- *   established verified rule (server-confirmed end of the active Trip).
- * - The recovery marker is never cleared merely because a request timed out,
- *   and a missing active lookup never marks a known TripId terminal without
- *   the by-ID readback.
- * - This ViewModel never issues CreateRide (no new Trip to refresh the UI).
+ * - Server authority only: no optimistic lifecycle transitions, Driver assignment or
+ *   Payment success.
+ * - Network failure never turns an active Trip into COMPLETED or CANCELLED, and a delayed
+ *   older response (lower statusVersion) never overwrites a newer snapshot.
+ * - The recovery marker is cleared only by a server-confirmed end of the Trip, never because
+ *   a request timed out or an active lookup came back empty.
+ * - This ViewModel never issues CreateRide.
  */
 class RiderActiveTripViewModel(
     private val tripId: String,
@@ -167,7 +154,7 @@ class RiderActiveTripViewModel(
      * Assignment identity the published or in-flight Driver-location read
      * belongs to. Built only from fields the canonical snapshot already
      * carries, so a coordinate can never outlive the assignment that produced
-     * it (docs/05D §2.11: the marker is never the assignment authority).
+     * it (the marker is never the assignment authority).
      */
     private var driverLocationKey: DriverLocationKey? = null
 
@@ -185,16 +172,10 @@ class RiderActiveTripViewModel(
     private var refreshInFlight = false
 
     /**
-     * Monotonic load generation (F-01 repair). Every load captures its
-     * generation synchronously before launch; a stale load must never mutate
-     * UI, lastKnown snapshot, recovery marker, loading flags, terminal
-     * cleanup, not-found resolution or error presentation after a newer
-     * authoritative result has been accepted. Successes are fenced by both
-     * generation and same-Trip statusVersion; failures are fenced by
-     * generation. Request identity (TripId) is fenced by generation: a high
-     * version from Trip X never replaces Trip Y from a newer generation.
-     * Intentional reconciliation (server-confirmed active Trip replacing an
-     * obsolete marker) is preserved, but only for the current generation.
+     * Monotonic load generation. Each load captures it before launch, and a stale load never
+     * mutates UI, snapshot, recovery marker or error state after a newer authoritative result
+     * was accepted. Successes are fenced by generation and same-Trip statusVersion; failures
+     * by generation only.
      */
     private var loadGeneration = 0L
 
@@ -1198,21 +1179,12 @@ class RiderActiveTripViewModel(
     }
 
     /**
-     * True while the canonical Trip still holds a live assignment the Rider is
-     * allowed to locate.
+     * True while the canonical Trip holds a live assignment the Rider may locate.
      *
-     * The current-assignment driver-location read is authorized for every
-     * non-terminal assigned Trip (`DriverLocationEndpoints.TryGetLiveDriverId`
-     * rejects only terminal states), and the map band already draws the marker
-     * for every canonical state. Gating the poll on IN_PROGRESS alone therefore
-     * hid the approaching Driver for the whole pickup phase — the one phase
-     * where "where is my Driver" is the question — while the server was ready to
-     * answer. Matching and the terminal/recovery states stay excluded: they carry
-     * no live assignment to locate.
-     *
-     * One definition, used by the pre-read gate, the completion recheck and the
-     * snapshot-retention path, so those three can never disagree about which
-     * states are eligible.
+     * The server authorizes the Driver-location read for every non-terminal assigned Trip, so
+     * polling starts at the pickup phase, not only IN_PROGRESS. Matching, recovering and
+     * terminal states carry no assignment. The pre-read gate, the completion recheck and the
+     * snapshot-retention path all use this one definition.
      */
     private fun hasLiveDriverAssignment(state: RiderActiveTripUiState.Canonical?): Boolean =
         when (state) {
@@ -1284,7 +1256,7 @@ class RiderActiveTripViewModel(
             }
             val point = result?.getOrNull()
             // A coordinate carrying another Driver's identity is stale by
-            // definition: assignment identity is server-owned (docs/00 §4.4).
+            // definition: assignment identity is server-owned.
             if (point != null && point.driverId != identity.assignedDriverId) {
                 hideDriverLocation()
                 return@launch

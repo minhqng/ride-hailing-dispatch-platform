@@ -22,7 +22,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * State-holder proofs for the account personal-information editor (docs/09 P1-2).
+ * State-holder tests for the account personal-information editor.
  *
  * The server is the only writer: these tests pin load/retry behaviour, the
  * prefill of drafts from the persisted profile, the local validation contract
@@ -111,7 +111,6 @@ class AccountProfileViewModelTest {
         return this
     }
 
-    // --- load -----------------------------------------------------------------
 
     @Test
     fun `load success exposes content with the server profile`() = runTest {
@@ -220,7 +219,6 @@ class AccountProfileViewModelTest {
         assertEquals(AccountEditorState.Closed, state.editor)
     }
 
-    // --- edit drafts ----------------------------------------------------------
 
     @Test
     fun `begin edit prefills both drafts from the persisted profile`() = runTest {
@@ -272,7 +270,6 @@ class AccountProfileViewModelTest {
         assertEquals("Ngọc Anh", open(viewModel).nameDraft)
     }
 
-    // --- validation -----------------------------------------------------------
 
     @Test
     fun `a display name longer than one hundred characters is a field error`() = runTest {
@@ -342,7 +339,6 @@ class AccountProfileViewModelTest {
         assertFalse(update.clearDisplayName)
     }
 
-    // --- save gate ------------------------------------------------------------
 
     @Test
     fun `can save is false without a change and true once a field changes`() = runTest {
@@ -426,7 +422,6 @@ class AccountProfileViewModelTest {
         assertTrue(open(viewModel).phoneError != null)
     }
 
-    // --- save outcome ---------------------------------------------------------
 
     @Test
     fun `save success adopts the server profile and closes the editor`() = runTest {

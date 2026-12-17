@@ -15,10 +15,9 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose proofs for the read-only trip-activity/history shell
- * (D-W09-06, D-W09-07). Renders [RiderTripHistoryScreenContent] with
- * text/semantic selectors per D policy (D-W02-08); no testTag usage.
- * Requires a device/emulator; ViewModel unit tests carry the state proof.
+ * Instrumented Compose tests for the read-only trip-activity/history shell. Renders
+ * [RiderTripHistoryScreenContent] with text/semantic selectors; no testTag usage.
+ * Requires a device/emulator; ViewModel unit tests cover the state logic.
  */
 class RiderTripHistoryScreenTest {
 

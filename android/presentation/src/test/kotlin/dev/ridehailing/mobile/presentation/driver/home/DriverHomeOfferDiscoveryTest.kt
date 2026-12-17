@@ -49,7 +49,7 @@ import org.junit.Test
  * Foreground automatic Driver-offer discovery on Driver Home.
  *
  * Failing-first intent: at HEAD, DriverHomeViewModel had no offer dependency and
- * DriverOfferViewModel.refresh() was caller-driven only, so a Driver who stayed on
+ * DriverOfferViewModel.refresh was caller-driven only, so a Driver who stayed on
  * Home never issued a second GET /driver-offers/current and never discovered a
  * server-created offer. These tests pin the repaired contract:
  *
@@ -209,7 +209,6 @@ class DriverHomeOfferDiscoveryTest {
 
     private fun DriverHomeViewModel.offer(): DriverHomeOfferUiState = content().offer
 
-    // ---------------------------------------------------------------- discovery
 
     @Test
     fun `foreground polling surfaces a server offer without any manual refresh`() = runTest {
@@ -350,7 +349,6 @@ class DriverHomeOfferDiscoveryTest {
         assertTrue("the authority reply is untouched", surface.queryCalls >= 1)
     }
 
-    // ------------------------------------------------------------- single-flight
 
     @Test
     fun `concurrent discovery requests never overlap and never double-query`() = runTest {
@@ -378,7 +376,6 @@ class DriverHomeOfferDiscoveryTest {
         assertEquals("requests overlapped", 1, surface.peakConcurrency)
     }
 
-    // ---------------------------------------------------------------- dedup/nav
 
     @Test
     fun `the same authoritative offer navigates exactly once`() = runTest {
@@ -444,7 +441,6 @@ class DriverHomeOfferDiscoveryTest {
         )
     }
 
-    // ------------------------------------------------------------------ expiry
 
     @Test
     fun `a server EXPIRED reply clears the offer and never navigates`() = runTest {
@@ -468,7 +464,6 @@ class DriverHomeOfferDiscoveryTest {
         assertNull(viewModel.offerNavigation.value)
     }
 
-    // ----------------------------------------------------------------- failure
 
     @Test
     fun `a failed poll withdraws the banner instead of showing cached presence`() = runTest {
@@ -538,7 +533,6 @@ class DriverHomeOfferDiscoveryTest {
         assertNull("the same offer must not navigate twice", viewModel.offerNavigation.value)
     }
 
-    // ------------------------------------------------------ thin presence path
 
     @Test
     fun `a presence-only repository reports an offer without inventing identity`() = runTest {
@@ -560,7 +554,6 @@ class DriverHomeOfferDiscoveryTest {
         assertTrue(viewModel.offerNavigation.value != null)
     }
 
-    // ------------------------------------------------------------- projection
 
     @Test
     fun `offer eligibility follows authoritative driver state only`() {

@@ -30,7 +30,7 @@ enum class GoOnlineBlocker {
 }
 
 /**
- * Screen UiState for Driver Home platform layer (D-W04-01, D-W04-08, D-W05-01, D-W05-04, D-W05-05, D-W05-06).
+ * Screen UiState for Driver Home platform layer.
  *
  * Rules:
  * - Separates independent dimensions: authoritative DriverState, backend reachability, permission state,
@@ -206,7 +206,7 @@ sealed interface DriverHomeUiState {
                 isSessionActionRequired = isSessionActionRequired
             )
 
-        // Compatibility properties for W3/W4 callers
+        // Compatibility aliases for older callers
         val isDispatchAvailable: Boolean get() = isBackendAvailable
         val dispatchStatus: String get() = backendStatusText
         val statusNotice: String? get() = backendNotice

@@ -13,15 +13,6 @@ using StackExchange.Redis;
 
 namespace Driver.Tests.Integration;
 
-// Per-host WebApplicationFactory for the REAL Driver production entrypoint
-// with a real-Redis projection backend.
-//
-// Redis selection travels per-host via ConfigureTestServices: the production
-// IConnectionMultiplexer + DriverProjectionUpdater descriptors are removed
-// and re-registered against one explicit Testcontainers Redis multiplexer.
-// No process-global environment mutation is used anywhere. Test
-// authentication is registered per-host and lives under tests/ only;
-// production Program registers no test scheme.
 public sealed class DriverApiFactory : WebApplicationFactory<Program>
 {
     private readonly IConnectionMultiplexer _mux;
@@ -61,16 +52,8 @@ public sealed class DriverApiFactory : WebApplicationFactory<Program>
         {
             if (!string.IsNullOrWhiteSpace(_driverConnectionString))
             {
-                // Program deliberately does not register authority services
-                // without a production connection string. WebApplicationFactory
-                // config is established after that startup decision, so the
-                // test host supplies the same Driver-owned graph explicitly.
                 services.AddDbContext<DriverDbContext>(options => options.UseNpgsql(_driverConnectionString));
                 services.AddSingleton<TimeProvider>(TimeProvider.System);
-                // Scoped to mirror the production graph in Driver Program
-                // (the projection reads the authoritative position from the
-                // Driver database; a singleton lifetime would capture the
-                // scoped DbContextOptions and fail DI scope validation).
                 services.AddScoped<IDriverReservationProjection, RedisDriverReservationProjection>();
                 services.AddScoped<ReserveDriverService>();
                 services.AddScoped<ReleaseDriverService>();

@@ -10,8 +10,7 @@ import dev.ridehailing.mobile.presentation.navigation.RiderTrip
 import kotlinx.coroutines.CancellationException
 
 /**
- * Pure, stateless routing foundation for untrusted notification signals
- * (D-W08-05 foundation, docs/05D §2.9).
+ * Pure, stateless routing foundation for untrusted notification signals.
  *
  * A signal may only produce a read-only navigation decision after:
  * 1. bounded payload parsing;

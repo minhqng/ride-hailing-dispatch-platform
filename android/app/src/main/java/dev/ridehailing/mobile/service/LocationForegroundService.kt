@@ -21,9 +21,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
 /**
- * Android Location Foreground Service (D-W04-05, docs/02 §7.2; F-05 production bridge).
+ * Android Location Foreground Service.
  *
- * Production role (F-05): foreground-only lifecycle holder. The single
+ * Production role: foreground-only lifecycle holder. The single
  * location collector is [dev.ridehailing.mobile.presentation.platform.tracking.DriverTrackingCoordinator]
  * (source → coordinator → uploader → backend). This service never creates a
  * second location client; it only holds the user-visible foreground
@@ -31,16 +31,16 @@ import java.util.UUID
  * [dev.ridehailing.mobile.navigation.RideHailingNavHost] observing tracking
  * state (foreground-eligible only, no background start).
  *
- * P2: the notification carries no Stop action. A service-local stop cannot
+ * the notification carries no Stop action. A service-local stop cannot
  * reach the ViewModel-scoped coordinator, so a notification Stop button would
  * leave the collector Running while the UI/FGS claim stopped — a dishonest
  * state. In-app GoOffline is the single stop path (backend-first, then
  * coordinator stop, then FGS stop via NavHost).
  *
- * P3: START_NOT_STICKY with null/unknown-intent refusal. The collector and
- * upload buffer are process-local and W05 has no process-death recovery
- * (deferred to W09/W13); resurrecting a notification without a live
- * coordinator would be a ghost FGS with a fabricated session.
+ * START_NOT_STICKY with null/unknown-intent refusal. The collector and
+ * upload buffer are process-local and there is no process-death recovery;
+ * resurrecting a notification without a live coordinator would be a ghost
+ * FGS with a fabricated session.
  *
  * Offer notifications (background discovery): while this service is alive, a
  * [DriverOfferBackgroundNotifier] polls the current-offer port only while the
@@ -92,7 +92,7 @@ class LocationForegroundService : Service() {
                 val sessionId = intent.getStringExtra(EXTRA_SESSION_ID) ?: UUID.randomUUID().toString()
                 startForegroundOnly(sessionId)
             }
-            // P3: null or unknown actions (including OS restart redelivery
+            // null or unknown actions (including OS restart redelivery
             // without the original intent) never resurrect tracking UI.
             else -> { /* refuse: no live coordinator owns this session */ }
         }
@@ -160,7 +160,7 @@ class LocationForegroundService : Service() {
     }
 
     private fun buildForegroundNotification(): Notification {
-        // P2: intentionally no Stop action. See class KDoc.
+        // intentionally no Stop action. See class KDoc.
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Driver Online Tracking Active")
             .setContentText("Recording driver location for ride dispatch.")

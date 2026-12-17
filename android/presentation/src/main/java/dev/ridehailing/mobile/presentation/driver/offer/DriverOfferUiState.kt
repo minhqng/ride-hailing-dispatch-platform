@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.presentation.driver.offer
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 
 /**
- * Screen UiState for Driver Offer presentation layer (D-W06-02).
+ * Screen UiState for Driver Offer presentation layer.
  *
  * Rules:
  * - Represents presentation state only; server retains authority over Offer dispatch,
@@ -19,7 +19,7 @@ import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
  * - [Refreshing] represents re-querying in flight while preserving previous offer context.
  * - [Error] represents query failure or service unavailability with user-facing message.
  *
- * There is no "Accepting"/"Rejecting" writer in the query/watch slice: those
+ * There is no "Accepting"/"Rejecting" writer in the query/watch path: those
  * members are retained for the explicit lifecycle path and the screen fails
  * closed if one is ever observed.
  */

@@ -2,12 +2,12 @@ package dev.ridehailing.mobile.presentation.rider.recovery
 
 /**
  * Pure canonical Trip-state to Rider recovery destination table
- * (A-W13-M01, docs/05A §17.3).
+ *.
  *
  * The table is deliberately independent of Compose and Navigation so it can
  * be tested without a device. It never reads the local recovery marker: a
  * marker only becomes a destination after the canonical Trip refetch supplies
- * one of these server-owned states (RHI-019).
+ * one of these server-owned states.
  *
  * Navigation gap (documented, not hidden): the current RiderGraph exposes a
  * single `RiderTrip(tripId)` destination that renders every canonical phase.

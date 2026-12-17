@@ -5,9 +5,6 @@ using Trip.Tests.Integration;
 
 namespace Trip.Tests.Reliability;
 
-// W13/W14 one-active-Trip and assignment authority: the partial unique index
-// rejects a second active Trip for one Rider, and a stale writer carrying a
-// different reservation can never overwrite the committed assignment.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class AssignmentConflictReliabilityTests(TripPostgresFixture fixture)
 {
@@ -47,9 +44,6 @@ public sealed class AssignmentConflictReliabilityTests(TripPostgresFixture fixtu
         await using (var db = new TripDbContext(Options))
             Assert.Equal(first.TripId, await new TripRepository(db).FindActiveTripIdAsync(riderId));
 
-        // Domain conflict path plus repository stale-writer path: two writers
-        // load the same revision; the committed different reservation wins and
-        // the stale writer cannot replace it.
         await using var contextA = new TripDbContext(Options);
         await using var contextB = new TripDbContext(Options);
         var repositoryA = new TripRepository(contextA);

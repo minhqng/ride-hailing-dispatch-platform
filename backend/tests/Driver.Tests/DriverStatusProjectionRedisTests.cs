@@ -3,11 +3,6 @@ using Driver.Infrastructure;
 
 namespace Driver.Tests;
 
-/// <summary>
-/// Real Redis proof for status-only post-commit projection. No test creates
-/// substitute coordinates: eligibility returns only through a later location
-/// command at the exact authoritative version.
-/// </summary>
 [Collection("redis")]
 public sealed class DriverStatusProjectionRedisTests
 {
@@ -59,7 +54,6 @@ public sealed class DriverStatusProjectionRedisTests
         Assert.Equal(ProjectionResult.Applied, available.Result);
         Assert.False(await InGeoAsync(id));
 
-        // A pre-release location retains v7 and cannot revive v8 eligibility.
         var old = await _host.Updater.UpdateAsync(id, DriverStatus.Available, 7, Sample("old", 5, t0.AddSeconds(1)));
         Assert.Equal(ProjectionResult.IgnoredAsStale, old.Result);
         Assert.False(await InGeoAsync(id));

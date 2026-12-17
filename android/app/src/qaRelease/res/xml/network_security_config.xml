@@ -15,9 +15,7 @@
       * User-installed trust anchors are never accepted anywhere in this file.
       * Debug override blocks are absent: this configuration is not weakened on a
         debuggable build.
-      * Cleartext is explicitly refused at both levels. The previous verification
-        attempt was blocked precisely because a release build refuses cleartext;
-        that refusal is preserved here rather than bought off.
+      * Cleartext is explicitly refused at both levels.
 
     This file does not exist in the distribution release. It is not a production
     exception and must never be promoted into src/main.

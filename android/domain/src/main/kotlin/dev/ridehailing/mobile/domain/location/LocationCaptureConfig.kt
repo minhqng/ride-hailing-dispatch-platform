@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.location
 
 /**
- * Capture configuration for driver location updates (docs/02 §7.5).
+ * Capture configuration for driver location updates.
  *
  * Why these values are what they are — dispatch eligibility depends on them:
  * - Matching keeps a Driver eligible only while its last **device-captured**

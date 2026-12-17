@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * State holder and ViewModel for Driver Offer query orchestration (D-W06-03 local foundation).
+ * State holder and ViewModel for Driver Offer query orchestration.
  *
  * Rules:
  * - Owns and exposes single immutable [StateFlow] of [DriverOfferUiState].
@@ -33,8 +33,8 @@ import java.time.Instant
  *   supplies the offer identity, the acceptance context and the display
  *   deadline, and all three are published in the same pass. The presence-only
  *   port cannot supply the last two and falls back to separate reads. Extra
- *   round trips between "the sheet is visible" and "Accept is live" are a
- *   measured product defect, not an optimisation.
+ *   round trips between "the sheet is visible" and "Accept is live" would consume
+ *   the short reservation window.
  * - Result.success(ref) maps to [DriverOfferUiState.OfferReady].
  * - Result.success(null) maps to [DriverOfferUiState.NoCurrentOffer].
  * - Result.failure(error) maps to [DriverOfferUiState.Error] with user-safe message; NEVER maps to [DriverOfferUiState.NoCurrentOffer].
@@ -115,8 +115,7 @@ class DriverOfferViewModel(
         viewModelScope.launch {
             try {
                 // Submit the context the sheet already holds. Re-reading the current offer
-                // here was a second GET plus two grant resolutions (measured: four ~2 s
-                // resolutions per tap) spent on a staleness check the server performs
+                // here was a second GET plus two grant resolutions per tap spent on a staleness check the server performs
                 // authoritatively inside the accept transaction - and one that cannot police
                 // the gap it opens. A superseded reservation is refused there with 409
                 // Conflict, which maps to the same offer-superseded exit.
@@ -384,16 +383,11 @@ class DriverOfferViewModel(
     /**
      * Projects ONE authoritative reply into every surface it governs.
      *
-     * This is the D-1 repair. The card used to be published from the
-     * presence-only read and `DriverAcceptUiState.Ready` then waited for a
-     * SECOND `GET /driver-offers/current` (`acceptContextRepository
-     * .currentContext()`), with a third in [syncActionOffer]. Each is a full
-     * round trip, so on a real link the sheet was on screen and the Accept
-     * control existed but stayed **disabled for ~7.2 s** — measured on trip
-     * `6925ff58`: offer rendered at +14.5 s, Accept enabled at +21.7 s — which
-     * consumed most of the 30 s reservation TTL before the Driver could act.
+     * Publishing the card from the presence-only read would make Accept wait for
+     * extra `GET /driver-offers/current` round trips, consuming much of the 30 s
+     * reservation TTL before the Driver could act.
      *
-     * Identity, acceptance context and the deadline now come from the same
+     * Identity, acceptance context and the deadline come from the same
      * reply in the same pass, so they cannot disagree and nothing stands
      * between "the offer is visible" and "the offer is actionable". Nothing is
      * invented: a value the reply does not carry stays absent.

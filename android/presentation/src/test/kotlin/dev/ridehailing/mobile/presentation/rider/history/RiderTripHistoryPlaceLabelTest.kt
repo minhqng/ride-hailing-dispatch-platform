@@ -29,7 +29,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * History address-label proofs: the server list renders first, labels stream in
+ * History address-label tests: the server list renders first, labels stream in
  * sequentially with coordinate de-duplication, and failures fall back instead
  * of exposing raw coordinates. Every reverse call uses a fake; no socket opens.
  */

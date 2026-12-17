@@ -1,6 +1,6 @@
-// Identity host. The production account/credential slice is opt-in through
+// Identity host. The production account/credential mode is opt-in through
 // Identity:Production:Enabled and requires external secrets. The Development
-// demo remains a separate, explicit flag (see docs/identity-demo.md).
+// demo remains a separate, explicit flag.
 using Identity;
 using Identity.Infrastructure.Persistence;
 using Microsoft.AspNetCore.RateLimiting;

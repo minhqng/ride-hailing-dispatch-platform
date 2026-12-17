@@ -3,8 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-// Shared seeding/loading helpers for W6 PostgreSQL suites. Seeding uses
-// plain EF inserts (test setup only) — never the production locking path.
 internal static class DriverSeed
 {
     public static async Task SeedOfflineAsync(
@@ -50,11 +48,6 @@ internal static class DriverSeed
             .SingleOrDefaultAsync(d => d.DriverId == driverId, ct);
     }
 
-    /// <summary>
-    /// Seeds a VALID W7 reserved state: current RESERVED(R,T) row plus the
-    /// required active history row (what the W7 migration backfill plus the
-    /// W7 reserve path guarantee). Never seed one without the other.
-    /// </summary>
     public static async Task SeedReservedAsync(
         DbContextOptions<DriverDbContext> options,
         string driverId,

@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * D-W07-07 / D-W07-10 Compose semantics proofs for mutation-outcome and
+ * Compose semantics tests for mutation-outcome and
  * authoritative-state presentation. Every status assertion is text-visible,
  * so no state depends on chip color or a map.
  *

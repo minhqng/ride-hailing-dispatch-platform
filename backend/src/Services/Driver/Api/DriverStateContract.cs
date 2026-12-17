@@ -1,8 +1,8 @@
 namespace Driver.Api;
 
 /// <summary>
-/// Fixture contract for D (B-W03-M01). Shape only, no authority.
-/// Canonical state is served by Driver Service; Android renders only.
+/// Driver state shape. No authority: canonical state is served by Driver Service
+/// and Android only renders it.
 /// </summary>
 public sealed record DriverStateContract(
     string DriverId,

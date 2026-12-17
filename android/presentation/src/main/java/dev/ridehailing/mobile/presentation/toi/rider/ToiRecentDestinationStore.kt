@@ -17,9 +17,8 @@ data class ToiRecentDestination(
 )
 
 /**
- * Small app-private store for the last five chosen dropoffs. SharedPreferences
- * matches the debug demo's existing local storage; values are plain JSON and
- * never leave the device.
+ * Small app-private store for the last five chosen dropoffs. Stored in SharedPreferences
+ * as plain JSON; values never leave the device.
  */
 class ToiRecentDestinationStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(

@@ -26,7 +26,7 @@ import org.junit.Test
  *
  * "401 with no refresh attempt" has two possible causes that look identical
  * from a device log: the client never carried an authenticator, or the
- * authenticator was reached and declined. These proofs drive the real
+ * authenticator was reached and declined. These tests drive the real
  * [DataModule] factory and the real interceptor stack, so a future wiring change
  * that drops the authenticator from a Driver path fails here instead of on a
  * device.

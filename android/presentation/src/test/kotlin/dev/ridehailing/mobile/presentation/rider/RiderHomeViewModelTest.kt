@@ -55,8 +55,8 @@ class RiderHomeViewModelTest {
             dropoff: GeoPoint,
             idempotencyKey: String
         ): Result<TripSnapshot> {
-            // RiderHome never issues CreateRide; the A-W04 member is required only
-            // because TripRepository gained the Rider booking command.
+            // RiderHome never issues CreateRide; the member is required only
+            // because TripRepository declares the Rider booking command.
             throw UnsupportedOperationException("RiderHome never issues CreateRide")
         }
     }

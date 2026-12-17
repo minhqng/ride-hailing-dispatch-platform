@@ -5,25 +5,25 @@
 #   pwsh -NoProfile -File scripts/demo/start-demo.ps1 -SkipBuild -GatewayUrl https://xxx.trycloudflare.com
 #   pwsh -NoProfile -File scripts/demo/start-demo.ps1 -Serial emulator-5554
 #
-# Requires: WSL distro Ubuntu-24.04 with Docker installed, Android SDK,
-# cloudflared at $CloudflaredPath, demo keystore at $KeystorePath.
+# Requires: WSL distro Ubuntu-24.04 with Docker installed, Android SDK (ANDROID_HOME or
+# %USERPROFILE%\Android\Sdk), cloudflared at $CloudflaredPath, demo keystore at $KeystorePath.
 [CmdletBinding()]
 param(
     [switch]$SkipBuild,
     [string]$GatewayUrl = '',
     [string]$Serial = '',
     [string]$WslDistro = 'Ubuntu-24.04',
-    [string]$CloudflaredPath = 'C:\Users\leanh\toi-demo-tools\cloudflared.exe',
-    [string]$KeystorePath = 'C:\Users\leanh\toi-demo-keystore.jks',
+    [string]$CloudflaredPath = (Join-Path $env:USERPROFILE 'toi-demo-tools\cloudflared.exe'),
+    [string]$KeystorePath = (Join-Path $env:USERPROFILE 'toi-demo-keystore.jks'),
     [string]$KeystorePass = 'toi-demo-pass',
     [string]$KeystoreAlias = 'toi-demo',
-    [string]$OutApk = 'C:\Users\leanh\toi-demo\TOI-demo.apk'
+    [string]$OutApk = (Join-Path $env:USERPROFILE 'toi-demo\TOI-demo.apk')
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $android = Join-Path $repo 'android'
-$env:ANDROID_HOME = 'C:\Users\leanh\Android\Sdk'
+if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME = Join-Path $env:USERPROFILE 'Android\Sdk' }
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
 $adb = Join-Path $env:ANDROID_HOME 'platform-tools\adb.exe'

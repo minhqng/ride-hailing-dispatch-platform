@@ -1,29 +1,3 @@
-// Driver offer path: current-offer projection, lifecycle guards, and
-// concurrency/idempotency, proved against REAL infrastructure.
-//
-// docs/02 §10.5: GET /driver-offers/current and POST /rides/{tripId}/reject are
-// Trip's driver-facing surface, but there is deliberately no offer row. The
-// offer is an implicit projection over Driver's authoritative reservation
-// (drivers + driver_reservation_history) and Trip's assignment row. These tests
-// therefore assert PERSISTED POSTGRESQL ROWS, not HTTP status alone: an HTTP
-// 200 that left the wrong row behind would fail here.
-//
-// Everything below is the production graph: real PostgreSQL 18.6 for the Trip
-// and Driver databases, real Redis 8.10.2 with the production projection
-// function, the real Trip host, the real Driver entrypoint, and the real
-// ReserveDriverService / ReleaseDriverService / AcceptDriverTripService /
-// CancelTripHandler / DriverOfferExpirySweeper. No mocks, no stubs, no fixture
-// repositories, and no invented business data: drivers, sessions and
-// reservations are created through the services that own them.
-//
-// A dedicated Driver host is built below rather than reusing
-// TripCleanupE2EFixture.DriverHost because Driver builds its service-identity
-// authorization policies from configuration while its Program runs, so a
-// subject supplied only through ConfigureAppConfiguration arrives too late and
-// the TripService policy can never match. The dedicated host supplies the same
-// value through UseSetting, which is applied before Program executes. This is a
-// test-host wiring detail, not a policy bypass: the request still has to satisfy
-// the real role + configured-subject assertion.
 extern alias DriverSvc;
 
 using System.Net;
@@ -107,11 +81,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
         }
     }
 
-    // Dedicated REAL Driver entrypoint for these tests. A dedicated host is
-    // required because Driver builds its service-identity policies from
-    // configuration at startup, and the shared fixture supplies that value too
-    // late for policy construction. Nothing here is a stub: the production
-    // Driver graph, its PostgreSQL database and its Redis projection are used.
     private static readonly object DriverHostGate = new();
     private static WebApplicationFactory<DriverSvc::Program>? _driverHost;
 
@@ -370,8 +339,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
         return value is null or DBNull ? 0 : Convert.ToInt32(value);
     }
 
-    // Writes the observed rows to the test log so a failure shows what the
-    // authority actually held. It never influences an assertion.
     private void Observe(string name, object observation) =>
         output.WriteLine(name + ": " + JsonSerializer.Serialize(observation,
             new JsonSerializerOptions { WriteIndented = true }));
@@ -533,9 +500,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
         Assert.NotNull(history!.ReleasedAt);
         Assert.Equal("rejected", history.ReleaseReason);
 
-        // Safe retry: the offer is no longer current, so the repeat is refused
-        // as a stale offer and NOTHING is replayed - no second release, no
-        // second version bump, no second durable obligation.
         Assert.Equal(HttpStatusCode.Conflict, second.Status);
         Assert.Equal("STALE_OFFER", second.Body.GetProperty("code").GetString());
         Assert.Equal("REFRESH_RESOURCE", second.Body.GetProperty("retryDirective").GetString());
@@ -738,9 +702,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
                 "SELECT count(*) FROM driver_reservation_history WHERE driver_id = $1", driver.DriverId),
         });
 
-        // The first refusal for a reservation identity is durable negative
-        // evidence, so the outcome is DefinitivelyRejected(different-reservation)
-        // rather than the conflict envelope a replay would return.
         var rejection = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(second);
         Assert.Equal("different-reservation", rejection.Reason);
         Assert.Equal(afterFirst, afterSecond);
@@ -884,9 +845,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
         });
 
         Assert.Equal("CANCELLED", tripRow.State);
-        // CancelBeforeStart retains the assignment pair for exact cleanup (it is
-        // never erased before the release can reference it), yet the Trip is no
-        // longer DRIVER_RESERVED so the offer projection reports NONE.
         Assert.Equal(driver.DriverId, tripRow.AssignedDriverId);
         Assert.Equal(reservationId, tripRow.ReservationId);
         Assert.Equal("NONE", current.Body.GetProperty("outcome").GetString());
@@ -916,8 +874,6 @@ public sealed class DriverOfferDiscoveryRealStackTests(
         using var client = factory.CreateClient();
         var before = await DriverRowAsync(driver.DriverId);
 
-        // The offer is abandoned: Driver's authoritative reservedAt now sits
-        // past the shared window. The sweeper must NOT guess - it reads Driver.
         await ExecuteAsync(e2e.DriverDatabaseConnectionString,
             "UPDATE driver_reservation_history SET reserved_at = now() - interval '120 seconds' " +
             "WHERE reservation_id = $1", reservationId);

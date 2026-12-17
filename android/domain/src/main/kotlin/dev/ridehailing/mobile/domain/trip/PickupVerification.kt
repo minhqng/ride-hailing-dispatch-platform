@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.domain.error.RetryDirective
 
 /**
  * Typed Pickup PIN verification outcomes for
- * `POST /driver/rides/{tripId}/pickup/verify` (W12).
+ * `POST /driver/rides/{tripId}/pickup/verify`.
  *
  * The server owns the PIN, attempt window and lockout. Callers branch on
  * [PickupVerificationError] rather than HTTP status text or message strings.

@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.driver
 
 /**
- * Domain representation of local foreground location tracking lifecycle (D-W04-01).
+ * Domain representation of local foreground location tracking lifecycle.
  *
  * Invariants:
  * - [Running] indicates local FGS is actively capturing locations; does NOT imply backend Driver AVAILABLE.

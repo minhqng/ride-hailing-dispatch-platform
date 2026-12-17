@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * F-04 production factory reachability. Proves the real Factory (as wired in
+ * production factory reachability. Proves the real Factory (as wired in
  * MainActivity → RideHailingNavHost → RiderGraph → RiderHome) delivers
  * canonical dependencies, not null defaults.
  */

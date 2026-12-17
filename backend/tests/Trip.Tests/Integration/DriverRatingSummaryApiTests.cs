@@ -8,10 +8,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for the Driver income rating chip. Ratings are
-// Trip-owned rows; the aggregate is scoped to the authenticated Driver and
-// only completed, rated Trips contribute. Test auth is the existing test-only
-// header scheme.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class DriverRatingSummaryApiTests : IClassFixture<TripApiFactory>
 {

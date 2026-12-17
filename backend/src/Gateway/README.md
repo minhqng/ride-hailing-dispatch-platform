@@ -1,98 +1,63 @@
 # Gateway
 
-Authority: authenticated API edge and correlation; no business aggregate.
+Public API edge. Validates the JWT, checks the role, forwards the request to
+the owning service and streams Server-Sent Events. Holds no business data and
+no database.
 
-Database: None.
+## Routes
 
-Dependencies: BuildingBlocks only; never another deployable service.
+| Path | Target | Access |
+|---|---|---|
+| `/auth/**` | Identity | Public |
+| `/notifications/**` | Notification | Authenticated |
+| `/rides/**` | Trip | Rider or Driver (Trip checks ownership) |
+| `/driver/rides/**`, `/driver-offers/current` | Trip | Approved Driver |
+| `/driver/earnings/{summary,daily,trips}`, `/driver/rating-summary` | Trip | Driver |
+| `/driver/**` (everything else) | Driver | Driver |
+| `/quotes`, `/membership/me`, `/pricing/tiers` | Trip | Rider |
+| `/nearby-drivers` | Matching | Rider |
+| `/sandbox/**` | Trip | Public (checkout page and HMAC-signed IPN) |
+| `GET /rides/{id}/events`, `GET /driver/rides/{id}/events` | Trip (SSE) | Rider or Driver |
+| `POST /routing/{route,sources_to_targets,trace_route}` | Valhalla | Rider or Driver |
 
-Owner: C. [Mobile routes](MobileAuthorityRoutes.cs) forward `/rides` and `/driver/rides` to
-Trip and other `/driver` mobile routes to Driver. Internal service APIs are not proxied.
-Trip also owns `POST /quotes` (Rider fare preview) and `GET /driver/earnings/summary` /
-`GET /driver/earnings/daily` (Driver earnings projections); both are forwarded to Trip
-even though the second pair lives under the `/driver` prefix. The edge validates the
-existing JWT mechanism, permits Rider/Driver roles, forwards the original Authorization
-and idempotency/correlation headers, and leaves resource ownership to the backend.
-Client identity headers are not forwarded as authority.
+Literal routes win over the `/driver/{**path}` catch-all. Internal service APIs
+(`/internal/**`) are never exposed.
 
-## Realtime trip events (SSE)
+## Forwarding
 
-`GET /rides/{tripId}/events` and `GET /driver/rides/{tripId}/events` proxy Trip's
-Server-Sent Events stream. Both require an authenticated Rider or Driver with a
-subject; anonymous requests get the `401` envelope and other roles get `403`.
-`Authorization`, `Last-Event-ID`, and trace headers are forwarded unchanged to Trip
-(the existing mobile-forwarding model; no separate service token or query-string
-token is introduced). The upstream contract is `event: snapshot` and
-`event: heartbeat`, with JSON in `data:`.
+- `Authorization`, idempotency, correlation and trace headers are forwarded;
+  client identity headers are not trusted. The original `Host` header is kept so
+  Trip can build absolute links (sandbox checkout URL) for the public host.
+- Normal requests have a 10 s deadline. A transport failure before a response
+  becomes `503` with `RECONCILE_EXISTING`, so clients refetch state instead of
+  blindly retrying.
+- SSE responses are unbuffered and flushed per chunk (`X-Accel-Buffering: no`);
+  an idle stream closes after `Gateway:EventStreamIdleTimeoutSeconds` (default
+  600). `Last-Event-ID` is forwarded.
+- Request bodies, tokens and event payloads are never logged.
 
-Response buffering is disabled, every upstream chunk is flushed immediately, and
-`text/event-stream` plus the upstream `Cache-Control` are preserved (`X-Accel-Buffering:
-no` is added). Non-SSE upstream responses pass through with their status, content type
-and body; connection/DNS failures before headers become
-`503 UNKNOWN_OUTCOME`/`RECONCILE_EXISTING`, and a mid-stream failure aborts the client
-connection. A 10-minute idle read timeout (`Gateway:EventStreamIdleTimeoutSeconds`,
-clamped 1–3600) closes stalled streams while heartbeat traffic keeps healthy ones open.
-Request bodies, tokens and event payloads are never logged.
+## Routing proxy (Valhalla)
 
-## Driver earnings routing
-
-`/driver/earnings/summary` and `/driver/earnings/daily` are explicit Trip routes with
-the Driver policy. All other `/driver/...` paths continue to the Driver service; the
-literal earnings routes take precedence over the `/driver/{**path}` catch-all.
-
-## Routing (Valhalla)
-
-[Routing routes](RoutingRoutes.cs) expose Valhalla behind the same Rider/Driver identity
-gate as the mobile routes. Android must stop calling `:8002` directly; that wiring is still
-pending. All three endpoints are `POST`, require a rider/driver bearer token (policy
-`RoutingClient`; anonymous requests get 401, other roles 403), and accept the normal
-Valhalla JSON body. `Authorization` is not forwarded to Valhalla.
-
-| Gateway endpoint | Valhalla action |
-| --- | --- |
-| `/routing/route` | `POST /route` |
-| `/routing/sources_to_targets` | `POST /sources_to_targets` |
-| `/routing/trace_route` | `POST /trace_route` |
-
-Request bodies are capped at 64 KiB. Upstream 2xx and 4xx responses pass through
-byte-for-byte with their status and content type. 5xx, transport errors and deadlines
-collapse to `{ code, message, retryDirective, correlationId }`:
-
-- `503 ROUTING_UPSTREAM_ERROR` — Valhalla returned 5xx (body is not exposed).
-- `503 ROUTING_UNAVAILABLE` — connection/DNS/transport failure.
-- `504 ROUTING_TIMEOUT` — the per-request deadline expired.
-- `503 ROUTING_NOT_CONFIGURED` — base URL missing or not allowed.
-- `413 PAYLOAD_TOO_LARGE` — body over 64 KiB.
-
-The deadline is 7 s (`Routing:TimeoutSeconds`, clamped 0.05–8) and covers the whole
-upstream exchange. The Valhalla client has `AllowAutoRedirect = false` and no independent
-timeout. Tokens, bodies and headers are never logged.
-
-### Cache
-
-Only successful (`2xx`) `/route` and `/sources_to_targets` responses are cached;
-`trace_route` is never cached. The key is SHA-256 over canonical request JSON: object
-properties sorted, `costing` trimmed/lower-cased, coordinates rounded to six decimal places
-(~0.11 m), array order preserved. Additional options that change the answer (units,
-language, date_time, costing options, etc.) are part of the key, so differing options miss.
-Invalid JSON, oversized bodies and requests without a valid coordinate/costing shape are
-forwarded uncached. Entries live 5 minutes, the cache holds at most 256 entries and 32 MiB
-(LRU eviction; a single response over 512 KiB is not stored). These are process-local and
-lost on restart. Overrides: `Routing:Cache:TtlSeconds`, `Routing:Cache:MaxEntries`,
-`Routing:Cache:MaxBytes`.
+- Bodies up to 64 KiB; `Authorization` is not sent to Valhalla.
+- 2xx/4xx pass through unchanged. Upstream 5xx, transport errors and timeouts
+  map to `503 ROUTING_UPSTREAM_ERROR`, `503 ROUTING_UNAVAILABLE`,
+  `504 ROUTING_TIMEOUT`; a missing base URL gives `503 ROUTING_NOT_CONFIGURED`.
+- Deadline `Routing:TimeoutSeconds` (default 7 s).
+- Successful `/route` and `/sources_to_targets` responses are cached in memory
+  (key = canonical request JSON with coordinates rounded to 6 decimals): 5 min,
+  256 entries, 32 MiB. Tune with `Routing:Cache:TtlSeconds`, `MaxEntries`,
+  `MaxBytes`.
 
 ## Configuration
 
-Configure `Authentication:Issuer`, `Authentication:Audience`, `Authentication:SigningKey`,
-`Services:TripBaseUrl`, `Services:DriverBaseUrl` and `Routing:ValhallaBaseUrl` from approved
-deployment configuration. `Routing:ValhallaBaseUrl` defaults to
-`http://127.0.0.1:8002`; compose sets `http://valhalla:8002` (override with
-`VALHALLA_BASE_URL`). No Identity issuance or credential fallback is provided. Backend and
-Valhalla URLs require HTTPS in Production (plain HTTP is accepted only in Development, for
-the local container); user info, query strings and fragments are rejected. Disable
-redirects. Valhalla is not started by the base compose stack or the integration overlay.
+| Key | Notes |
+|---|---|
+| `Authentication:Issuer/Audience/SigningKey` | Same values as Identity |
+| `Services:TripBaseUrl`, `DriverBaseUrl`, `IdentityBaseUrl`, `NotificationBaseUrl`, `MatchingBaseUrl` | Missing target returns `503 DEPENDENCY_UNAVAILABLE` |
+| `Routing:ValhallaBaseUrl` | Default `http://127.0.0.1:8002`; compose uses `http://valhalla:8002` (`VALHALLA_BASE_URL`) |
 
-Request/response bodies stream with a bounded transport deadline; lost outcomes require
-canonical reconciliation. Health/info behavior is retained. A proxy framework, external
-TLS termination, private Valhalla ingress and edge rate limiting remain separate production
-prerequisites; this code does not implement rate limiting.
+Upstream URLs must be HTTPS outside Development. The Gateway does not rate
+limit; Identity and Trip enforce their own limits, and Caddy terminates TLS in
+production.
+
+Tests: `backend/tests/Gateway.Tests`.

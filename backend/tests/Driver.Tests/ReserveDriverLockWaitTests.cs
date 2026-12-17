@@ -4,12 +4,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Deterministic post-lock evidence (§26): actor A locks AVAILABLE v and
-// holds before commit; actor B (the REAL production service path) must wait
-// in FOR UPDATE and then decide on the UPDATED row — never on a stale
-// AVAILABLE observation. Lock-waiting is observed via pg_locks (bounded
-// polling for a desired lock state), never via timing thresholds on the
-// business outcome.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReserveDriverLockWaitTests
 {
@@ -22,14 +16,6 @@ public sealed class ReserveDriverLockWaitTests
 
     private static async Task WaitForLockWaiterAsync(string adminConnectionString, TimeSpan timeout)
     {
-        // Poll until some session is waiting on a lock — proof that B is
-        // blocked inside FOR UPDATE. Note: a blocked SELECT ... FOR UPDATE
-        // waits on the holder's transaction id (locktype transactionid,
-        // relation NULL), NOT on the table relation, so the probe counts
-        // any ungranted lock. The collection is xUnit-serialized and this
-        // test holds exactly one other session, so any waiter is B. Bounded
-        // polling for an observable lock state; the business assertions
-        // that follow carry no timing thresholds.
         var deadline = DateTime.UtcNow + timeout;
         while (DateTime.UtcNow < deadline)
         {
@@ -83,14 +69,8 @@ public sealed class ReserveDriverLockWaitTests
         var svc = DriverBuilders.Service(options);
         var bTask = svc.ReserveAsync(DriverBuilders.Reserve(driverId, t2, r2, 2));
 
-        // Deterministic proof that B is waiting inside FOR UPDATE.
         await WaitForLockWaiterAsync(_pg.ConnectionString, TimeSpan.FromSeconds(30));
 
-        // A reserves R1 and commits while B waits. W7 Slice 1: the holder
-        // writes the REQUIRED history row in the same out-of-band
-        // transaction, so the committed state is a valid migrated W7
-        // database (current RESERVED + active history). Business assertions
-        // below are unchanged W6 assertions.
         await using (var reserve = new NpgsqlCommand(
             "UPDATE drivers SET status = 'RESERVED', reservation_id = $1, reserved_trip_id = $2, " +
             "version = 3, updated_at = now() WHERE driver_id = $3", holder))
@@ -115,7 +95,6 @@ public sealed class ReserveDriverLockWaitTests
         await using (var commit = new NpgsqlCommand("COMMIT", holder))
             await commit.ExecuteNonQueryAsync();
 
-        // B now acquires the UPDATED row: RESERVED R1 at v+1 → conflict for R2.
         var outcome = await bTask.WaitAsync(TimeSpan.FromSeconds(60));
         var conflict = Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome);
         Assert.Equal("different-reservation", conflict.Reason);
@@ -144,7 +123,6 @@ public sealed class ReserveDriverLockWaitTests
 
         await WaitForLockWaiterAsync(_pg.ConnectionString, TimeSpan.FromSeconds(30));
 
-        // W7 Slice 1: same valid-migrated-DB adjustment as above.
         await using (var reserve = new NpgsqlCommand(
             "UPDATE drivers SET status = 'RESERVED', reservation_id = $1, reserved_trip_id = $2, " +
             "version = 1, updated_at = now() WHERE driver_id = $3", holder))

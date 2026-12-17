@@ -133,7 +133,7 @@ class ToiTripSheetTest {
 }
 
 /**
- * Sheet body taller than the peek: the drag proof needs real travel, and a body
+ * Sheet body taller than the peek: the drag test needs real travel, and a body
  * shorter than the peek has none (the sheet correctly stays at its peek).
  */
 @Composable

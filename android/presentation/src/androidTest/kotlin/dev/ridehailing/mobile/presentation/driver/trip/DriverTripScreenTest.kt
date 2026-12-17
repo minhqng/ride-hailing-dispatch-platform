@@ -29,7 +29,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented UI tests for [DriverTripScreenContent] (D-W10-01 through D-W10-08).
+ * Instrumented UI tests for [DriverTripScreenContent].
  * Tests rendering, action routing, and distinct lifecycle presentation on an Android device/emulator.
  */
 class DriverTripScreenTest {

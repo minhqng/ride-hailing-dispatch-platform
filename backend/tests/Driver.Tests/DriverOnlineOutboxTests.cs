@@ -39,8 +39,6 @@ public sealed class DriverOnlineOutboxTests(DriverPostgresFixture pg, RedisTestH
     [Fact]
     public async Task RedisTimeoutAfterCommitReturnsCommittedSuccessAndOneIntent()
     {
-        // Dedicated connection with a bounded command timeout. CLIENT PAUSE is a
-        // server-controlled fault gate; it does not guess at an application race.
         var config = new ConfigurationOptions { AsyncTimeout = 100, SyncTimeout = 5000, ConnectTimeout = 5000 };
         config.EndPoints.Add(redis.Mux.GetEndPoints().Single());
         using var timeoutMux = await ConnectionMultiplexer.ConnectAsync(config);

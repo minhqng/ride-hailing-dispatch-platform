@@ -105,23 +105,14 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 /**
- * Rider Home: full-bleed real map with the TỚI floating controls and a white
- * service sheet. This is a presentation-only redesign of the production Home.
+ * Rider Home: full-bleed real map with floating controls and a service sheet.
  *
- * Real-data rules:
- * - The map and pill use only the Rider's real device fix. Denied/unavailable
- *   location stays an explicit permission or retry state; no demo coordinate
- *   is substituted.
- * - Service cards show "Chọn" / "Tính giá sau" because Home has no destination
- *   or server quote. No fare, ETA, nearby driver or promo is invented.
- * - The only "recentered" claim comes from an explicit recenter that produced
- *   a real fix.
- *
- * Preserved behavior: lifecycle GPS refresh, permission/denial/retry entry,
- * canonical active-trip recovery, history, sign-out delegation and all existing
- * navigation callbacks. Canonical state refreshes automatically on entry and
- * every [RiderHomeRefreshInterval] while the screen is STARTED; the permanent
- * manual refresh button was removed and only the error retry remains.
+ * - The map and pill use only the Rider's real device fix; denied or unavailable location is an
+ *   explicit permission/retry state.
+ * - Service cards show "Chọn" / "Tính giá sau" because Home has no destination or server quote;
+ *   no fare, ETA, nearby driver or promo is invented.
+ * - Canonical state refreshes on entry and every [RiderHomeRefreshInterval] while STARTED; only
+ *   the error retry remains as a manual refresh.
  */
 internal val RiderHomeRefreshInterval: Duration = 10.seconds
 
@@ -136,12 +127,7 @@ fun RiderHomeScreen(
     },
     onNavigateToBooking: () -> Unit = {},
     onNavigateToTrip: (String) -> Unit = {},
-    /**
-     * Accepted only because `riderNavGraph` supplies it. The sheet no longer
-     * duplicates History ("Chuyến đi" is the single destination), so this screen
-     * has nothing to forward it to; deleting the parameter would require a
-     * navigation-graph edit, which is outside this screen's ownership.
-     */
+    /** Accepted for navigation-graph compatibility; History is reached from the "Chuyến đi" tab. */
     onNavigateToHistory: () -> Unit = {},
     onNavigateToPromotions: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
@@ -160,14 +146,12 @@ fun RiderHomeScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        // Re-read through the provider so a grant immediately produces a real
-        // fix and a denial stays honest. No recursive permission launch.
+        // Re-read through the provider so a grant yields a real fix and a denial stays honest.
         viewModel.onAction(RiderHomeUiAction.RecenterLocation)
     }
 
-    // Attach the real adapters once, then read on every RESUMED entry. The
-    // repeatOnLifecycle scope stops location work in the background and re-reads
-    // on return without leaking a collector.
+    // Attach the adapters once, then read on every RESUMED entry; repeatOnLifecycle stops
+    // location work in the background.
     LaunchedEffect(viewModel, locationProvider, placeLabelProvider, lifecycleOwner) {
         viewModel.attachDeviceLocationProvider(locationProvider)
         viewModel.attachPlaceLabelProvider(placeLabelProvider)
@@ -176,10 +160,8 @@ fun RiderHomeScreen(
         }
     }
 
-    // Canonical active-trip/home state is server-owned and has no push channel.
-    // The loop runs immediately on entry/resume and every 10s while STARTED;
-    // it pauses in the background and is disabled during sign-out so the old
-    // account is never repainted.
+    // Canonical state has no push channel: poll on entry/resume and every 10s while STARTED,
+    // paused in the background and disabled during sign-out.
     val content = uiState as? RiderHomeUiState.Content
     AutoRefreshEffect(
         interval = RiderHomeRefreshInterval,
@@ -189,8 +171,7 @@ fun RiderHomeScreen(
         viewModel.onAction(RiderHomeUiAction.AutoRefresh)
     }
 
-    // Navigate only after the auth owner confirmed sign-out. A failed or
-    // cancelled logout leaves this screen visible with an honest retry.
+    // Navigate only after the auth owner confirmed sign-out.
     LaunchedEffect(sessionEnded) {
         if (sessionEnded) onSessionEnded()
     }
@@ -381,16 +362,13 @@ private fun ToiRiderHomeContent(
                 }
             }
 
-            // Data attribution is MapLibre's own ExpandingAttributionButton inside
-            // RideMap (map/RideMap.kt:226-232), which reads the loaded style's
-            // attribution metadata. A second hand-written credit row here would
-            // duplicate that legally required control, so none is drawn.
+            // Data attribution is MapLibre's own control inside RideMap; a second credit row
+            // here would duplicate it.
 
             ToiMapControls(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    // Sits above the map's required attribution control, which
-                    // remains the bottom-most bottom-end element.
+                    // Sits above the map's required attribution control.
                     .padding(end = 16.dp, bottom = sheetHeight + 52.dp),
                 onRecenter = {
                     if (point != null) recenterSignal += 1
@@ -404,15 +382,13 @@ private fun ToiRiderHomeContent(
                 maxHeight = maxSheetContentHeight,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    // Consumed to zero under ProductionRootScaffold; this
-                    // keeps standalone/test hosts clear of the system nav bar.
+                    // Consumed to zero under ProductionRootScaffold; keeps standalone hosts clear of the nav bar.
                     .navigationBarsPadding()
                     .widthIn(max = 600.dp)
                     .onSizeChanged { sheetHeightPx = it.height },
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 18.dp),
                 contentSpacing = 14.dp,
-                // The body keeps its own scroll state so it can be scrolled
-                // programmatically; nested vertical scrolling is not allowed.
+                // The body keeps its own scroll state; nested vertical scrolling is not allowed.
                 scrollableBody = false,
             ) {
                 Column(
@@ -423,19 +399,14 @@ private fun ToiRiderHomeContent(
                     Row(verticalAlignment = Alignment.Top) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                // A neutral section header: the real booking
-                                // entry is the search bar above, so this must not
-                                // read as a second "where to?" affordance.
+                                // Neutral header: the booking entry is the search bar above.
                                 text = "Dịch vụ",
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ToiBrand.Navy,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                // The tier row below is information only: the
-                                // authoritative tier lives in Booking, so this
-                                // line names where the choice actually happens
-                                // instead of inviting a tap that does nothing.
+                                // Information only: the tier is chosen in Booking.
                                 text = "Chọn loại xe ở bước đặt xe.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ToiBrand.Muted
@@ -443,8 +414,7 @@ private fun ToiRiderHomeContent(
                         }
                         Box(
                             modifier = Modifier
-                                // The visual chip is ~28 dp tall; the tap target
-                                // still has to be 48 dp.
+                                // The chip is ~28 dp tall; the tap target stays 48 dp.
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clip(CircleShape)
                                 .clickable(role = Role.Button, onClick = onNavigateToPromotions),
@@ -481,10 +451,8 @@ private fun ToiRiderHomeContent(
                                 tripId = content.activeTripId,
                                 message = content.statusMessage
                                     ?: "Đang kết nối để kiểm tra chuyến đi…",
-                                // The bounded reconciliation budget can leave
-                                // this card holding the last confirmed state;
-                                // the refresh affordance re-reads through the
-                                // existing user Refresh path (no new polling).
+                                // The reconciliation budget can leave the last confirmed state; the refresh
+                                // affordance re-reads through the user Refresh path.
                                 onRefresh = { onAction(RiderHomeUiAction.Refresh) }
                             )
                         } else if (content.isMatchingTrip) {
@@ -540,13 +508,8 @@ private fun ToiRiderHomeContent(
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HomeServiceOptions.forEach { service ->
-                            // Information only: no onClick, no selected ring.
-                            // The Rider graph gives Booking its own tier state and
-                            // this screen has no fare authority, so a tappable card
-                            // here could only highlight a card while the quote stayed
-                            // on Booking's own default. Tier names are the canonical
-                            // RiderBookingInput values and no price is invented: the
-                            // sheet states that the server prices at booking time.
+                            // Information only: Booking owns tier selection and the server prices at booking
+                            // time, so no price is shown here.
                             ToiServiceCard(
                                 icon = service.icon,
                                 title = service.title,
@@ -557,10 +520,7 @@ private fun ToiRiderHomeContent(
                         }
                     }
 
-                    // The "Ưu đãi" tab above is the single canonical destination,
-                    // so the sheet carries no second promotion entry. History is
-                    // the "Chuyến đi" tab and sign-out lives in "Tài khoản"; both
-                    // stay one tab away instead of being duplicated in the sheet.
+                    // Promotions, History and sign-out live in their tabs, not in this sheet.
                     Spacer(modifier = Modifier.height(6.dp))
                 }
             }
@@ -625,7 +585,7 @@ private fun ToiHomeTopBar(
         Surface(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                // 48 dp product touch target (was 44 dp).
+                // 48 dp touch target.
                 .size(48.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onAvatarClick),
@@ -646,9 +606,8 @@ private fun ToiHomeTopBar(
 }
 
 /**
- * Full-bleed map. A real fix creates the MapLibre map seeded at that exact
- * point; without one a neutral paper surface states the truth and offers no
- * fake camera.
+ * Full-bleed map seeded at the real fix; without one, a neutral surface states that and offers
+ * no fake camera.
  */
 @Composable
 private fun RiderHomeMapHero(
@@ -829,8 +788,7 @@ private fun RiderHomeLocationPrompt(
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onClick),
                 shape = RoundedCornerShape(12.dp),
-                // White labelLarge text on the vivid coral is 3.10:1; the action
-                // coral is 5.54:1.
+                // White labelLarge on the vivid coral is 3.10:1; the action coral is 5.54:1.
                 color = BrandCoralInk
             ) {
                 Text(
@@ -1168,13 +1126,9 @@ private val HomeServiceOptions = listOf(
     HomeServiceOption(RiderBookingInput.LARGE_CAR, "Xe lớn", Icons.Rounded.DirectionsCar)
 )
 
-/**
- * Orange/cream/navy TỚI home scheme. The production green is intentionally not
- * used here; this screen's active accent is the coral TỚI primary.
- */
+/** Orange/cream/navy TỚI home color scheme. */
 private val ToiHomeColorScheme = LightColorScheme.copy(
-    // Filled actions carry white label text, so the primary is the 5.54:1
-    // action coral, not the 3.10:1 vivid brand coral.
+    // Filled actions carry white text, so the primary is the 5.54:1 action coral.
     primary = BrandCoralAction,
     onPrimary = Color.White,
     primaryContainer = ToiBrand.Mint,

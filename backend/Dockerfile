@@ -1,5 +1,4 @@
-# Single parameterized Dockerfile for all backend deployables (foundation).
-# Service behavior differences arrive with their owners; the image shape stays uniform.
+# Single parameterized Dockerfile shared by all backend deployables.
 ARG PROJECT_PATH
 ARG ASSEMBLY_NAME
 

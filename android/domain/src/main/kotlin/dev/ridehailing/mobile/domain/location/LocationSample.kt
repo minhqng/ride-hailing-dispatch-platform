@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.location
 
 /**
- * Domain location sample model (D-W04-04, docs/02 §7.5).
+ * Domain location sample model.
  *
  * Invariants:
  * - Coordinates are strictly finite and within standard geographic bounds.
@@ -9,7 +9,7 @@ package dev.ridehailing.mobile.domain.location
  * - [deviceSessionId] remains stable for the duration of one tracking session.
  * - [sequenceNo] is monotonic within one tracking session.
  * - [messageId] uniquely identifies this physical sample.
- * - This is NOT a Member B wire DTO.
+ * - This is not a wire DTO.
  */
 data class LocationSample(
     val messageId: String,

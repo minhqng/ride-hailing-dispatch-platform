@@ -6,19 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// R1-O3 adjudication harness: the lost race on the rider_memberships primary
-// key, executed against real PostgreSQL 18.6.
-//
-// The race is forced deterministically instead of by timing: an interceptor
-// plants the competing row through a SEPARATE committed connection at the exact
-// moment EF is about to INSERT the rider's membership row. The context's ambient
-// transaction therefore receives a genuine 23505, and the assertions record the
-// ACTUAL SQLSTATE PostgreSQL reported plus whatever the catch handler was able to
-// do next.
-//
-// A negative control proves the harness can see a truly aborted transaction
-// (25P02) on this PostgreSQL version, so a passing recovery assertion is a
-// measurement and not an artefact.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class MembershipLostRaceTests(TripPostgresFixture postgres)
 {
@@ -72,8 +59,6 @@ public sealed class MembershipLostRaceTests(TripPostgresFixture postgres)
         await using var db = new TripDbContext(options);
         await using var tx = await db.Database.BeginTransactionAsync();
 
-        // Work already written before the membership recompute. This stands in for
-        // the cash_collections insert the endpoint performs at .119.
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO rider_memberships
                 ("RiderId", "Tier", "IsOverride", "OverrideReason", "CreatedAt", "UpdatedAt")
@@ -136,11 +121,6 @@ public sealed class MembershipLostRaceTests(TripPostgresFixture postgres)
         Assert.Equal(1, await verify.Memberships.AsNoTracking().CountAsync(x => x.RiderId == rider));
     }
 
-    // Negative control: the same SQLSTATE sequence WITHOUT the EF savepoint. A raw
-    // duplicate insert inside an explicit transaction aborts it, and the very next
-    // statement fails with 25P02. This proves the harness detects an unrecovered
-    // aborted transaction on this exact server, so the assertion above is a
-    // measurement.
     [Fact]
     public async Task Control_unrecovered_unique_violation_aborts_the_transaction_with_25P02()
     {
@@ -182,10 +162,6 @@ public sealed class MembershipLostRaceTests(TripPostgresFixture postgres)
         Assert.Equal("25P02", PlantRivalMembershipInterceptor.Describe(probeFailure).SqlState);
     }
 
-    // EF Core creates the recovery boundary itself when an explicit transaction is
-    // already open. Capture the precondition its modification-batch executor checks
-    // (SupportsSavepoints) plus a real CreateSavepoint/RollbackToSavepoint cycle on
-    // the installed provider, so the mechanism is observed and not assumed.
     [Fact]
     public async Task Installed_provider_reports_savepoint_support_and_the_contract_works()
     {

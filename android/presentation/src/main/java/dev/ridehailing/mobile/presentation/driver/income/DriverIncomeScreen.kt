@@ -782,8 +782,8 @@ private fun IncomeHero(
                 }
             }
             Spacer(modifier = Modifier.height(14.dp))
-            // Payout is roadmap P2-5 and out of scope (docs/07 §3.5: earnings are a
-            // gross Trip-side projection, not a bank transfer). A permanently
+            // Payout is out of scope: earnings are a gross Trip-side projection, not a
+            // bank transfer. A permanently
             // disabled button is an unusable affordance, so the card states the
             // limitation as information instead of offering a control that can
             // never run. No cash-out contract exists, so nothing is lost.

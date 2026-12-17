@@ -6,7 +6,7 @@ using Trip.Infrastructure.Persistence;
 namespace Trip.Api;
 
 // Minimal production surface: POST /rides (CreateRide) + GET /rides/active
-// (reconciliation lookup) + GET /rides/{tripId} (W05 canonical snapshot
+// (reconciliation lookup) + GET /rides/{tripId} (canonical snapshot
 // readback for lifecycle/assignment progress and Rider recovery refetch).
 // Request bodies carry only Rider-controlled ride intent;
 // riderId/tripId/state/Version/fare/Driver never come from the client. Rider

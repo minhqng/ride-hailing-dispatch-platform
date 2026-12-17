@@ -3,9 +3,6 @@ using Driver.Domain;
 
 namespace Driver.Tests;
 
-// Pure/domain suite for the W6 reservation primitive (B-W06-01…B-W06-03).
-// No database, no I/O: validation shape, fenced aggregate behavior, exact
-// single-increment accounting, and replay-before-version precedence logic.
 public sealed class ReserveDriverDomainTests
 {
     [Theory]
@@ -88,8 +85,6 @@ public sealed class ReserveDriverDomainTests
     [Fact]
     public void StructuralAggregate_UnchangedByW6Extension()
     {
-        // The W4 structural guard keeps its exact behavior: AVAILABLE →
-        // RESERVED with a single increment and no identity.
         var aggregate = new DriverAggregate("d1", DriverStatus.Available, 0);
         Assert.True(aggregate.TryReserve());
         Assert.Equal(DriverStatus.Reserved, aggregate.Status);

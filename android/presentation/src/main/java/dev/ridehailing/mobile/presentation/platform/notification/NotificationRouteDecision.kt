@@ -3,8 +3,8 @@ package dev.ridehailing.mobile.presentation.platform.notification
 /**
  * The only notification tokens the router may treat as a Rider Trip hint.
  *
- * Production must leave this empty until Member C freezes the notification
- * payload vocabulary. Tests supply explicit fixture tokens; no canonical
+ * Production must leave this empty until the notification
+ * payload vocabulary is fixed. Tests supply explicit fixture tokens; no canonical
  * eventType/resourceType enumeration is assumed by this component.
  */
 data class NotificationRoutingContract(

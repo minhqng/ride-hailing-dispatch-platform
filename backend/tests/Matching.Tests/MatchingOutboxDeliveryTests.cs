@@ -13,7 +13,7 @@ namespace Matching.Tests;
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingOutboxDeliveryTests(MatchingPostgresFixture pg, MatchingRedisFixture redis) : IClassFixture<MatchingRedisFixture>
 {
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
     private static OutboxDeliveryOptions Policy(int attempts = 3) => new(attempts, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(5));
     private async Task<DbContextOptions<MatchingDbContext>> Database(string? target = null)
     {
@@ -32,7 +32,7 @@ public sealed class MatchingOutboxDeliveryTests(MatchingPostgresFixture pg, Matc
     {
         await redis.FlushAsync();
         var trip = Guid.NewGuid();
-        var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, Slice2Builders.T0,
+        var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, MatchingTestBuilders.T0,
             "delivery-flow", "original-command", trip.ToString("D"), 1, new(trip, 0, 10.7, 106.6));
         var policy = new ProgressiveMatchingPolicy("delivery-test", MatchingPolicy.Default,
             MatchingPolicy.Default with { RadiusMeters = MatchingPolicy.Default.RadiusMeters + 1000 },

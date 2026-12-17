@@ -5,10 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL migration proofs (W6 §16): empty DB migrates, only
-// Driver-owned objects are created, driver_app operates, CHECK/PK/unique
-// constraints enforced, rollback is scoped, and an unprivileged role cannot
-// write Driver business rows. No EnsureCreated anywhere in the proof.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverMigrationTests
 {
@@ -126,12 +122,6 @@ public sealed class DriverMigrationTests
     [Fact]
     public async Task UnprivilegedRole_CannotWriteDriverRows()
     {
-        // Least-privilege proof: a role with CONNECT but no grants on the
-        // drivers table gets permission denied on write. In production
-        // topology (infra/postgres/init/01-roles.sh) each service connects
-        // to its own database with REVOKE CONNECT FROM PUBLIC, so a foreign
-        // service role cannot even connect — this probe is the weaker
-        // same-database form of the same property.
         var cs = await CreateFreshDatabaseAsync(_pg.ConnectionString);
         await using (var db = new DriverDbContext(OptionsFor(cs)))
             await db.Database.MigrateAsync();
@@ -179,8 +169,6 @@ public sealed class DriverMigrationTests
         {
             await db.Database.MigrateAsync();
             await DriverSeed.SeedAvailableAsync(OptionsFor(cs), "W6-MIG-DOWN", 0);
-            // Real Down migration (not a hand-written DROP): reverts the
-            // single W6 migration. Rollback scope = drivers objects only.
             var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
             await migrator.MigrateAsync("0");
         }

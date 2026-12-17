@@ -1,9 +1,7 @@
 package dev.ridehailing.mobile.domain.driver
 
 /**
- * Authoritative business domain status for a Driver (docs/01 §3.1, Member B DriverStatus.cs).
- *
- * Classification: FROZEN_BUSINESS_DOMAIN_SEMANTICS
+ * Authoritative business domain status for a Driver .
  *
  * Invariants:
  * - Pure business state model; strictly independent of HTTP wire serialization.

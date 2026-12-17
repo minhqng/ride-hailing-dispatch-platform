@@ -33,9 +33,8 @@ TestResults/
 !deploy/prod/.env.prod.example
 *.pfx
 *.pem
-# Exception: this is a PUBLIC test CA certificate, not a secret. The non-distributable
-# qaRelease variant references it as @raw/toi_qa_ca; without it that variant cannot
-# build. Its private key and the server key stay outside the repository.
+# Exception: public test CA certificate (not a secret) referenced by the qaRelease
+# variant as @raw/toi_qa_ca. Its private key stays outside the repository.
 !android/app/src/qaRelease/res/raw/toi_qa_ca.pem
 *.key
 *.p12

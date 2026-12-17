@@ -6,10 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace DriverMatching.Integration.TestAuth;
 
-// Isolated test-only auth, mirroring Driver.Tests.TestAuthHandler (same
-// header contract X-Test-Sub/X-Test-Role, same claims shape). Registered only
-// in this test host; production Program never references this type. Not a
-// live JWT E2E.
 public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public new const string Scheme = "TestRide";

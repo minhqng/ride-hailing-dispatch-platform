@@ -1,9 +1,9 @@
 namespace RideHailing.Security;
 
 /// <summary>
-/// C-owned, storage-neutral attempt policy for A's current-assignment
-/// PickupChallenge. A remains the owner of challenge identity, verifier and
-/// lifecycle; this type only bounds wrong attempts and lockout duration.
+/// Storage-neutral attempt policy for the current-assignment PickupChallenge.
+/// Trip owns challenge identity, verifier and lifecycle; this type only bounds
+/// wrong attempts and lockout duration.
 /// </summary>
 public sealed record PickupPinAttemptState(
     int FailedAttempts = 0,

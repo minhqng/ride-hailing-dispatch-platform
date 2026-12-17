@@ -7,7 +7,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 
 /**
- * Development-only Identity wire contract. See docs/identity-demo.md.
+ * Development-only Identity wire contract.
  * The parent must point this contract at the Identity service's demo port;
  * it is not part of the production API surface.
  */

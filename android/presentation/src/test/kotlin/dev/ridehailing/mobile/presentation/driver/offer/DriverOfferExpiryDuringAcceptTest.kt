@@ -32,7 +32,7 @@ import org.junit.Test
  * The server-owned deadline can pass while Accept already owns the single
  * command mutex.
  *
- * The screen fires `expire()` exactly once per deadline value, so an Expire
+ * The screen fires `expire` exactly once per deadline value, so an Expire
  * dropped by `tryLock` is never re-issued: the offer would be neither expired
  * nor reconciled, and the next discovery can stay blocked. A due expiry must
  * therefore always end up either reported to the server or conclusively
@@ -119,7 +119,7 @@ class DriverOfferExpiryDuringAcceptTest {
         // so Accept refuses without issuing a command, and the Expire that follows
         // must be able to take the lock and reach the server on its own - which it
         // does on the pre-repair code too, because the old branch also unlocked
-        // before returning. The discriminating proof for the deferred-drain repair
+        // before returning. The discriminating test for the deferred-drain repair
         // is `a refused Accept drains an expiry that is already pending` below.
         offer = CurrentDriverOffer(
             context,
@@ -160,7 +160,7 @@ class DriverOfferExpiryDuringAcceptTest {
         val vm = viewModel()
         advanceUntilIdle()
 
-        // White box, deliberately: the intent is only ever set inside accept()'s
+        // White box, deliberately: the intent is only ever set inside accept's
         // three synchronous statements when a concurrent Expire loses tryLock, so
         // a single-threaded test cannot schedule that interleave. Setting the
         // intent directly proves the one release path that used to drop it now
@@ -190,7 +190,7 @@ class DriverOfferExpiryDuringAcceptTest {
         advanceUntilIdle()
         assertEquals("Accept must hold the mutex", 1, acceptSubmits)
 
-        // The server-owned deadline passes now; the screen calls expire() once.
+        // The server-owned deadline passes now; the screen calls expire once.
         vm.expire()
         advanceUntilIdle()
         assertEquals("the lock is held, so nothing may be sent yet", 0, expireCalls)

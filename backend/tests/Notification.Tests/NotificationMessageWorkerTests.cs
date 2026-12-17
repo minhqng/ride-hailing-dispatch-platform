@@ -2,11 +2,6 @@ using Notification;
 
 namespace Notification.Tests;
 
-/// <summary>
-/// C review-loop proof that the notification reconnect budget is episodic, not
-/// lifetime-capped. Three spaced outages separated by a successful (re)connect
-/// must never fault the worker; only three CONSECUTIVE failures do.
-/// </summary>
 public sealed class NotificationMessageWorkerTests
 {
     [Fact]

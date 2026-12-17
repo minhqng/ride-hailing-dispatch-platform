@@ -48,7 +48,7 @@ import org.junit.Test
  * fix is dropped (zero `POST /driver/location`) until the Driver goes offline.
  *
  * This test drives that exact ordering with the real components and a source
- * that reproduces the fence; it is a deterministic local proof, not a device
+ * that reproduces the fence; it is a deterministic local test, not a device
  * measurement.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

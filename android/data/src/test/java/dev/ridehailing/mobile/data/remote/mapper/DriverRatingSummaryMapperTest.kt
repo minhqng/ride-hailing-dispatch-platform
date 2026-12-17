@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Wire-shape proofs for the Trip-owned Driver rating aggregate. */
+/** Wire-shape tests for the Trip-owned Driver rating aggregate. */
 class DriverRatingSummaryMapperTest {
 
     @Test

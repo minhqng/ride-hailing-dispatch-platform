@@ -7,11 +7,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// W05 REST/system skeleton proofs over the real Trip host + real PostgreSQL:
-// standalone boot, CreateRide correctness, snapshot readback with assignment
-// reference, auth scoping, and stable error semantics. Domain progression
-// itself is proven in TripLifecycleTests + TripLifecyclePersistenceTests;
-// this suite proves the HTTP contract that B/C/Android consume.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripLifecycleApiTests : IClassFixture<TripApiFactory>
 {

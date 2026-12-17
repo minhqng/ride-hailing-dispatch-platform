@@ -33,26 +33,25 @@ import dev.ridehailing.mobile.presentation.rider.tripcomplete.RiderTripCompleteV
 import dev.ridehailing.mobile.presentation.toi.ToiAboutScreen
 
 /**
- * Type-safe Rider navigation graph (D-W02-01).
+ * Type-safe Rider navigation graph.
  * Registers the five production TỚI v2 root tabs plus the canonical
  * RiderTrip detail destination and the RiderTripComplete post-trip receipt/
  * rating destination.
- * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
+ * Invariant: Routes pass stable IDs only, never mutable domain aggregates.
  *
  * The RiderBooking destination receives its ViewModel factory downward from the
- * application composition root (F1 repair): the graph never reaches upward into
+ * application composition root: the graph never reaches upward into
  * the container itself, it only accepts the narrow screen-level factory.
  *
- * Leader W4 glue: reuses D's RiderHome "Book a Ride" navigation seam
- * (onNavigateToBooking) without changing A's booking ownership, factory,
- * idempotency or reconciliation semantics.
+ * RiderHome's "Book a Ride" action uses the onNavigateToBooking seam without changing the
+ * booking factory, idempotency or reconciliation semantics.
  *
- * A-W05 binds the single canonical RiderTrip(tripId) destination to the real
+ * The graph binds the single canonical RiderTrip(tripId) destination to the real
  * active-trip screen: the graph accepts a narrow per-trip factory provider
  * downward (never reaches upward into the container) plus navigation seams
  * for booking and active-trip entry. No duplicate Rider destinations exist.
  *
- * N18: the graph exposes a top-level sign-out navigation seam. RiderHome only
+ * The graph exposes a top-level sign-out navigation seam. RiderHome only
  * signals after the auth owner confirmed logout; the application host pops the
  * whole Rider graph so a signed-out account cannot return with Back.
  *

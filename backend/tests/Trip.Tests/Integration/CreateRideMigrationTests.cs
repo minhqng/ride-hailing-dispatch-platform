@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Slice-2 migration proofs on real PostgreSQL: fresh MigrateAsync applies the
-// full chain (InitialTrip -> AddTripAuthorityFoundation -> AddCreateRideSafety)
-// and the catalog carries the idempotency uniqueness, the one-active-Rider
-// partial index with the exact predicate, and the Trip result linkage.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class CreateRideMigrationTests
 {
@@ -151,10 +147,6 @@ public sealed class CreateRideMigrationTests
     [Fact]
     public async Task ActivePredicate_CoversAllNonTerminalStates()
     {
-        // The predicate is a NOT IN guard over terminal states, so every
-        // current non-terminal canonical state participates in uniqueness.
-        // Proved structurally: terminal set is exactly the three canonical
-        // names excluded by the index predicate.
         var terminal = new[] { "COMPLETED", "CANCELLED", "MATCH_FAILED" };
         var all = new[]
         {

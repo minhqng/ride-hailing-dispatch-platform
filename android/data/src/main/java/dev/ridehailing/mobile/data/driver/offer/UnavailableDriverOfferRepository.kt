@@ -4,9 +4,7 @@ import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 
 /**
- * Fail-closed production adapter for [DriverOfferRepository] (D-W06-01).
- *
- * Classification: PROPOSED_D_FAIL_CLOSED_ADAPTER
+ * Fail-closed production adapter for [DriverOfferRepository].
  *
  * Invariants:
  * - Active in production and normal debug builds while backend offer wire routes are unmapped.

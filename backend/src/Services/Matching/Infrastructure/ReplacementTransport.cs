@@ -6,9 +6,8 @@ using Matching.Application;
 namespace Matching.Infrastructure;
 
 /// <summary>
-/// Authenticated Trip authority adapter for the W11 replacement precheck.
-/// Denial is explicit; transport/dependency failures are Unavailable so the
-/// consumer retries instead of permanently rejecting the command.
+/// Authenticated Trip authority adapter for the replacement precheck. Denial is explicit;
+/// transport/dependency failures are Unavailable so the consumer retries.
 /// </summary>
 public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : ITripReplacementAuthority
 {
@@ -48,9 +47,8 @@ public sealed class HttpTripReplacementAuthority(IHttpClientFactory clients) : I
 }
 
 /// <summary>
-/// Authenticated Driver authority transport. Query returns exact historical
-/// release evidence; Reserve is the guarded service-to-service mutation added
-/// for ordinary matching. Driver remains the only writer of reservation state.
+/// Authenticated Driver authority transport. Query returns exact historical release evidence;
+/// Reserve is the guarded service-to-service mutation.
 /// </summary>
 public sealed class HttpDriverReservationAuthority(IHttpClientFactory clients,
     MatchingAuthorityHealth? health = null,

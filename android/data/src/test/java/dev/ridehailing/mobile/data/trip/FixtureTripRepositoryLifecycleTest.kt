@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Verifies lifecycle mutations in [FixtureTripRepository] and honest contract handling in [RealTripRepository] (D-W10-03, D-W10-06).
+ * Verifies lifecycle mutations in [FixtureTripRepository] and honest contract handling in [RealTripRepository].
  */
 class FixtureTripRepositoryLifecycleTest {
 

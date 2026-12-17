@@ -1,6 +1,3 @@
-// F-02 offline/location linearization proof (real Redis).
-// Proves the atomic function distinguishes eligible location apply from
-// offline-rejected location without a post-FCALL recheck.
 using Driver.Domain;
 using Driver.Infrastructure;
 
@@ -56,7 +53,6 @@ public sealed class DriverOfflineLocationRaceTests
         Assert.Equal("OFFLINE", metaBefore["derivedStatus"]);
         Assert.Equal("2", metaBefore["aggregateVersion"]);
 
-        // Later location with same version v1 (read before offline) and newer freshness.
         var late = await _host.Updater.UpdateAsync(id, DriverStatus.Available, 1, Sample("m3", "s1", 12, T2));
         Assert.Equal(ProjectionResult.RejectedNotAvailable, late.Result);
         Assert.False(await InGeoAsync(id));

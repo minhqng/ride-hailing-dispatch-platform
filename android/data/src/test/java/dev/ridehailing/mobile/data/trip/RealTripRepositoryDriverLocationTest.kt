@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * HTTP proofs for the Rider driver-location read:
+ * HTTP tests for the Rider driver-location read:
  * 200 -> snapshot, 404 -> null (hide marker), every other outcome -> failure.
  */
 class RealTripRepositoryDriverLocationTest {

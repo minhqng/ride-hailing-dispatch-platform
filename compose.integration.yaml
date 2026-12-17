@@ -1,25 +1,22 @@
-# W10 integration runtime overlay. NEVER a production deployment.
+# Integration runtime overlay. NEVER a production deployment.
 #
-# Explicit, distinct project identity. Integration containers/volumes must
-# never share the normal local `ride-hailing-mobile` project: a same-project
-# teardown would recreate or stop the developer's normal stack. A top-level
-# `name` is only the default; `-p` and COMPOSE_PROJECT_NAME outrank it, so the
-# documented commands and scripts always pass this exact project name and
-# reject a conflicting environment override.
+# Distinct project identity: integration containers/volumes must never share the
+# normal local `ride-hailing-mobile` project, or a teardown would stop the
+# developer's normal stack. A top-level `name` is only the default; `-p` and
+# COMPOSE_PROJECT_NAME outrank it, so scripts always pass this exact project name
+# and reject a conflicting environment override.
 #
-# Usage (see infra/integration/README.md):
+# Usage (see docs/operations.md):
 #   docker compose -p ride-hailing-mobile-integration \
 #     -f compose.yaml -f compose.integration.yaml \
 #     up -d --build postgres redis rabbitmq trip payment driver matching gateway
 #
-# This overlay activates the existing W10 chain exactly once: Trip
-# messaging/cleanup/driver recovery, the Driver fact relay, Payment messaging
-# (already enabled in the base file), authenticated service identities and
-# Gateway routing. It also activates ordinary Matching intake/execution with
-# authenticated Trip permission and Driver reservation transport, and the
-# opt-in Ride Rescue replacement transport on both Trip and Matching so the
-# canonical rescue workflow can be exercised end to end. It does not
-# change the normal compose defaults.
+# This overlay activates Trip messaging/cleanup/driver recovery, the Driver fact
+# relay, Payment messaging (already enabled in the base file), authenticated
+# service identities and Gateway routing. It also activates Matching intake and
+# execution with authenticated Trip permission and Driver reservation transport,
+# and the opt-in Ride Rescue replacement transport on Trip and Matching. It does
+# not change the normal compose defaults.
 #
 # Security boundary:
 # - loopback-only published ports (inherited from the base file);
@@ -27,9 +24,7 @@
 #   from an ephemeral key that exists only in the untracked .env;
 # - no Identity issuance, no committed key, no fake production issuer;
 # - Payment keeps Development here because the local broker is plaintext. Its
-#   /dev surface is local-only; the production path is proven separately with
-#   a Production Payment host (TripPaymentVoidE2ETests). Never deploy this
-#   overlay as production.
+#   /dev surface is local-only. Never deploy this overlay as production.
 
 name: ride-hailing-mobile-integration
 
@@ -46,9 +41,8 @@ services:
       DriverAuthority__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}
       # Ride Rescue replacement transport. Default-deny in code: without it a
       # rescue would move the Trip to RECOVERING while no consumer can ever open
-      # the replacement round. On here so the canonical rescue workflow is
-      # exercised end to end. The evidence token is the same Trip service
-      # identity the Driver reservation-release authority already accepts.
+      # the replacement round. The token is the Trip service identity the Driver
+      # reservation-release authority already accepts.
       ReplacementTransport__Enabled: "true"
       DriverReplacementEvidence__BaseUrl: http://driver:8080
       DriverReplacementEvidence__BearerToken: ${INTEGRATION_TRIP_SERVICE_TOKEN:?mint with scripts/local-integration/mint-token.py}

@@ -7,8 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Identity depends on BuildingBlocks only; Security owns the shared
-         bearer baseline used to validate demo and production tokens. -->
+    <!-- Security owns the shared bearer baseline used to validate demo and production tokens. -->
     <ProjectReference Include="../../BuildingBlocks/Security/Security.csproj" />
   </ItemGroup>
 

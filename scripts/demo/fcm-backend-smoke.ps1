@@ -1,7 +1,7 @@
 #requires -Version 7.0
-# Backend-origin FCM smoke test for the local integration stack.
+# Backend-origin FCM smoke test for the local integration stack. LOCAL ONLY.
 #
-# LOCAL ONLY. It starts/reconciles only the Notification worker from
+# It starts/reconciles only the Notification worker from
 # compose.notification.yaml, mounts the Google service-account JSON read-only,
 # exercises the real registration API, then drives one isolated Rider Trip so
 # Trip's real outbox emits NotificationRequested for the Notification worker.
@@ -18,11 +18,10 @@
 #   pwsh -NoProfile -File scripts/demo/fcm-backend-smoke.ps1 `
 #     -DeviceToken $env:FCM_DEVICE_TOKEN -RequireDelivery
 #
-# Without -DeviceToken the script registers a synthetic token. That proves the
+# Without -DeviceToken the script registers a synthetic token. That exercises the
 # backend-origin path (service-account OAuth mint, worker intake, real FCM v1
-# call) but FCM will reject the synthetic token with INVALID_ARGUMENT, so no
-# delivery is claimed. A real device token is required for a 200/Delivered
-# backend-origin proof.
+# call), but FCM rejects the synthetic token with INVALID_ARGUMENT, so no
+# delivery is reported. A real device token is required for a Delivered outcome.
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
 param(
     [string]$GatewayBaseUrl = 'http://127.0.0.1:8080',
@@ -32,7 +31,7 @@ param(
     [string]$AccessTokenPath = '',
     [string]$SecretDirectory = '',
     [string]$ComposeProject = 'ride-hailing-mobile-integration',
-    [string]$WslDistro = 'CodexDocker',
+    [string]$WslDistro = 'Ubuntu-24.04',
     [string]$RiderSubject = '',
     [string]$DeviceToken = $env:FCM_DEVICE_TOKEN,
     # Debug-only convenience: read the Firebase SDK registration token from a
@@ -47,7 +46,7 @@ param(
     [ValidateRange(15, 300)]
     [int]$SendTimeoutSeconds = 75,
     # Registration/API-only diagnostic path. Skips the main-stack readiness
-    # gate and the backend-origin Trip send. Never use it to claim delivery.
+    # gate and the backend-origin Trip send; it cannot confirm delivery.
     [switch]$RegistrationOnly,
     # Use an already-running Notification worker; do not run compose up.
     [switch]$SkipNotificationStart,

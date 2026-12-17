@@ -1,12 +1,10 @@
 namespace Matching.Infrastructure;
 
 /// <summary>
-/// Narrow discovery source consumed by the Slice-2 application service.
-/// <see cref="CandidateDiscoveryAdapter"/> is the production implementation;
-/// tests substitute deterministic stubs to orchestrate duplicate-create races
-/// and to count discovery calls on replay. Returning
-/// <see cref="DiscoveryOutcome"/> keeps the Slice-1 taxonomy
-/// (Discovered / Incomplete / DependencyUnavailable) intact.
+/// Narrow discovery source consumed by the round service. <see cref="CandidateDiscoveryAdapter"/>
+/// is the production implementation; tests substitute deterministic stubs. Returning
+/// <see cref="DiscoveryOutcome"/> keeps the Discovered / Incomplete / DependencyUnavailable
+/// taxonomy intact.
 /// </summary>
 public interface ICandidateDiscoverySource
 {

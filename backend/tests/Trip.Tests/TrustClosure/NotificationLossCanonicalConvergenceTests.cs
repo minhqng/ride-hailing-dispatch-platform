@@ -8,16 +8,6 @@ using Xunit;
 
 namespace Trip.Tests.TrustClosure;
 
-// C-W13-M01 / RHI-024 / RHL-006.
-//
-// The business commit is the Trip aggregate. This proof forces the real FCM
-// sender through both a transient and a permanent failure, then re-reads the
-// canonical Trip projection that a manual refresh / GET uses. The signal never
-// becomes truth: the physical Trip stays COMPLETED and no command is issued.
-//
-// Boundary: this is a deterministic in-process proof. Cross-database isolation
-// is additionally covered by NotificationStoreTests (real PostgreSQL, container
-// required). Live Firebase delivery is explicitly not claimed.
 public sealed class NotificationLossCanonicalConvergenceTests
 {
     [Theory]

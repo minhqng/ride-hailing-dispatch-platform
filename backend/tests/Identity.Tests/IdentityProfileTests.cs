@@ -7,15 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Identity.Tests;
 
-/// <summary>
-/// P1-2 profile edit contract (docs/09 P1-2: `PATCH /auth/me`, validate
-/// phone/email, session claim; edit name/phone; duplicate phone rejected; role
-/// and approval unchanged; an existing session keeps working).
-///
-/// Every case runs against the real Identity host and a real PostgreSQL
-/// container, so uniqueness, persistence and session survival are proven by the
-/// same schema the service deploys.
-/// </summary>
 public sealed class IdentityProfileTests : IClassFixture<IdentityTestHost>
 {
     private readonly IdentityTestHost _host;
@@ -199,9 +190,6 @@ public sealed class IdentityProfileTests : IClassFixture<IdentityTestHost>
     [Fact]
     public async Task ProfileUpdate_PreExistingIdentifierPhone_IsRetainedUntilChanged()
     {
-        // Registration seeds `phone` from a phone-shaped identifier, so the very
-        // first account already occupies that number. Updating only the name must
-        // not disturb it, and a second account cannot take it.
         var phone = NewPhone();
         Assert.Equal(HttpStatusCode.Created,
             (await CreateAccountAsync(_client, phone)).StatusCode);
@@ -291,9 +279,6 @@ public sealed class IdentityProfileTests : IClassFixture<IdentityTestHost>
         var targetTokens = await LoginAsync(_client, target);
         var attackerTokens = await LoginAsync(_client, attacker);
 
-        // There is no account selector in the contract: the path is always
-        // literally /auth/me, so an attempt to address another account is a
-        // non-editable field and is refused wholesale.
         var attempt = await SendAsync(_client, HttpMethod.Patch, "/auth/me", new
         {
             accountId = target,
@@ -323,10 +308,6 @@ public sealed class IdentityProfileTests : IClassFixture<IdentityTestHost>
     [Fact]
     public async Task ProfileUpdate_DoesNotTouchRoleApprovalOrDisabledState()
     {
-        // A pending Driver authenticates but is unapproved. Profile edit must not
-        // flip approval, and it must work while the account is still pending.
-        // /auth/register accepts only email or E.164 identifiers, so the
-        // pending Driver uses a mailbox while a separate phone is set later.
         var accountId = $"pending-{Guid.NewGuid():N}@toi.local";
         var register = await SendAsync(_client, HttpMethod.Post, "/auth/register", new
         {
@@ -469,8 +450,6 @@ public sealed class IdentityProfileTests : IClassFixture<IdentityTestHost>
             (await CreateAccountAsync(_client, accountId)).StatusCode);
         var tokens = await LoginAsync(_client, accountId);
 
-        // Invalid UTF-8 used to escape as an unhandled transcoder exception and
-        // a 500; an untrusted body must always end in the typed 400.
         var invalidUtf8 = new byte[]
         {
             (byte)'{', (byte)'"', (byte)'d', (byte)'i', (byte)'s', (byte)'p', (byte)'l',

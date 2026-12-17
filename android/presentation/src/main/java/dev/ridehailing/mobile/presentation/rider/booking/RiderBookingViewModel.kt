@@ -36,43 +36,34 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * State holder and ViewModel for Rider booking (A-W04-M02, docs/05A §8.3, docs/02 §3.1).
+ * State holder for Rider booking.
  *
- * Rules:
- * - Exposes a single immutable StateFlow of [RiderBookingUiState]; events arrive as [RiderBookingUiAction].
- * - Owns the [CreateRideUseCase] instance, so the pending logical submit and its stable
- *   idempotency key live in ViewModel scope and survive configuration changes. No composable
- *   `remember` value ever owns the key.
- * - Pickup comes from a real device fix ([RiderDeviceLocationProvider]) bound by the
- *   production screen. A permission denial, disabled provider or timeout surfaces as an
- *   explicit "Bật GPS" state; no fake/default coordinate is ever substituted.
- * - Destination search calls the real OSM/Nominatim seam ([RiderPlaceSearch]) with a
- *   debounce, five-hit cap and country filter. Empty/error states are explicit and
- *   retryable; the production path has no curated mock fallback.
+ * - Exposes one immutable StateFlow of [RiderBookingUiState]; events arrive as
+ *   [RiderBookingUiAction].
+ * - Owns the [CreateRideUseCase], so the pending logical submit and its idempotency key live
+ *   in ViewModel scope and survive configuration changes.
+ * - Pickup comes from a real device fix ([RiderDeviceLocationProvider]). A permission
+ *   denial, disabled provider or timeout surfaces as an explicit "Bật GPS" state; no default
+ *   coordinate is substituted.
+ * - Destination search uses [RiderPlaceSearch] (Nominatim) with a debounce, five-hit cap
+ *   and country filter; empty and error states are retryable.
  * - Duplicate submits while Submitting/CheckingExistingTrip are dropped by a synchronous
- *   in-flight gate (Main thread) backed by the use-case pending guard (D §3.6, UX only;
- *   backend RHI-006 is final authority).
- * - A key is generated only when a VALID logical submit begins; local validation failures
- *   never mint one.
- * - `activeTripId` is written to [RecoveryPreferencesRepository] ONLY after canonical server
- *   evidence (Created from fresh create, same-key replay, or active-trip reconciliation),
- *   never optimistically. Local storage stays a recovery marker, not Trip authority.
- * - Auth/session failures surface as fail-closed terminal state; no fake credential is ever
- *   introduced (session ownership stays with the platform auth flow).
- * - When no repository is wired (standalone shell, same precedent as RiderHomeViewModel),
- *   the form renders with submit disabled instead of fabricating behavior.
+ *   in-flight gate on the Main thread; the backend remains the final authority.
+ * - An idempotency key is minted only when a valid logical submit begins.
+ * - `activeTripId` is written to [RecoveryPreferencesRepository] only after canonical server
+ *   evidence (fresh create, same-key replay or active-trip reconciliation).
+ * - Auth/session failures end in a fail-closed terminal state.
+ * - With no repository wired (standalone shell) the form renders with submit disabled.
  */
 class RiderBookingViewModel(
     tripRepository: TripRepository? = null,
     private val recoveryPreferencesRepository: RecoveryPreferencesRepository? = null,
     /**
-     * Server quote port. Production always supplies it. A null port is the
-     * explicit legacy/standalone-shell seam only (same precedent as null Trip
-     * repositories): no quote is fabricated, and quote gating is disabled so
-     * old fixture harnesses still render honestly without a fare.
+     * Server quote port. A null port is the standalone-shell seam only: no quote is
+     * fabricated and quote gating is disabled.
      */
     private val quoteRepository: QuoteRepository? = null,
-    /** Production scheduled-ride port; null keeps the standalone shell honest. */
+    /** Scheduled-ride port; null in the standalone shell. */
     private val scheduledRideRepository: ScheduledRideRepository? = null,
     private val nowProvider: () -> Instant = Instant::now,
     keyGenerator: () -> String = { UUID.randomUUID().toString() }
@@ -90,9 +81,8 @@ class RiderBookingViewModel(
     private var createdInput: RiderBookingInput = RiderBookingInput()
 
     /**
-     * Production seams bound by the screen (Android location needs a Context)
-     * or directly by tests with fakes. The place search defaults to the real
-     * Nominatim client but is never exercised until the rider types.
+     * Seams bound by the screen (Android location needs a Context) or by tests with fakes.
+     * The place search defaults to the Nominatim client.
      */
     private var locationProvider: RiderDeviceLocationProvider? = null
     private var placeSearch: RiderPlaceSearch = NominatimRiderPlaceSearch()
@@ -137,15 +127,9 @@ class RiderBookingViewModel(
     }
 
     /**
-     * Production composition factory for the RiderBooking destination (F1 repair).
-     *
-     * The normal production route MUST be built through this factory with the real
-     * repositories supplied downward by the application composition root, never
-     * through the nullable standalone-shell constructor defaults. Trip and
-     * recovery ports are non-null by construction; the production app also
-     * supplies [QuoteRepository] so every submit is quote-gated. A null quote
-     * port remains only for legacy fixture harnesses (same precedent as the
-     * nullable constructor) and never fabricates a fare.
+     * Production composition factory for the RiderBooking destination. Repositories are
+     * supplied by the application root; Trip and recovery ports are non-null, and the
+     * [QuoteRepository] makes every submit quote-gated.
      */
     class Factory(
         private val tripRepository: TripRepository,
@@ -189,9 +173,8 @@ class RiderBookingViewModel(
                 }
             is RiderBookingUiAction.PaymentMethodChanged ->
                 updateInput {
-                    // The pilot enables CASH only. CARD/WALLET stay visible and
-                    // disabled in the UI, and the same fail-closed rule holds
-                    // here so no programmatic action can fake a payment method.
+                    // The pilot enables CASH only; card/wallet stay disabled in the UI and are
+                    // rejected here too.
                     if (action.value == RiderBookingInput.CASH) {
                         copy(paymentMethod = RiderBookingInput.CASH)
                     } else {
@@ -551,11 +534,10 @@ class RiderBookingViewModel(
     }
 
     /**
-     * W14 map slice: maps one validated map selection onto the canonical
-     * coordinate strings. The formatted strings remain the single source of
-     * truth consumed by [parseCoordinates], so map selection and manual entry
-     * share one input path and can never diverge. Locale-independent format
-     * keeps lat/lon order unambiguous.
+     * Maps one validated map selection onto the canonical coordinate strings. The formatted
+     * strings are the single input consumed by [parseCoordinates], so map selection and
+     * manual entry share one path. The locale-independent format keeps lat/lon order
+     * unambiguous.
      */
     private fun applyMapPoint(
         target: MapPointTarget,
@@ -1215,12 +1197,10 @@ class RiderBookingViewModel(
     }
 
     /**
-     * Converges the created-Trip confirmation on the canonical snapshot.
-     *
-     * The failure this repairs was a screen frozen on the `MATCHING` label it
-     * captured at creation while the backend had already reached `MATCH_FAILED`.
-     * Only the server value is written back, the locked fare observation is left
-     * untouched, and a failed read changes nothing (the next tick retries).
+     * Converges the created-Trip confirmation on the canonical snapshot, so the screen does
+     * not stay on the `MATCHING` label captured at creation after the backend moved on (for
+     * example to `MATCH_FAILED`). Only the server value is written back; a failed read changes
+     * nothing and the next tick retries.
      */
     private fun refreshCreatedTrip() {
         val current = _uiState.value as? RiderBookingUiState.Created ?: return
@@ -1430,9 +1410,8 @@ class RiderBookingViewModel(
 }
 
 /**
- * Canonical terminal Trip states (docs/01 RHI-004): `COMPLETED`, `CANCELLED`,
- * `MATCH_FAILED`. A created-Trip confirmation may only be dismissed for a new
- * booking once the backend has actually settled the Trip.
+ * Canonical terminal Trip states: `COMPLETED`, `CANCELLED`, `MATCH_FAILED`. A created-Trip
+ * confirmation is dismissed for a new booking only once the backend has settled the Trip.
  */
 internal fun isTerminalTripState(state: String): Boolean = when (state.uppercase()) {
     "COMPLETED", "CANCELLED", "MATCH_FAILED" -> true

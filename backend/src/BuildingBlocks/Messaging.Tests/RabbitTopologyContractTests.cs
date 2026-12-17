@@ -3,9 +3,8 @@ using RideHailing.Messaging;
 namespace Messaging.Tests;
 
 /// <summary>
-/// W14 static half of the quorum profile: no Docker is needed to prove the
-/// declaration intent. The HA probe proves the same queue behaves as a quorum
-/// queue when three real broker nodes run.
+/// Static quorum-queue profile checks: no broker is needed to verify the
+/// declaration intent.
 /// </summary>
 public sealed class RabbitTopologyContractTests
 {

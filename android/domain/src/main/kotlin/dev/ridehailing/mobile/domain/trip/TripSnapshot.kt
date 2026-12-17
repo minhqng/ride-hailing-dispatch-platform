@@ -3,12 +3,12 @@ package dev.ridehailing.mobile.domain.trip
 import dev.ridehailing.mobile.domain.map.GeoPoint
 
 /**
- * Pure domain representation of a Trip snapshot (docs/01 §4, docs/05D §18).
+ * Pure domain representation of a Trip snapshot.
  * Transformed from remote DTOs or fixtures; carries no framework or network serialization annotations.
  *
- * A-W05 carries the canonical assignment reference: [assignedDriverId] and
+ * Carries the canonical assignment reference: [assignedDriverId] and
  * [reservationId] are both null when no assignment is current, or both set for
- * the one active assignment (RHI-003). [isPaymentAuthorized] records the
+ * the one active assignment. [isPaymentAuthorized] records the
  * Trip-side payment authorization result; it is server-derived, never invented
  * locally. The internal payment operation key is never carried here.
  */

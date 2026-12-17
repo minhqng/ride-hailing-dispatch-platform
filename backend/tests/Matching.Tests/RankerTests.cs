@@ -3,7 +3,6 @@ using Matching.Domain;
 
 namespace Matching.Tests;
 
-// B-W05-06: ranking v1 determinism. Total order from (distance, driverId-ordinal) only.
 public sealed class RankerTests
 {
     private static DriverCandidate C(string id, double dist) =>

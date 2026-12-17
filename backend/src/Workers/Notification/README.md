@@ -1,62 +1,57 @@
-# Notification W11
+# Notification worker
 
-Authority: delivery only. PostgreSQL `notification_db` owns device registrations, inbox and delivery jobs.
-No Trip, Driver or Payment connection is accepted. Default core Compose keeps registration/messaging
-disabled; the opt-in `compose.notification.yaml` supplies the explicit dependencies.
+Delivers push notifications through Firebase Cloud Messaging. Owns device
+registrations, the notification inbox and delivery jobs; it has no access to
+Trip, Driver or Payment data.
 
-## Device API
+- **Database:** `notification_db` (role `notification_app`). Schema:
+  [notification-schema.sql](notification-schema.sql).
+- **Messaging:** consumes `NotificationRequested` v1 from
+  `notification.commands.v1` (published by Trip through its outbox).
 
-Enable Registration:Enabled with Auth:Issuer/Audience/SigningKey (same validated JWT convention as
-C security baseline) and Notification-owned DB. PUT /notifications/installations/{installationId}
-accepts {"token":"..."}; DELETE deactivates the caller's installation. Rider/Driver subject is taken
-from the validated JWT, never request JSON. An active installation cannot be reassigned by another
-account. Logout deactivates it before another account registers. Tokens are not user identities.
-Repeated PUT updates the token and timestamp; never return/log token values. Serve behind the trusted
-HTTPS gateway in deployment; the local override publishes loopback only.
+## Device registration
 
-## Durable intake and delivery
+With `Registration:Enabled=true`:
 
-Trusted producers send `NotificationRequested` v1 on ride.commands.v1 / notification.requested.
-Queue: notification.commands.v1. Envelope messageId equals payload notificationId; aggregateId equals
-resourceId. Payload: notificationId, accountId, resourceType (Trip/Payment), resourceId (UUID),
-eventType (TripChanged/PaymentChanged). Unknown payload fields are rejected. Producers must resolve
-the owning account from their authority, never accept arbitrary account routing from an app.
+- `PUT /notifications/installations/{installationId}` with `{"token":"..."}`
+  registers or refreshes the caller's FCM token.
+- `DELETE /notifications/installations/{installationId}` deactivates it (the
+  app calls this on logout).
 
-Inbox identity + per-installation jobs commit before ACK. Duplicate signals cannot fan out twice.
-The sender polls durable jobs, locks one row with SKIP LOCKED, resolves the current active token and
-has a ten-second send deadline. Four attempts maximum, thirty seconds apart; failures remain visible
-as PermanentFailure jobs. Operator redrive must reuse notification identity after fixing the cause.
-No active device at intake means no delivery job; canonical app refetch is the recovery mechanism.
+The account comes from the validated JWT (`Auth:Issuer/Audience/SigningKey`),
+never from the body. An active installation cannot be taken over by another
+account. Token values are never returned or logged.
 
-FCM payload contains ONLY eventType/resourceType/resourceId/notificationId. No business status, account,
-fare, driver assignment or PIN. The HTTP v1 adapter gets OAuth through `IFcmAccessTokenProvider`.
-Preferred: `Fcm:ServiceAccountFile` (`FCM_SERVICE_ACCOUNT_FILE`) reads a Google service-account JSON
-from the secret mount, signs an RS256 assertion, exchanges it for a Firebase-messaging-scope access
-token, and caches it until 60 seconds before expiry; the file is re-read on every refresh. Fallback:
-the externally rotated `Fcm:AccessTokenFile` is read on every send. The Compose override mounts
-FCM_SECRET_DIRECTORY as a directory; rotate files atomically (a single-file bind mount would retain
-the old inode). Never put credentials in app config or this repository.
-UNREGISTERED deactivates only the exact token used; concurrent refresh remains active. Auth/rate/server
-errors retry; INVALID_ARGUMENT alone is not interpreted as proof the token is invalid.
-Missing/invalid credential files are retryable failures and never result in an unauthenticated send;
-the durable job keeps its bounded retry policy and caller cancellation still propagates. Invalid
-project configuration remains an error. Token and private-key values are never logged.
+## Delivery
 
-A crash after FCM accepted but before the local delivered marker can resend a SIGNAL. This is
-at-least-once delivery, not exactly-once FCM. Android must dedup presentation if needed and refetch the
-canonical resource. Existing Rider ResourceInvalidated accepts only the current trip id; D's actual
-Firebase/deeplink entry point is a separate dependency requiring joint review.
+1. Intake stores the notification and one job per active installation before
+   acknowledging the message; duplicates do not fan out twice. No active device
+   means no job (the app recovers by refetching).
+2. The sender claims one job at a time (`SKIP LOCKED`), sends with a 10 s
+   deadline and retries up to 4 attempts, 30 s apart; after that the job stays
+   as `PermanentFailure`.
+3. `UNREGISTERED` deactivates only the exact token used.
 
-References: https://firebase.google.com/docs/cloud-messaging/send/v1-api
-https://firebase.google.com/docs/cloud-messaging/error-codes
+The FCM data payload carries only `eventType` (`TripChanged` / `PaymentChanged`),
+`resourceType`, `resourceId` and `notificationId`: no status, fare, assignment or
+PIN. The app shows a generic message and refetches the resource. Delivery is
+at-least-once.
 
-## Faults / evidence
+## Configuration
 
-FaultPointProvider is disabled by default; only explicit Testing/Demo injection can arm one-shot named
-barriers, each with deadline/cancellation. There is no HTTP/config endpoint enabling it in production.
-Points cover consumer commit-before-ACK, publisher-before-send, outbox-confirm-before-sent,
-Payment-effect-before-response and notification-before-send. `scripts/test/collect-c-evidence.py`
-collects identifiers/assertion names/artifact paths, not payloads or tokens.
+| Key | Notes |
+|---|---|
+| `Database:Host/Name/Username/Password` | Own database only |
+| `Messaging:Enabled` + `Messaging:*` | Intake consumer |
+| `Registration:Enabled`, `Auth:*` | Device API |
+| `Fcm:ProjectId` | Firebase project |
+| `Fcm:ServiceAccountFile` | Preferred: service-account JSON on a read-only secret mount; the worker mints and caches its OAuth token |
+| `Fcm:AccessTokenFile` | Fallback: externally rotated access token, read on every send |
 
-Tests use real PostgreSQL and isolated sender doubles for FCM failure/token/privacy proofs, plus the
-real authenticated registration HTTP host. This does not claim a live Firebase delivery to a device.
+Locally, `compose.notification.yaml` enables registration and FCM and mounts
+`FCM_SECRET_DIRECTORY`. Mount a directory (not a single file) so atomic
+rotation works. The schema is created automatically only in
+Development/Testing; apply `notification-schema.sql` in Production. Health:
+`/health/live` plus a heartbeat file used by the container healthcheck.
+
+Tests: `backend/tests/Notification.Tests` (real PostgreSQL, FCM sender doubles).

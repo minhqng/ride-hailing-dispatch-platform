@@ -6,10 +6,6 @@ using Driver.Tests.Integration;
 
 namespace Driver.Tests.Integration;
 
-/// <summary>
-/// Authoritative HTTP proofs: production Driver endpoints, real PostgreSQL
-/// and real Redis run together. PostgreSQL rows are the final oracle.
-/// </summary>
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverAuthoritativeLifecycleApiTests : IAsyncLifetime
 {
@@ -68,9 +64,6 @@ public sealed class DriverAuthoritativeLifecycleApiTests : IAsyncLifetime
             lossyClient.DefaultRequestHeaders.Add("X-Test-Sub", id);
             lossyClient.DefaultRequestHeaders.Add("X-Test-Role", "Driver");
 
-            // The handler throws only after its inner TestServer handler has
-            // completed the authenticated production endpoint response. It is
-            // deliberately test-only transport loss, not a database fault.
             await Assert.ThrowsAsync<HttpRequestException>(() =>
                 lossyClient.PostAsJsonAsync("/driver/go-offline", Offline(session, sequence, message)));
         }
@@ -202,8 +195,6 @@ public sealed class DriverAuthoritativeLifecycleApiTests : IAsyncLifetime
     {
         await _redis.FlushAsync();
         var id = $"api-legacy-offline-{Guid.NewGuid():N}";
-        // This is the physical W6 row shape after the nullable W7 migration:
-        // AVAILABLE with the entire lifecycle tuple absent.
         await DriverSeed.SeedAvailableAsync(_pg.PgOptions(), id, 7);
         using var client = DriverClient(id, out var factory);
         using (factory)
@@ -339,10 +330,6 @@ public sealed class DriverAuthoritativeLifecycleApiTests : IAsyncLifetime
     [Fact]
     public async Task HttpGoOfflineWins_ReserveConflictsWithoutHistory()
     {
-        // The committed HTTP transition is the authority boundary. Reserve
-        // then observes OFFLINE through its own production transaction; it
-        // cannot create a reservation or history record. The separate real
-        // concurrent-race test covers unscheduled simultaneous arrivals.
         await _redis.FlushAsync();
         var id = $"api-http-offline-wins-{Guid.NewGuid():N}";
         await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), id, 0);

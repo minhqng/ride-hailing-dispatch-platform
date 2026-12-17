@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose UI tests for common resilience UX components (D-W02-06, D-W02-09).
+ * Instrumented Compose UI tests for common resilience UX components.
  */
 class ResilienceComponentsTest {
 

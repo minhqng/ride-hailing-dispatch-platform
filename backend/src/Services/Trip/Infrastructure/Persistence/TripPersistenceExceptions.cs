@@ -1,6 +1,6 @@
 namespace Trip.Infrastructure.Persistence;
 
-// Narrow persistence failures. None of these carry HTTP semantics: Slice 2
+// Narrow persistence failures. None of these carry HTTP semantics: the API layer
 // maps them to API responses. Infrastructure never retries automatically.
 public sealed class TripNotFoundException(Guid tripId)
     : InvalidOperationException($"Trip '{tripId}' does not exist.")
@@ -20,7 +20,7 @@ public sealed class TripConcurrencyConflictException(Guid tripId, long attempted
 }
 
 // A persisted row cannot be rehydrated as an authoritative aggregate: either a
-// W3 mechanical row without Slice-1 authority fields, or a corrupted value.
+// legacy mechanical row without authority fields, or a corrupted value.
 // Fail closed; never invent business facts.
 public sealed class TripDataException(Guid tripId, string reason)
     : InvalidOperationException($"Trip '{tripId}' cannot be rehydrated: {reason}.")

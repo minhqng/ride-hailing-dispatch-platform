@@ -7,8 +7,6 @@ using Npgsql;
 
 namespace Matching.Tests;
 
-// U1 migration proofs: fresh schema, upgrade from W5/W7-Slice1 READY ledger,
-// Up/Down consistency. Real PostgreSQL (Testcontainers). No Driver/Trip I/O.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingAttemptMigrationTests
 {
@@ -99,14 +97,12 @@ public sealed class MatchingAttemptMigrationTests
         var cs = await CreateDatabaseAsync(_pg.ConnectionString, dbName);
         var options = PgOptions(cs);
 
-        // Migrate to the W5 baseline only (AddMatchingRounds).
         await using (var db = new MatchingDbContext(options))
         {
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync("20261008143556_AddMatchingRounds");
         }
 
-        // Seed a W5 READY ledger via old-schema SQL (no updated_at column).
         var tripId = Guid.NewGuid();
         var r0 = Guid.NewGuid();
         var r1 = Guid.NewGuid();

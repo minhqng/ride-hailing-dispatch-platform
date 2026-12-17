@@ -1,6 +1,3 @@
-// Function lifecycle proof (B-W04-06, §43): load-once, idempotent ensure,
-// restore-after-restart, bounded missing-function recovery, and safe failure
-// on an unexpected incompatible library (never a blind REPLACE).
 using Driver.Domain;
 using Driver.Infrastructure;
 using StackExchange.Redis;

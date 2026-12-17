@@ -3,12 +3,12 @@ package dev.ridehailing.mobile.domain.trip
 import dev.ridehailing.mobile.domain.error.AppError
 
 /**
- * Outcome vocabulary for one logical Rider CreateRide submit (A-W04-M01, docs/05A §8.3).
+ * Outcome vocabulary for one logical Rider CreateRide submit.
  *
  * A logical submit owns exactly one stable idempotency key. Terminal decisions ([Created],
  * [Rejected]) resolve and release the pending submit; non-terminal decisions ([AwaitingConfirm],
  * [ReconciliationUnavailable]) retain it so every later retry reconciles under the SAME key.
- * No decision ever invents a replacement key for an unresolved submit (RHI-006).
+ * No decision ever invents a replacement key for an unresolved submit.
  */
 sealed interface CreateRideDecision {
 

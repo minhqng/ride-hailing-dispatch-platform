@@ -1,6 +1,0 @@
-{
-  "exit": 1,
-  "expected": "nonzero",
-  "pass": true,
-  "mutation": "falsely label circular equation independent prediction"
-}

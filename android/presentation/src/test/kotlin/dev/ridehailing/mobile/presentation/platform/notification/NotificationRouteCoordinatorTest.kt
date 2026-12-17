@@ -21,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * D-W08-05/D-W08-06 behavioral tests for the signal-only routing foundation.
+ * behavioral tests for the signal-only routing foundation.
  *
  * Every case asserts the same safety properties: no business command, no
  * fabricated assignment/state, no false authorization and no cross-account

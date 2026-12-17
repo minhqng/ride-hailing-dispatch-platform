@@ -17,7 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.ridehailing.mobile.debug.TrackingResizeFixture
 import dev.ridehailing.mobile.debug.TrackingResizeFixtures
-import dev.ridehailing.mobile.debug.TrackingResizeProofActivity
+import dev.ridehailing.mobile.debug.TrackingResizeTestActivity
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.presentation.driver.home.DriverHomeViewModel
 import dev.ridehailing.mobile.service.LocationForegroundService
@@ -36,7 +36,7 @@ class TrackingWindowResizeTest {
 
     private fun verify(recreate: Boolean) {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as RideHailingApp
-        // The proof runs on the API 36 emulator baseline and on the API 35
+        // This runs on the API 36 emulator baseline and on the API 35
         // physical tablet; targetSdk behavior is asserted separately.
         assertTrue(Build.VERSION.SDK_INT >= 35)
         assertEquals(36, app.applicationInfo.targetSdkVersion)
@@ -52,9 +52,9 @@ class TrackingWindowResizeTest {
         TrackingResizeFixtures.current = fixture
         val originalSize = override(shell("wm size"), "size", "\\d+x\\d+")
         val originalDensity = override(shell("wm density"), "density", "\\d+")
-        var scenario: ActivityScenario<TrackingResizeProofActivity>? = null
+        var scenario: ActivityScenario<TrackingResizeTestActivity>? = null
         try {
-            scenario = ActivityScenario.launch(TrackingResizeProofActivity::class.java)
+            scenario = ActivityScenario.launch(TrackingResizeTestActivity::class.java)
             compose.waitUntil(TIMEOUT) {
                 fixture.trackingSession.coordinator.trackingState.value is TrackingState.Running &&
                     fixture.collectors.get() == 1 && LocationForegroundService.isServiceRunning.value
@@ -93,7 +93,7 @@ class TrackingWindowResizeTest {
             assertEquals(1, fixture.collectors.get())
             assertEquals(0, fixture.mutations.get())
             compose.onNodeWithText("platform-trip").performScrollTo().assertIsDisplayed()
-            Log.i("TrackingResizeProof", "recreated=$recreate serviceIdentity=${service.identity} lastStartId=${service.lastStartId} " +
+            Log.i("TrackingResizeTest", "recreated=$recreate serviceIdentity=${service.identity} lastStartId=${service.lastStartId} " +
                 "width=${before.width}->${after.width} sw=${after.smallest} collectors=1 mutations=0 " +
                 "activitySame=${before.activity === after.activity} vmSame=${before.vm === after.vm}")
         } finally {
@@ -119,12 +119,12 @@ class TrackingWindowResizeTest {
                     assertEquals(originalDensity, override(shell("wm density"), "density", "\\d+"))
                 }
             }
-            Log.i("TrackingResizeProof", "restored size=${originalSize ?: "physical"} density=${originalDensity ?: "physical"} serviceRunning=false")
+            Log.i("TrackingResizeTest", "restored size=${originalSize ?: "physical"} density=${originalDensity ?: "physical"} serviceRunning=false")
         }
     }
 
-    private data class Observation(val activity: TrackingResizeProofActivity, val vm: DriverHomeViewModel, val width: Int, val smallest: Int)
-    private fun observe(scenario: ActivityScenario<TrackingResizeProofActivity>): Observation {
+    private data class Observation(val activity: TrackingResizeTestActivity, val vm: DriverHomeViewModel, val width: Int, val smallest: Int)
+    private fun observe(scenario: ActivityScenario<TrackingResizeTestActivity>): Observation {
         lateinit var result: Observation
         scenario.onActivity {
             result = Observation(it, ViewModelProvider(checkNotNull(it.navController.currentBackStackEntry))[DriverHomeViewModel::class.java],

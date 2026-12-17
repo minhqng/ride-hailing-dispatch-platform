@@ -2,7 +2,7 @@ using Trip.Domain;
 
 namespace Trip.Application;
 
-// Narrow Slice-2 outcome vocabulary for CreateRide. No enterprise Result
+// Narrow outcome vocabulary for CreateRide. No enterprise Result
 // framework: the API boundary maps these to stable HTTP/error semantics.
 public enum CreateRideStatus
 {

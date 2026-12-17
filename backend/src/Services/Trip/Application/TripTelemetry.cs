@@ -4,7 +4,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Application;
 
-// docs/05A §16 A-W12-02: bounded, PII-free Trip observability.
+// Bounded, PII-free Trip observability.
 //
 // Tag policy: only workflow vocabulary (state/step/status) may become a metric
 // dimension. Raw Rider/Driver identity, operation keys, coordinates, address

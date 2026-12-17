@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.trip
 
 /**
- * Pure client-side validation guard enforcing StartTrip preconditions (docs/01 §6.11, RHI-022, docs/05D §14.2 D-W10-03).
+ * Pure client-side validation guard enforcing StartTrip preconditions.
  *
  * Rules:
  * - StartTrip must never be permitted without current assignment, payment authorization,
@@ -16,7 +16,7 @@ object TripStartGuard {
         reservationId: String,
         pickupVerificationState: PickupVerificationState
     ): Boolean {
-        // docs/07 §3.4 and the Trip domain (StartTrip) accept start from
+        // The Trip domain (StartTrip) accepts start from
         // READY_TO_START *or* from a payment-authorized DRIVER_ARRIVED. A late
         // Arrive can land after the payment saga already authorized the trip, so
         // requiring READY_TO_START here would refuse a start the server accepts

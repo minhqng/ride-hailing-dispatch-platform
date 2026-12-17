@@ -111,7 +111,7 @@ internal object DriverTripPresentation {
         is DriverTripUiState.Accepted -> if (state.hasArrived) {
             // A late Arrive can land after the payment saga already authorized
             // the trip (DRIVER_ARRIVED with payment authorized). That ordering is
-            // legal for start on both the server and docs/07 §3.4, so the action
+            // legal for start on the server as well, so the action
             // is Start — not a dead "waiting for payment" placeholder.
             if (state.trip.isPaymentAuthorized) {
                 PrimaryAction("Bắt đầu chuyến", PrimaryKind.START, canStart)

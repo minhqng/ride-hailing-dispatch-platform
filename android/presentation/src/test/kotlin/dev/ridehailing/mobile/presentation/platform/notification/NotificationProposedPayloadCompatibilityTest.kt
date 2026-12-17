@@ -11,10 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * D-W08-11 compatibility characterization against C-W11's proposed payload.
+ * compatibility characterization against's proposed payload.
  *
  * These tests use the observed C-shaped data keys and D-form UUIDs. They do not
- * treat C-W11 as deployed, approve its vocabulary, or activate production
+ * treat as deployed, approve its vocabulary, or activate production
  * routing. The production contract remains empty.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

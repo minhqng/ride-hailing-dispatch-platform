@@ -107,16 +107,15 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
- * Driver Home screen platform layer (D-W04-08, docs/02 §2.4).
+ * Driver Home screen platform layer.
  *
  * Rules:
  * - Collects [DriverHomeUiState] lifecycle-aware via [collectAsStateWithLifecycle].
  * - Requests bounded Driver-state reconciliation on genuine RESUME via [LifecycleResumeEffect]
- *   (D-W07-05 Home scope): read-only refetch through the shared single-flight query owner.
+ *   read-only refetch through the shared single-flight query owner.
  *   Recomposition alone never issues a refresh; the ViewModel ignores duplicates while a
  *   current query is active or an authority mutation is in flight.
  * - Displays the backend status, permission state, location service state and tracking state.
- * - Free of internal milestone text or temporary schedule placeholders.
  * - Prevents starting tracking when backend dispatch service is unavailable.
  *
  * Visual layer: TỚI v2 driver home. Full-bleed real-location map, floating
@@ -214,7 +213,7 @@ fun DriverHomeScreen(
         syncLocationServiceState()
     }
 
-    // P1: real OS permission request. Launched from the user's Grant tap only
+    // Real OS permission request. Launched from the user's Grant tap only
     // (see onGrantLocationAccess below) — never on recomposition, never on
     // screen visibility. The OS result updates the ViewModel; denial stays
     // denied under existing UI policy (no infinite request loop here).
@@ -230,7 +229,7 @@ fun DriverHomeScreen(
         )
     }
 
-    // §6: POST_NOTIFICATIONS (API 33+) is offered once tracking actually
+    // POST_NOTIFICATIONS (API 33+) is offered once tracking actually
     // starts so the FGS notification is visible. The result is recorded only;
     // denial never blocks GoOnline or FGS eligibility.
     var askedNotifications by rememberSaveable { mutableStateOf(false) }
@@ -238,7 +237,7 @@ fun DriverHomeScreen(
         ActivityResultContracts.RequestPermission()
     ) { /* recorded only; never a gate */ }
 
-    // P1: re-observe the real OS state on every resume — first composition,
+    // Re-observe the real OS state on every resume — first composition,
     // Activity recreation, and return from system settings. State always
     // reflects the last OS inspection, never invented in-memory success.
     // checkPermission semantics (via SyncPermissionState) preserve
@@ -745,7 +744,7 @@ private fun DriverQuickActionChip(
     }
 }
 
-/** Server-owned "today" slice; no value is derived from a local counter. */
+/** Server-owned "today" summary; no value is derived from a local counter. */
 private data class DriverTodayEarnings(
     val amountMinor: Long,
     val trips: Int,

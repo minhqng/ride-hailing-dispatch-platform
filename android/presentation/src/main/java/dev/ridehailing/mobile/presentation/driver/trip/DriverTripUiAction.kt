@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
 /**
- * Driver Trip UI actions (docs/05D §14.2, §15.3).
+ * Driver Trip UI actions.
  */
 sealed interface DriverTripUiAction {
     data object StartRide : DriverTripUiAction
@@ -19,7 +19,7 @@ sealed interface DriverTripUiAction {
     /** Submit the current PIN to the server-authoritative verify endpoint. */
     data object PinSubmit : DriverTripUiAction
 
-    // Week 11 Ride Rescue actions (D-W11-01, D-W11-02, D-W11-04):
+    // Ride Rescue actions
     data object RequestUnableToPickup : DriverTripUiAction
     data object DismissUnableToPickupConfirmation : DriverTripUiAction
     data object ConfirmUnableToPickup : DriverTripUiAction

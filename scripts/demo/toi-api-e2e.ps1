@@ -31,7 +31,7 @@
 param(
     [string]$GatewayBaseUrl = 'http://127.0.0.1:8090',
     [switch]$DryRun,
-    [string]$WslDistro = 'CodexDocker',
+    [string]$WslDistro = 'Ubuntu-24.04',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
     [string]$DriverId = 'driver-demo',
     [string]$RiderId = 'rider-demo',

@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Multi-stop CreateRide proofs on real PostgreSQL: a quote issued for one
-// ordered stop list is redeemable only by that exact list, and the created
-// Trip persists/returns the stops. Shares the Trip test container collection.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class MultiStopCreateRideTests
 {

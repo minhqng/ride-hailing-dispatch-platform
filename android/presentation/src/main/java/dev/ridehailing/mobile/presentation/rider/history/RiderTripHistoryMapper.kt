@@ -4,7 +4,7 @@ import dev.ridehailing.mobile.domain.trip.RideHistoryItem
 import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
- * Pure mapping for the activity shell (D-W09-06, D-W09-07).
+ * Pure mapping for the activity shell.
  *
  * The backend history item carries the same canonical facts as the per-Trip
  * snapshot; both map to the same screen item so v1 and backend modes never

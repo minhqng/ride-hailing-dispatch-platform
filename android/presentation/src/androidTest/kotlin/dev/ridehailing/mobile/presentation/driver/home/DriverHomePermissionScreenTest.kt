@@ -16,13 +16,12 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose proofs for the P1 production permission wiring surface
- * (D-W04-02, D-W04-08, D-W05-01).
+ * Instrumented Compose tests for the production permission wiring surface.
  *
  * Renders [DriverHomeScreenContent] per permission state with semantic/text
- * selectors per D policy (D-W02-08); no testTag usage. Requires a
+ * selectors; no testTag usage. Requires a
  * device/emulator; ViewModel unit tests
- * ([DriverProductionPermissionBoundaryTest]) carry the state-machine proof,
+ * ([DriverProductionPermissionBoundaryTest]) cover the state machine,
  * and the OS launcher path itself is device-only by platform definition.
  * This file must at minimum compile in CI
  * (`:presentation:compileDebugAndroidTestKotlin`).
@@ -49,8 +48,8 @@ class DriverHomePermissionScreenTest {
         composeTestRule.setContent {
             RideHailingTheme {
                 // The Driver app has two canonical home panes ("Tổng quan" and
-                // "Tìm khách", docs/06 §3.6). The permission and power controls
-                // live in the dispatch pane, so the proofs must render it.
+                // "Tìm khách",. The permission and power controls
+                // live in the dispatch pane, so the tests must render it.
                 DriverHomeScreenContent(
                     uiState = uiState,
                     onAction = onAction,

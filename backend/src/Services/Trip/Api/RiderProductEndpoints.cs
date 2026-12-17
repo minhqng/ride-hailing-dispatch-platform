@@ -87,7 +87,7 @@ public static class RiderProductEndpoints
         DateTime? CompletedAt,
         RideRatingDto? Rating)
     {
-        // Contract §c.2: present only when a driver attestation exists.
+        // Present only when a driver attestation exists.
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public ReceiptCashCollectionDto? CashCollection { get; init; }
 

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure mapper proofs for the Rider driver-profile read. Missing fields stay
+ * Pure mapper tests for the Rider driver-profile read. Missing fields stay
  * null (rendered as "Đang cập nhật"); no identity or rating is invented.
  */
 class DriverProfileMapperTest {

@@ -1,8 +1,3 @@
-// Shared real-Redis fixture for W4 projection proof (B-W04-06/07).
-// One container per test class; unique driver ids per test (no cross-test
-// coupling). When tests run inside the SDK container (no host SDK), the
-// mapped port is reachable via REDIS_TEST_HOST (host gateway), while CI on
-// the host uses the default Testcontainers connection string.
 using Driver.Infrastructure;
 using StackExchange.Redis;
 using Testcontainers.Redis;

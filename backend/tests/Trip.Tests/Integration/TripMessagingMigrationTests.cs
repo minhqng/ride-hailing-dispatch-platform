@@ -38,16 +38,11 @@ public sealed class TripMessagingMigrationTests(TripPostgresFixture fixture)
             var generator = db.GetService<IMigrationsSqlGenerator>();
             var history = db.GetService<IHistoryRepository>();
             await db.Database.ExecuteSqlRawAsync(history.GetCreateIfNotExistsScript());
-            // Apply the unchanged delivered migrations, including cleanup execution,
-            // without the incoming receipt migrations whose timestamps precede it.
             foreach (var entry in assembly.Migrations.Where(x => !IncomingMigrations.Contains(x.Key)).OrderBy(x => x.Key))
             {
                 var migration = assembly.CreateMigration(entry.Value, db.Database.ProviderName!);
                 foreach (var command in generator.Generate(migration.UpOperations, migration.TargetModel))
                     await db.Database.ExecuteSqlRawAsync(command.CommandText);
-                // Hand-written additive migrations may omit a design-time target
-                // model; fall back to the provider's current product version so
-                // the history row still records a valid version.
                 var version = (string?)migration.TargetModel.FindAnnotation("ProductVersion")?.Value
                     ?? (string)db.Model.FindAnnotation("ProductVersion")!.Value!;
                 await db.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(entry.Key, version)));

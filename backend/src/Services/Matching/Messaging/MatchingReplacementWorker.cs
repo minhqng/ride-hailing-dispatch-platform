@@ -6,10 +6,9 @@ using Matching.Infrastructure.Persistence;
 namespace Matching.Messaging;
 
 /// <summary>
-/// Production consumer for Trip's replacement command. Matching never trusts
-/// the envelope alone: it reconstructs the superseded attempt from its OWN
-/// durable RESERVED row, then asks Trip for permission and independently
-/// observes Driver's exact release through the intake service.
+/// Production consumer for Trip's replacement command. The envelope alone is not trusted: the
+/// superseded attempt is rebuilt from Matching's own durable RESERVED row, then Trip permission
+/// is requested and Driver's exact release is observed through the intake service.
 /// </summary>
 public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContext> options,
     RideRequestedIntakeService intake)
@@ -19,9 +18,8 @@ public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContex
         var payload = message.Payload;
         if (message.MessageType != "RideRequested" || payload is null)
             throw new MessageHandlingException(FailureClass.PermanentSchema);
-        // Ordinary round zero uses ride.requested and is owned by
-        // matching.intake.v1. Acknowledge a misrouted duplicate here instead
-        // of dead-lettering an otherwise valid admission.
+        // Round zero uses ride.requested and belongs to matching.intake.v1; acknowledge a
+        // misrouted duplicate instead of dead-lettering a valid admission.
         if (payload.MatchingRound == 0) return;
         if (payload.TripId == Guid.Empty || payload.MatchingRound < 1 ||
             message.AggregateVersion is null ||
@@ -38,10 +36,9 @@ public sealed class MatchingReplacementHandler(DbContextOptions<MatchingDbContex
             .ToListAsync(ct);
         if (attempts.Count != 1)
         {
-            // Zero can be a race with the reservation commit. It retries under
-            // the bounded policy and then dead-letters visibly. More than one
-            // is a contradictory lineage; the unique round-claim index makes
-            // that unreachable today, so this stays defense-in-depth.
+            // Zero can race the reservation commit: retry under the bounded policy, then
+            // dead-letter. More than one is a contradictory lineage, unreachable today because
+            // of the unique round-claim index.
             throw new MessageHandlingException(attempts.Count == 0
                 ? FailureClass.TransientDependency : FailureClass.DomainConflict);
         }
@@ -94,8 +91,7 @@ public sealed class MatchingReplacementWorker(IConfiguration configuration, IHos
                 var handler = scope.ServiceProvider.GetRequiredService<MatchingReplacementHandler>();
                 try
                 {
-                    // Readiness flips only once the broker has confirmed the
-                    // subscription; an open TCP connection alone is not proof.
+                    // Readiness flips once the broker confirms the subscription.
                     await ManualAckConsumer.RunAsync<RideRequested>(connection, Queue,
                         handler.HandleAsync, run.Token, onSubscribed: health.MarkConnected);
                 }

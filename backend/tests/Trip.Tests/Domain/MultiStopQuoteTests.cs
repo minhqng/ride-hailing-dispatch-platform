@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Multi-stop quote proofs without a database/web host: the deterministic
-// straight-line provider prices the full pickup -> stop -> dropoff chain, the
-// quote row keeps the ordered stops, and redemption rejects a different list.
 public sealed class MultiStopQuoteTests
 {
     private const string Rider = "rider-multi-stop";

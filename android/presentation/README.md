@@ -1,31 +1,29 @@
 # `:presentation`
 
-Android UI layer: Compose screens, ViewModels, immutable `UiState`, and the
-design system. Depends on `:domain` abstractions only.
+Compose UI layer: screens, ViewModels, immutable UI state and the design system.
+Depends on `:domain` only.
 
-- Depends on: `:domain`.
-- Forbidden: concrete `:data` internals, Retrofit/OkHttp, Firebase, map SDK
-  models inside state types, mutable authoritative business objects in routes.
-- Owner: D (feature screens co-owned with A/B/C vertical owners).
+| Package | Contents |
+|---|---|
+| `auth`, `startup`, `account` | Login/register, startup routing, shared account/profile pieces |
+| `rider` | Home, booking (map-first form, stops, promo, scheduling), active trip, trip-complete rating, history/receipt, membership, promotions |
+| `driver` | Home, offer, trip (guidance with Vietnamese voice, PIN entry, cash confirmation), trips, income, account |
+| `chat` | In-trip chat |
+| `map`, `geocode` | MapLibre/OpenFreeMap renderer, Nominatim search and reverse geocoding |
+| `platform` | Driver tracking coordinator/session, permissions, notification helpers |
+| `navigation` | Type-safe routes, Rider/Driver tab shells, root destination resolver |
+| `designsystem` | Theme, shared components, error/empty/conflict panels |
+| `toi` | TỚI brand components, trip sheet chrome, fare formatting, recent destinations, hotline dialer, About screen |
 
-Rider Booking uses a native MapLibre/OpenFreeMap renderer in `map/` for
-pickup/dropoff input. Provider types stay inside that adapter; the existing
-Booking ViewModel/domain use case owns submission and same-key reconciliation.
-The coordinate form remains available when the map cannot load. Style readiness
-does not prove that visible tiles finished rendering. Setup, reproducible checks,
-test-seam limitations and remaining platform work are recorded in the
-[contribution handoff](../../evidence/member-d/w14-packaging/verification.md).
+Conventions:
 
-Booking bounds the native map to the available window and offers explicit
-hide/reload controls alongside manual entry. Typed coordinates are range-checked
-for the journey summary without map world-copy normalization; submit retains its
-canonical validation. Activity recreation retains Booking input through the
-existing ViewModel; renderer disposal/retry does not guarantee camera continuity.
-Current quality checks and remaining acceptance gates are recorded in the
-[closure evidence](../../evidence/member-d/w14-p0-closure/validation-summary.md).
+- ViewModels expose `StateFlow<UiState>`; screens collect with lifecycle and send
+  sealed actions. Map SDK, Retrofit and Firebase types never appear in UI state.
+- Server state is the source of truth: no optimistic chat, no invented fares,
+  ETAs or coordinates. Polling and SSE results are fenced by `statusVersion`.
+- Accessibility checks in UI tests fail on warnings and errors.
 
-Shared error, empty and conflict panels scroll in bounded windows and inherit
-scrolling when embedded in a scrollable screen. Automated accessibility checks
-fail on warnings and errors. The host test engine pin in the
-[version catalog](../gradle/libs.versions.toml) addresses concurrent result
-collection in AGP's bundled listener; it adds no application runtime dependency.
+```bash
+./gradlew :presentation:testDebugUnitTest
+./gradlew :presentation:connectedDebugAndroidTest   # needs a device
+```

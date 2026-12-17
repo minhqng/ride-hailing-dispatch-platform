@@ -6,8 +6,8 @@
 #
 # It is idempotent: existing secrets, certificates and Valhalla tiles are kept.
 # It does not create the Oracle VM or change OCI Security Lists; complete the
-# console steps in docs/DEPLOY-ZERO-COST.md first (Always Free A1, 2 OCPU /
-# 12 GB, Ubuntu 24.04, 100 GB boot volume, public IPv4, SSH key).
+# console steps in docs/operations.md first (Always Free A1, 2 OCPU / 12 GB,
+# Ubuntu 24.04, 100 GB boot volume, public IPv4, SSH key).
 #
 # What it does:
 #   - installs Docker Engine + Compose plugin, swap, cron and firewall tools;

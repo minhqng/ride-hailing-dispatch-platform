@@ -1,7 +1,7 @@
 namespace Trip.Domain;
 
-// Trip aggregate root: the authority boundary for one logical ride lifecycle
-// (docs/01 §3.2). All state-changing behavior enters through intent operations;
+// Trip aggregate root: the authority boundary for one logical ride lifecycle.
+// All state-changing behavior enters through intent operations;
 // there are no public state setters and no public constructor that allows
 // callers to fabricate arbitrary aggregate state.
 //
@@ -13,14 +13,14 @@ namespace Trip.Domain;
 //     checks. Private so no other production code can force an arbitrary
 //     state; Trip.Tests exercises it through a test-only reflection helper
 //     (no production test hook).
-//   W05 intent methods — StartMatching, RecordDriverReservation,
+//   Intent methods — StartMatching, RecordDriverReservation,
 //     RecordDriverAccepted, RecordDriverArrived,
 //     ReturnToMatchingAfterGuardedRelease, MarkPaymentAuthorized, StartTrip,
 //     CompleteTrip, CancelBeforeStart, MarkMatchingFailed. Each validates ALL guards before mutating anything;
 //     Applied advances N -> N+1, replay returns false without mutation, and
 //     business rejections throw InvalidOperationException without mutation.
 //   Sandbox intent — MarkOnlinePaid (first signed PAID wins; CANCELLED is rejected).
-//   W11 rescue intents — StartRescue (DRIVER_ACCEPTED/READY_TO_START ->
+//   Rescue intents — StartRescue (DRIVER_ACCEPTED/READY_TO_START ->
 //     RECOVERING, at most one per Trip) and ConcludeRescueRelease (conclusive
 //     old-assignment cleanup -> MATCHING with MatchingRound + 1). The same
 //     TripId and frozen fare survive; only the assignment/round changes.
@@ -28,12 +28,12 @@ namespace Trip.Domain;
 // Version discipline: application-managed long Version is BOTH the semantic
 // aggregate revision and the EF optimistic-concurrency token (same field, by
 // design). Creation is the first authoritative revision, so a new Trip starts
-// at Version 1 (W3 mechanical rows at Version 0 predate domain authority).
+// at Version 1.
 // Exactly one successful authoritative mutation advances N -> N+1; reads,
 // mapping, rehydration, failed validation, rejected transitions and
 // idempotent no-ops never change Version.
 //
-// Assignment ownership (docs/01 §1.4, §3.2; RHI-003/RHI-005/RHI-010):
+// Assignment ownership:
 //   Trip stores a reference (assignedDriverId, reservationId, matchingRound)
 //   but never decides Driver availability. Driver Service is authoritative
 //   for reservation truth; Trip only records an authoritative outcome under
@@ -41,13 +41,13 @@ namespace Trip.Domain;
 //   context. AssignedDriverId and ReservationId are both null or both set;
 //   a stale/different reservation never overwrites the current assignment.
 //
-// Payment ordering (docs/01 §3.2, §6.11; RHI-022): MarkPaymentAuthorized is
+// Payment ordering: MarkPaymentAuthorized is
 // legal from DRIVER_ACCEPTED or DRIVER_ARRIVED with the current assignment and
 // a trusted operationKey supplied by the future Payment integration. Trip never
 // invents Payment truth; it records the trusted result. StartTrip requires
 // payment authorization (READY_TO_START, or DRIVER_ARRIVED after a late
 // arrival) plus the current assignment. Pickup PIN
-// verification arrives W12 and is NOT enforced here (explicit W12 dependency).
+// verification is enforced by the caller, not here.
 public sealed class Trip
 {
     public Guid TripId { get; }
@@ -56,24 +56,24 @@ public sealed class Trip
 
     public TripState State { get; private set; }
 
-    // Advanced only by the conclusive Ride Rescue path (W11): the same Trip
+    // Advanced only by the conclusive Ride Rescue path: the same Trip
     // continues in a newer replacement round after the old assignment cleanup
     // is confirmed. No other intent may change it.
     public int MatchingRound { get; private set; }
 
-    // P0 rescue policy: at most one rescue cycle per Trip (docs/05A §15.4).
+    // Rescue policy: at most one rescue cycle per Trip.
     public const int RescueLimit = 1;
 
     // Number of accepted ReportUnableToPickup rescue cycles. Persisted so the
-    // P0 limit survives process death and redelivery.
+    // rescue limit survives process death and redelivery.
     public int RescueCount { get; private set; }
 
-    // W11 revocation hook for the (W12) current-assignment pickup challenge.
+    // Revocation hook for the current-assignment pickup challenge.
     // Ride Rescue invalidates the old pickup context before any replacement
     // Driver can become current; a fresh round opens a fresh context.
     public DateTime? PickupContextRevokedAt { get; private set; }
 
-    // W12 current pickup challenge pointer; null when no current challenge.
+    // Current pickup challenge pointer; null when no current challenge.
     public Guid? CurrentPickupChallengeId { get; private set; }
 
     public long Version { get; private set; }
@@ -98,7 +98,7 @@ public sealed class Trip
     }
 
     // Current assignment reference. Both null (no assignment) or both set
-    // (one active assignment, RHI-003). Retained after CANCELLED/COMPLETED/
+    // (one active assignment). Retained after CANCELLED/COMPLETED/
     // MATCH_FAILED for cleanup evidence; cleared only by the guarded release
     // path that returns to MATCHING.
     public string? AssignedDriverId { get; private set; }
@@ -386,7 +386,7 @@ public sealed class Trip
     }
 
     // Structural state transition + Version discipline shared by all intent
-    // methods on this class. Enforces RHI-004 (terminal monotonicity) and the
+    // methods on this class. Enforces terminal monotonicity and the
     // N -> N+1 advancement invariant; nothing else. Private by design: only
     // intent methods declared on Trip may invoke this core, so arbitrary
     // same-assembly production code cannot force an arbitrary target state.
@@ -413,7 +413,7 @@ public sealed class Trip
         Version++;
     }
 
-    // W05-01a StartMatching readiness guard.
+    // StartMatching readiness guard.
     //   Source: MATCHING. Target: MATCHING (no mutation).
     //   Required identities: none (TripId implicit).
     //   Replay: already MATCHING -> false, no Version change.
@@ -443,7 +443,7 @@ public sealed class Trip
             "only MATCHING may start a matching attempt.");
     }
 
-    // W12-01 pickup challenge pointer: one current challenge for the current
+    // Pickup challenge pointer: one current challenge for the current
     // assignment. The challenge row owns state/attempts/expiry; this method
     // only binds the pointer and never bumps Version (the assignment
     // transition that created the context already did).
@@ -463,16 +463,16 @@ public sealed class Trip
 
     public void ClearPickupChallenge() => CurrentPickupChallengeId = null;
 
-    // W05-01b/02 RecordDriverReservation: MATCHING -> DRIVER_RESERVED.
+    // RecordDriverReservation: MATCHING -> DRIVER_RESERVED.
     //   Source: MATCHING with no current assignment.
     //   Required: driverId (1..128), reservationId (!= Empty),
     //     matchingRound == current round.
     //   Target: DRIVER_RESERVED with (driverId, reservationId) stored.
     //   Replay: already DRIVER_RESERVED with the SAME (driver, reservation,
-    //     round) -> false, no mutation (RHI-006).
+    //     round) -> false, no mutation.
     //   Stale/illegal: terminal throws; non-MATCHING source throws; round
-    //     mismatch throws (RHI-010); different reservation over a current
-    //     assignment throws (RHI-003, never overwrite); empty identities throw
+    //     mismatch throws; different reservation over a current
+    //     assignment throws (never overwrite); empty identities throw
     //     ArgumentException. No mutation on any rejection.
     //   Version: Applied N -> N+1; replay/rejected N unchanged.
     public bool RecordDriverReservation(
@@ -530,15 +530,15 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01c/02 RecordDriverAccepted: DRIVER_RESERVED -> DRIVER_ACCEPTED.
+    // RecordDriverAccepted: DRIVER_RESERVED -> DRIVER_ACCEPTED.
     //   Source: DRIVER_RESERVED.
     //   Required: (driverId, reservationId, round) must EQUAL the current
-    //     assignment exactly (fencing context, docs/01 §1.4).
+    //     assignment exactly (fencing context).
     //   Target: DRIVER_ACCEPTED, assignment retained.
-    //   Replay: already DRIVER_ACCEPTED with SAME assignment -> false (RHI-006).
+    //   Replay: already DRIVER_ACCEPTED with SAME assignment -> false.
     //   Stale/illegal: terminal throws; non-RESERVED source throws; wrong
     //     driver / different reservation / stale round throw and never count
-    //     as replay (RHI-028). No mutation on rejection.
+    //     as replay. No mutation on rejection.
     public bool RecordDriverAccepted(
         string driverId,
         Guid reservationId,
@@ -588,9 +588,9 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01d/02 ReturnToMatchingAfterGuardedRelease (covers 05A
-    // RecordDriverRejected): DRIVER_RESERVED -> MATCHING.
-    //   Source: DRIVER_RESERVED (reject/expiry path, docs/01 §6.7).
+    // ReturnToMatchingAfterGuardedRelease (the reject path):
+    // DRIVER_RESERVED -> MATCHING.
+    //   Source: DRIVER_RESERVED (reject/expiry path).
     //   Required: exact current assignment (driverId, reservationId, round).
     //     Caller must have completed the guarded Driver release for that exact
     //     reservation before calling; Trip records the conclusive outcome, it
@@ -600,7 +600,7 @@ public sealed class Trip
     //   Replay: already MATCHING with NO assignment and round == current ->
     //     false (duplicate cleanup evidence, safe no-op).
     //   Stale/illegal: terminal throws; non-RESERVED source throws; mismatch
-    //     throws (stale release cannot free a newer assignment, RHI-005).
+    //     throws (stale release cannot free a newer assignment).
     public bool ReturnToMatchingAfterGuardedRelease(
         string driverId,
         Guid reservationId,
@@ -658,10 +658,10 @@ public sealed class Trip
         return true;
     }
 
-    // Ordinary pre-acceptance release (docs/01 §6.7): a conclusive Driver
+    // Ordinary pre-acceptance release: a conclusive Driver
     // release for the exact current reservation before acceptance opens the
     // canonical next matching round. RESERVED is terminal in Matching, so
-    // continuing the same round would violate docs/01 §3.7.
+    // continuing the same round would violate the Matching round model.
     //   Source: DRIVER_RESERVED with the exact current assignment.
     //   Target: MATCHING with NO assignment and MatchingRound + 1.
     //   Replay: MATCHING with no assignment at round + 1 -> false.
@@ -714,7 +714,7 @@ public sealed class Trip
         return true;
     }
 
-    // P0 rescue policy: a replacement Driver released before acceptance means
+    // Rescue policy: a replacement Driver released before acceptance means
     // no replacement remains. The Trip terminalizes with the explicit rescue
     // cancellation reason instead of opening an unbounded second rescue.
     //   Source: DRIVER_RESERVED in a rescue-origin round (RescueCount > 0).
@@ -763,10 +763,10 @@ public sealed class Trip
     //     arrival fact after payment authorization already advanced state).
     //   Target: DRIVER_ARRIVED with ArrivedAt set. Payment authorization is
     //     NOT required: arrival may precede payment. StartTrip still requires
-    //     payment authorization, so this state cannot bypass RHI-022.
+    //     payment authorization, so this state cannot bypass the payment requirement.
     //   Replay: already DRIVER_ARRIVED with the SAME assignment -> false.
     //   Rejection: terminal/other sources, stale or foreign assignment throw
-    //     without mutation (RHI-010/RHI-028).
+    //     without mutation.
     public bool RecordDriverArrived(
         string driverId,
         Guid reservationId,
@@ -815,7 +815,7 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01e/02 MarkPaymentAuthorized: DRIVER_ACCEPTED/DRIVER_ARRIVED ->
+    // MarkPaymentAuthorized: DRIVER_ACCEPTED/DRIVER_ARRIVED ->
     // READY_TO_START.
     //   Source: DRIVER_ACCEPTED with a current assignment.
     //   Required: current (driverId, reservationId, round) PLUS a trusted
@@ -823,7 +823,7 @@ public sealed class Trip
     //     integration. Trip never invents authorization.
     //   Target: READY_TO_START with IsPaymentAuthorized + key stored.
     //   Replay: already READY_TO_START with SAME assignment + SAME key ->
-    //     false (RHI-006). Different key over an authorized Trip throws
+    //     false. Different key over an authorized Trip throws
     //     (never duplicate a logical charge).
     //   Stale/illegal: terminal throws; non-ACCEPTED source throws; assignment
     //     mismatch throws; empty key throws ArgumentException.
@@ -896,16 +896,15 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01f StartTrip: READY_TO_START -> IN_PROGRESS.
+    // StartTrip: READY_TO_START -> IN_PROGRESS.
     //   Source: READY_TO_START. Requires current assignment + IsPaymentAuthorized.
-    //   W12 dependency: current PickupChallenge VERIFIED is NOT checked here;
-    //     W12 adds that gate. W05 enforces assignment + payment + state + actor
-    //     match (actor == assigned Driver is enforced by the caller supplying
-    //     the assignment; a wrong Driver fails the assignment match).
-    //   Replay: already IN_PROGRESS with SAME assignment -> false (RHI-006).
+    //   Pickup challenge VERIFIED is checked by the caller, not here. This method enforces
+    //     assignment + payment + state + actor match (the actor is the assigned Driver because
+    //     the caller supplies the assignment; a wrong Driver fails the assignment match).
+    //   Replay: already IN_PROGRESS with SAME assignment -> false.
     //   Rejection: DRIVER_ACCEPTED without authorization throws (payment
     //     prerequisite); any other source throws; mismatch throws; terminal
-    //     throws. No mutation on rejection (RHI-022).
+    //     throws. No mutation on rejection.
     public bool StartTrip(
         string driverId,
         Guid reservationId,
@@ -961,12 +960,11 @@ public sealed class Trip
         return true;
     }
 
-    // W05-01g CompleteTrip: IN_PROGRESS -> COMPLETED.
+    // CompleteTrip: IN_PROGRESS -> COMPLETED.
     //   Source: IN_PROGRESS. Requires current assignment.
     //   Target: COMPLETED terminal. Downstream Driver completion + Payment
-    //     capture are forward-recovery intents, not rollbacks (RHI-023).
-    //   Replay: already COMPLETED with SAME assignment -> false (RHI-004
-    //     same-state no-op, RHI-006).
+    //     capture are forward-recovery intents, not rollbacks.
+    //   Replay: already COMPLETED with SAME assignment -> false (same-state no-op).
     //   Rejection: terminal different throws; non-IN_PROGRESS throws;
     //     mismatch throws. CompleteTrip before legal start is rejected.
     public bool CompleteTrip(
@@ -1048,11 +1046,11 @@ public sealed class Trip
         return new DateTime(ticks, DateTimeKind.Utc);
     }
 
-    // W05-01h CancelBeforeStart: pre-start terminal cancellation.
+    // CancelBeforeStart: pre-start terminal cancellation.
     //   Sources: MATCHING, DRIVER_RESERVED, DRIVER_ACCEPTED, READY_TO_START, RECOVERING.
     //   Target: CANCELLED terminal. Assignment RETAINED for exact cleanup
-    //     (never erased before the later workflow can reference it, §11 W07
-    //     theory). Returns the smallest explicit compensation intent:
+    //     (never erased before the later workflow can reference it). Returns the smallest explicit
+    //     compensation intent:
     //     DriverReleaseNeeded when an assignment is retained, PaymentVoidNeeded
     //     when payment was authorized. Neither release nor void is performed
     //     here — the intent must be consumed by later authorized workflow code.
@@ -1089,7 +1087,7 @@ public sealed class Trip
         return new TripCancelOutcome(Applied: true, Compensation: BuildCompensationIntent());
     }
 
-    // W05-01i MarkMatchingFailed: MATCHING -> MATCH_FAILED.
+    // MarkMatchingFailed: MATCHING -> MATCH_FAILED.
     //   Source: MATCHING with NO assignment (exhausted S0/S1/S2, NO_DRIVER).
     //   Target: MATCH_FAILED terminal. No compensation.
     //   Replay: already MATCH_FAILED -> false.
@@ -1129,14 +1127,14 @@ public sealed class Trip
         return true;
     }
 
-    // W11 Ride Rescue: ReportUnableToPickup accepted for the current Driver.
+    // Ride Rescue: ReportUnableToPickup accepted for the current Driver.
     //   Sources: DRIVER_ACCEPTED, READY_TO_START (pre-start only).
     //   Required: exact current assignment (driverId, reservationId, round);
-    //     RescueCount < RescueLimit (P0 maximum one rescue cycle).
+    //     RescueCount < RescueLimit (maximum one rescue cycle).
     //   Target: RECOVERING NONTERMINAL with the old assignment RETAINED until
     //     its cleanup is conclusively confirmed. MatchingRound does NOT change
     //     here; the replacement round opens only after conclusive cleanup.
-    //   Side effects: RescueCount++ and the W12 pickup-context revocation hook
+    //   Side effects: RescueCount++ and the pickup-context revocation hook
     //     fires now so the old challenge can never verify/start this Trip.
     //   Replay: already RECOVERING with the SAME current assignment -> false.
     //   Rejection: terminal/IN_PROGRESS/other sources throw; foreign or stale
@@ -1251,7 +1249,7 @@ public sealed class Trip
         return true;
     }
 
-    // W11 terminal Rescue outcome (docs/01 §3.2/§6.9): the replacement round
+    // Terminal rescue outcome: the replacement round
     // exhausted matching with no Driver. The Trip is CANCELLED with an explicit
     // RESCUE_NO_DRIVER reason instead of MATCH_FAILED, so the retained Trip-level
     // authorization is compensated by the normal cancellation workflow rather
@@ -1285,7 +1283,7 @@ public sealed class Trip
         return true;
     }
 
-    // W11 conclusive old-assignment cleanup: RECOVERING -> MATCHING (round + 1).
+    // Conclusive old-assignment cleanup: RECOVERING -> MATCHING (round + 1).
     //   Source: RECOVERING with the exact retained old assignment.
     //   Required: (driverId, reservationId, matchingRound) equal the retained
     //     assignment evidence AND the Driver release for that exact identity is
@@ -1452,7 +1450,7 @@ public sealed class Trip
             // authoritative for the unchanged Trip/Fare. Cancelling during that
             // replacement matching keeps the same retained authorization until
             // its void is confirmed, so the terminal state must rehydrate too.
-            // MATCH_FAILED is accepted for defence in depth: the W11 terminal
+            // MATCH_FAILED is accepted for defence in depth: the terminal
             // no-replacement path now cancels as RESCUE_NO_DRIVER, but a legacy
             // or externally-created MATCH_FAILED row with retained authority must
             // never become unreadable/unrecoverable.

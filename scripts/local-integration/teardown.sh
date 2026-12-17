@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scoped teardown for the LOCAL W10 integration/demo overlay.
+# Scoped teardown for the local integration/demo overlay.
 #
 # This script never runs a global prune and never targets the normal local
 # project. It verifies the exact Compose project labels and resource names

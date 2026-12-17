@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Real PostgreSQL proofs for W05 lifecycle persistence (Testcontainers).
-// Proves assignment/payment durability, OCC stale-writer rejection on the new
-// columns, rollback consistency, terminal monotonicity after reload, fare
-// stability, and that RHI-006 CreateRide still behaves on the migrated schema.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripLifecyclePersistenceTests
 {
@@ -262,7 +258,6 @@ public sealed class TripLifecyclePersistenceTests
         Assert.Contains("reservation_id", columns);
         Assert.Contains("is_payment_authorized", columns);
         Assert.Contains("payment_operation_key", columns);
-        // W4 columns still present.
         Assert.Contains("fare_amount_minor", columns);
         Assert.Contains("version", columns);
     }

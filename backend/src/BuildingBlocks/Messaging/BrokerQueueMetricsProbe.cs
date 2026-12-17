@@ -5,9 +5,8 @@ namespace RideHailing.Messaging;
 /// <summary>
 /// Samples declared queue depth on a dedicated channel and publishes the
 /// latest observation through the shared OTel gauge. Sampling failures never
-/// stop the business consumer: the next interval retries. This is a bounded,
-/// course-scale broker metric, not a replacement for RabbitMQ management
-/// alerting.
+/// stop the business consumer: the next interval retries. This is a bounded
+/// broker metric, not a replacement for RabbitMQ management alerting.
 /// </summary>
 public sealed class BrokerQueueMetricsProbe : IAsyncDisposable
 {

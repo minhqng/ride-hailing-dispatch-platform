@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Chat;
 
-// No-database policy proofs for Trip chat: body normalization, open-state
-// vocabulary and the process-local flood guard. HTTP ownership/persistence
-// proofs live in Integration/TripChatApiTests (requires Docker/PostgreSQL).
 public sealed class TripChatPolicyTests
 {
     [Theory]

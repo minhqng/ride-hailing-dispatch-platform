@@ -7,10 +7,6 @@ using Trip.Tests.Integration;
 
 namespace Trip.Tests.Reliability;
 
-// W13/W14 Ride Rescue and PickupChallenge reliability on real PostgreSQL:
-// rescue keeps the same Trip and frozen fare, revokes the old pickup context,
-// and the superseded assignment can never start a later round. PIN
-// verification is attempt-bounded, replay-canonical and start-gated.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class RescuePickupChallengeReliabilityTests(TripPostgresFixture fixture)
 {
@@ -63,8 +59,6 @@ public sealed class RescuePickupChallengeReliabilityTests(TripPostgresFixture fi
             Assert.Null(pointer);
         }
 
-        // Conclusive old-release evidence opens the replacement round; the
-        // same Trip and frozen fare survive.
         await using (var db = new TripDbContext(Options))
         {
             var repository = new TripRepository(db);
@@ -145,7 +139,6 @@ public sealed class RescuePickupChallengeReliabilityTests(TripPostgresFixture fi
         {
             var record = await db.Trips.AsNoTracking().SingleAsync(x => x.TripId == reserved.TripId);
             Assert.True(await service.IsCurrentVerifiedAsync(record, Now.AddMinutes(4)));
-            // A verified challenge past its expiry cannot authorize Start.
             Assert.False(await service.IsCurrentVerifiedAsync(record, Now.AddMinutes(31)));
         }
 
@@ -166,7 +159,6 @@ public sealed class RescuePickupChallengeReliabilityTests(TripPostgresFixture fi
             Assert.False(await service.IsCurrentVerifiedAsync(record, Now.AddMinutes(6)));
         }
 
-        // An unverified challenge that expires cannot verify or start.
         var expired = await SeedReservedAsync(protector);
         var expiredPinRead = await service.GetRiderPinAsync(expired.TripId, expired.RiderId,
             Now.AddMinutes(1));

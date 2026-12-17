@@ -30,9 +30,9 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Production implementation of [DriverLocationUploader] transmitting validated
- * telemetry to the backend Driver service (W05 DriverEndpoints.cs).
+ * telemetry to the backend Driver service.
  *
- * Authoritative buffer/flush policy (F-06):
+ * Authoritative buffer/flush policy:
  * - Samples are validated by the domain model on construction and bounded by
  *   [BoundedLocationBuffer] (capacity 50 + stationary conflation); overflow
  *   deterministically drops the oldest unsent sample, never unbounded.

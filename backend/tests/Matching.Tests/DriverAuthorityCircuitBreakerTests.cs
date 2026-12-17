@@ -6,11 +6,6 @@ using Matching.Infrastructure;
 
 namespace Matching.Tests;
 
-/// <summary>
-/// B-W12-04/B-W12-05: the breaker may only reduce offered work. It never
-/// reports reservation success, never mints an identity and never converts a
-/// business denial into an infrastructure fault.
-/// </summary>
 public sealed class DriverAuthorityCircuitBreakerTests
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

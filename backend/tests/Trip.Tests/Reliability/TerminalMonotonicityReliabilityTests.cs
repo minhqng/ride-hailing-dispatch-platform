@@ -2,9 +2,6 @@ using Trip.Domain;
 
 namespace Trip.Tests.Reliability;
 
-// W13/W14 terminal reliability: stale assignment, acceptance and start
-// evidence arriving after a terminal outcome must be rejected without
-// regressing state, Version, fare or the retained assignment evidence.
 public sealed class TerminalMonotonicityReliabilityTests
 {
     private static readonly DateTime T0 = new(2026, 11, 25, 8, 0, 0, DateTimeKind.Utc);

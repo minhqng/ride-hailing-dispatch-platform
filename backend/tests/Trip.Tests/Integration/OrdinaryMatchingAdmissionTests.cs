@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// The ordinary matching admission is committed with CreateRide and the
-// candidate-start authority re-reads the live Trip window before Matching may
-// claim an attempt.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class OrdinaryMatchingAdmissionTests(TripPostgresFixture fixture)
 {
@@ -94,7 +91,6 @@ public sealed class OrdinaryMatchingAdmissionTests(TripPostgresFixture fixture)
         Assert.True((await authority.CheckAsync(new(trip.TripId, 0), default)).Permitted);
         Assert.False((await authority.CheckAsync(new(trip.TripId, 1), default)).Permitted);
 
-        // DRIVER_RESERVED is no longer a candidate-start window.
         var recorded = await new RecordDriverReservationHandler(Options).HandleAsync(
             new(trip.TripId, "driver-ordinary", Guid.NewGuid(), 0, 1), Now);
         Assert.Equal(RecordDriverReservationStatus.Applied, recorded.Status);

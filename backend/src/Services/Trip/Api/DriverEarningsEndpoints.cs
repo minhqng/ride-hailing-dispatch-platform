@@ -220,7 +220,7 @@ public static class DriverEarningsEndpoints
         }
     }
 
-    // Contract §c.4: per-trip earnings history. Same isolation as the
+    // Per-trip earnings history. Same isolation as the
     // aggregates (COMPLETED + assigned driver only, Trip-owned rows only),
     // keyset pagination identical in scheme to the rider history
     // (RiderProductEndpoints): (completed_at DESC, trip_id DESC) with an

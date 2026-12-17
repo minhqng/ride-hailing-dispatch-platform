@@ -186,7 +186,7 @@ class RiderReceiptLabelsTest {
     fun legacyPriceVersionStillProducesTheExplanatoryNote() {
         // Proves receiptLegacyPriceNote is live code, not a dead branch: the
         // server delivers priceVersion under fare.pricing (see
-        // ReceiptPricingFieldMappingTest in :data) and this is what renders.
+        // ReceiptPricingFieldMappingTest in:data) and this is what renders.
         val legacy = receipt("CASH").copy(priceVersion = "p0-v1-car")
         assertEquals(
             "Chuyến dùng bảng giá cũ (p0-v1-car). Hoa hồng và thuế chưa được tách riêng.",

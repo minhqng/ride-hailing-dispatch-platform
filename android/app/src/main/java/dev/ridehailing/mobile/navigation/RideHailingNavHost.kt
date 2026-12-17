@@ -63,8 +63,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Root navigation host in the application composition root (:app).
- * Registers type-safe AuthGraph, RiderGraph, and DriverGraph (D-W02-01).
- * Resolves start destination from authoritative [SessionState] via [RootDestinationResolver] (D-W02-02).
+ * Registers type-safe AuthGraph, RiderGraph, and DriverGraph.
+ * Resolves start destination from authoritative [SessionState] via [RootDestinationResolver].
  */
 @Composable
 fun RideHailingNavHost(
@@ -139,13 +139,13 @@ fun RideHailingNavHost(
         if (pushCoordinator != null && startsAuthenticated) pushCoordinator.register()
     }
 
-    // F-01: the coordinator belongs to the process-retained AppContainer
+    // the coordinator belongs to the process-retained AppContainer
     // session, never to this composition. Activity recreation retains the
     // navigation ViewModels but rebuilds this host; resolving the same owner
     // keeps one collector, one local session and one FGS observation.
     val trackingCoordinator = container.driverTrackingSession.coordinator
 
-    // Production FGS lifecycle (F-05): foreground-only, tied to authorized
+    // Production FGS lifecycle: foreground-only, tied to authorized
     // tracking. Tracking starts only after backend GoOnline success with
     // permission/service prerequisites (ViewModel gates); FGS starts when
     // tracking is Running (foreground, eligible) and stops when tracking
@@ -365,11 +365,11 @@ fun RideHailingNavHost(
                     popUpTo(DriverGraph) { inclusive = true }
                 }
             },
-            // P1: production Location Services observation. Without this,
+            // production Location Services observation. Without this,
             // DriverHome can never learn the real OS toggle state and
             // canGoOnline stays unreachable on production builds.
             locationServicesChecker = container.locationServicesChecker,
-            // D-W06-03: production Offer destination uses the real repository-bound
+            // production Offer destination uses the real repository-bound
             // ViewModel. While the backend offer wire is unmapped, the repository
             // fails closed (Unavailable) and the screen surfaces honest Error state.
             driverOfferViewModelFactory = { _ ->

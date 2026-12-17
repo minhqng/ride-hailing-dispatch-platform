@@ -4,7 +4,7 @@ using Payment.Domain;
 
 namespace Payment.Contracts;
 
-// Joint wire contract for A/C/D. The operation key is created and durably recorded
+// Wire contract shared with Trip and Notification. The operation key is created and durably recorded
 // by Trip/Saga before dispatch. Transport retries never generate a new key.
 public sealed record PaymentEventV1(Guid MessageId, string MessageType, int SchemaVersion,
     Guid TripId, Guid OperationId, string OperationKey, string PaymentStatus,

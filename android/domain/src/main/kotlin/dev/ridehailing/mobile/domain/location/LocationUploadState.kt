@@ -1,9 +1,7 @@
 package dev.ridehailing.mobile.domain.location
 
 /**
- * Domain-level telemetry upload status model (D-W05-02, D-W05-04, docs/02 §7.7).
- *
- * Classification: PROPOSED_D_DOMAIN_DECISION
+ * Domain-level telemetry upload status model.
  *
  * Invariants:
  * - Strictly distinguishes local in-memory buffering/unavailability from remote backend confirmation.

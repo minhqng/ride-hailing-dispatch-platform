@@ -6,10 +6,8 @@ plugins {
 
 android {
     namespace = "dev.ridehailing.mobile.presentation"
-    // compileSdk 37 is REQUIRED by Compose 1.12.1 artifacts (via BOM 2026.09.00:
-    // animation/foundation/material/runtime-saveable/ui all declare
-    // compileSdk >= 37 in AAR metadata). targetSdk stays 36: the canonical
-    // Mobile baseline remains Android 16 / API 36 runtime behavior.
+    // compileSdk 37 is required by the Compose 1.12.1 artifacts (AAR metadata declares
+    // compileSdk >= 37). targetSdk stays 36.
     compileSdk = 37
 
     defaultConfig {
@@ -62,10 +60,8 @@ dependencies {
     // state inspection in DriverHomeScreen (both already in the catalog).
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
-    // W14 map slice (owner-authorized local addition): MapLibre Compose for the
-    // map-first Rider Booking experience with OpenFreeMap vector tiles.
-    // UI-module only (never :domain); renderer runtime is OpenGL for emulator
-    // compatibility and stays runtime-only.
+    // MapLibre Compose for the map-first Rider Booking experience with OpenFreeMap vector
+    // tiles. UI-module only (never :domain); the OpenGL renderer stays runtime-only.
     implementation(libs.maplibre.compose)
     runtimeOnly(libs.maplibre.compose.runtime.opengl.android)
 
@@ -74,7 +70,7 @@ dependencies {
 
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    // W14 D-W14-01: ATF-powered automated accessibility checks for Compose
+    // ATF-powered automated accessibility checks for Compose
     // (BOM-managed, androidTest-only; never on the production runtime classpath).
     androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.ext.junit)

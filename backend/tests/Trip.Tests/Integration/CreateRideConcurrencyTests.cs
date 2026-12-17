@@ -5,10 +5,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Real PostgreSQL concurrency proofs with deterministic release (Barrier):
-// contenders are parked at the critical DB boundary and released together.
-// No sleeps, no retry-until-collision. Final-state assertions hold under ANY
-// interleaving because PostgreSQL unique indexes arbitrate, not timing.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class CreateRideConcurrencyTests
 {
@@ -32,9 +28,6 @@ public sealed class CreateRideConcurrencyTests
     private CreateRideHandler CreateHandler(TripDbContext db) =>
         new(new TripRepository(db), new CommittedRideReader(DbOptions()));
 
-    // Proof A (S3): same Rider + same key + same request, concurrent.
-    // Exactly one logical Trip; both outcomes resolve to the same tripId;
-    // no active-trip conflict is misreported for the same operation.
     [Fact]
     public async Task SameKeyConcurrent_ReplaysSingleTrip()
     {
@@ -62,11 +55,6 @@ public sealed class CreateRideConcurrencyTests
         var created = results.Count(r => r.Status == CreateRideStatus.Created);
         var replayed = results.Count(r => r.Status == CreateRideStatus.Replay);
 
-        // Failure-only diagnostic (RHI-006 repair): a past CI failure
-        // reported only "expected 1 Created, actual 0" with no contender
-        // detail. The pass conditions below are unchanged; the message pins
-        // stable result kinds plus durable row counts for the next failure.
-        // No identities, keys, or credentials are printed.
         await using var diag = CreateDbContext();
         var diagTrips = await diag.Trips.CountAsync(r => r.RiderId == rider);
         var diagClaims = await diag.RideCreateKeys.CountAsync(
@@ -92,9 +80,6 @@ public sealed class CreateRideConcurrencyTests
         Assert.Equal(tripIds[0], claim.TripId);
     }
 
-    // Proof B (§55): same Rider + same key, conflicting requests, concurrent.
-    // One winner keeps the key permanently; the loser gets idempotency
-    // conflict and cannot alter the winner's Trip.
     [Fact]
     public async Task SameKeyConflictingConcurrent_OneWinnerOneConflict()
     {
@@ -139,9 +124,6 @@ public sealed class CreateRideConcurrencyTests
         Assert.Equal(claim.TripId, loser.ConflictingTripId);
     }
 
-    // Proof C (§56/S5): same Rider, different keys, concurrent.
-    // At most one active Trip commits (RHI-031); the loser receives
-    // ActiveTripConflict and leaves no orphan idempotency row.
     [Fact]
     public async Task DifferentKeysSameRiderConcurrent_OneActiveTripWins()
     {

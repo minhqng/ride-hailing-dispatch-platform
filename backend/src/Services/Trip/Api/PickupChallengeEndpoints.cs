@@ -4,7 +4,7 @@ using Trip.Application;
 namespace Trip.Api;
 
 /// <summary>
-/// W12 pickup-challenge surface. The Rider reads the current clear PIN only
+/// Pickup-challenge surface. The Rider reads the current clear PIN only
 /// through this authenticated, ownership-scoped endpoint; the Driver verifies
 /// it. Neither endpoint logs the PIN or accepts a client-supplied assignment.
 /// </summary>

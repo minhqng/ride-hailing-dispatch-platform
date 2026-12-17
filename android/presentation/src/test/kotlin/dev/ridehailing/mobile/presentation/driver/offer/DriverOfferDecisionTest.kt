@@ -34,7 +34,7 @@ import org.junit.Test
  * 1. Accept and Reject were guarded by two different mutexes
  *    (`commandLock` vs `actionLock`), so one reservation could carry two
  *    contradictory commands at once.
- * 2. `accept()` never consulted the server-owned window, so an offer whose
+ * 2. `accept` never consulted the server-owned window, so an offer whose
  *    30 s deadline had already passed still offered an enabled Accept that
  *    burned a round trip and came back as a generic refusal.
  */

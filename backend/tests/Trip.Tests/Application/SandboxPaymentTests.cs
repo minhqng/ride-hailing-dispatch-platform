@@ -4,8 +4,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Application;
 
-// Pure application/domain proofs for the internal mock PSP. No Docker and no
-// web host: these are the same rules the endpoints and the Trip aggregate use.
 public sealed class SandboxPaymentTests
 {
     private static readonly DateTime Now = new(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);

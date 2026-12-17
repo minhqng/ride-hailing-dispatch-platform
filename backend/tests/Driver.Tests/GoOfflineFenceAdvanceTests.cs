@@ -5,14 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Driver.Tests;
-/// <summary>
-/// W7-RR-02 real-PostgreSQL/Redis regression (B-W07 repair): a newer
-/// authenticated same-session GoOffline received while the Driver is already
-/// OFFLINE advances the durable command fence under the held row lock without
-/// a second lifecycle transition, so a delayed lower-sequence GoOnline can
-/// never resurrect the row. Reservation identity, Redis membership and the
-/// legacy recovery rules must stay untouched.
-/// </summary>
 [Collection(DriverPostgresCollection.Name)]
 public sealed class GoOfflineFenceAdvanceTests : IAsyncLifetime
 {
@@ -68,8 +60,6 @@ public sealed class GoOfflineFenceAdvanceTests : IAsyncLifetime
         var id = $"rr02-fence-{Guid.NewGuid():N}";
         const string session = "s1";
 
-        // Command 1: legacy recovery GoOnline s1/seq1 (absent W4 fence) →
-        // AVAILABLE with the fence bound to s1.
         await DriverSeed.SeedOfflineAsync(options, id, 0);
         var online = await OnlineService(options).GoOnlineAsync(new GoOnlineRequest(
             id, OnlineSample(session, 1, "on-1", DriverBuilders.T0.AddSeconds(-45).UtcDateTime)));
@@ -258,7 +248,6 @@ public sealed class GoOfflineFenceAdvanceTests : IAsyncLifetime
         var id = $"rr02-legacy-{Guid.NewGuid():N}";
         const string session = "s1";
 
-        // W4 physical shape: OFFLINE row with the complete lifecycle tuple NULL.
         await DriverSeed.SeedOfflineAsync(options, id, 4);
 
         var outcome = await OfflineService(options)
@@ -316,13 +305,6 @@ public sealed class GoOfflineFenceAdvanceTests : IAsyncLifetime
         Assert.NotNull(history);
         Assert.Null(history!.ReleasedAt); // no reservation release
     }
-
-    // A partial lifecycle tuple cannot be staged through real SQL:
-    // CK_drivers_lifecycle_fence_shape physically enforces the all-or-nothing
-    // fence shape, so a corrupted partial fence is not a reachable physical
-    // state. The service-level partial-fence rejection (GoOffline/GoOnline)
-    // stays as defense-in-depth; the schema-level guard is asserted by
-    // DriverMigrationTests via the CK_drivers_lifecycle_fence_shape check.
 
     [Fact]
     public async Task ConnectionLostDuringFenceCommit_IsUnknownCommit_NotConclusiveRollback()

@@ -14,12 +14,6 @@ using RideHailing.Messaging;
 
 namespace Driver.Tests;
 
-// W10 B-owned ride-lifecycle proofs against real PostgreSQL. Every scenario
-// starts from a genuinely reserved row (real ReserveDriverService + history),
-// supplies controlled Trip authority evidence, and asserts the persisted row,
-// version, history receipt and immutable local intent. No sleeps establish
-// ordering; concurrent cases use a deterministic start gate and the final
-// database is the oracle.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
 {
@@ -116,10 +110,6 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Equal(correlation, envelope.CorrelationId);
         Assert.Equal(causation, envelope.CausationId);
     }
-
-    // ---------------------------------------------------------------------
-    // Start
-    // ---------------------------------------------------------------------
 
     [Fact]
     public async Task StartPersistsExactTransitionHistoryAndOneImmutableIntent()
@@ -665,10 +655,6 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Null((await DriverSeed.LoadHistoryAsync(PgOptions(), otherReservation))!.StartedAt);
     }
 
-    // ---------------------------------------------------------------------
-    // Completion
-    // ---------------------------------------------------------------------
-
     [Fact]
     public async Task CompletionClosesExactOnTripHistoryWithoutReleaseEvidenceOrSecondAvailabilityIntent()
     {
@@ -855,10 +841,6 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Equal(5, row.Version);
     }
 
-    // ---------------------------------------------------------------------
-    // Durability, response loss and rollback
-    // ---------------------------------------------------------------------
-
     [Fact]
     public async Task LostStartAndCompletionResponsesReconcileFromDurableState()
     {
@@ -987,9 +969,6 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Contains("Lifecycle evidence requires retained expanded schema", error.MessageText);
 
         await using var probe = new DriverDbContext(options);
-        // The refused downgrade still dropped the profile columns (their Down
-        // commits before the lifecycle guard fires); project only the asserted
-        // columns so the probe works at the post-guard schema.
         var row = await probe.Drivers.AsNoTracking().Where(x => x.DriverId == driverId)
             .Select(d => new { d.Status, d.Version }).SingleAsync();
         Assert.Equal("ON_TRIP", row.Status);
@@ -999,10 +978,6 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Contains("20261023090000_AddDriverTripLifecycle",
             await probe.Database.GetAppliedMigrationsAsync());
     }
-
-    // ---------------------------------------------------------------------
-    // Test seams
-    // ---------------------------------------------------------------------
 
     private sealed class StubAuthority : ITripLifecycleAuthority
     {

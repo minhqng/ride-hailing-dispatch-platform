@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Rider booking quote integration proofs with deterministic fakes.
+ * Rider booking quote integration tests with deterministic fakes.
  *
  * No HTTP is opened. The fake ports stand in for /quotes and /rides so these
  * tests pin the debounce, server-only fare rendering, promo rejection,

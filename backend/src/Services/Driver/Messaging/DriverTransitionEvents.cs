@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Driver.Messaging;
 
-/// <summary>B-owned v1 local intents. Wire schema/routing require joint approval before publication.</summary>
+/// <summary>Local v1 intents. Wire schema/routing need joint approval before publication.</summary>
 public static class DriverTransitionEvents
 {
     public const string TripStarted = "DriverTripStarted";

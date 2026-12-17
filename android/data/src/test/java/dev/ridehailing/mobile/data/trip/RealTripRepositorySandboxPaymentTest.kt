@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for the internal mock PSP (sandbox) against a real HTTP
+ * Repository tests for the internal mock PSP (sandbox) against a real HTTP
  * stack: production [HttpClientFactory], Retrofit converter and
  * [RealTripRepository], with MockWebServer conformance to the published wire
  * contract for both endpoints.

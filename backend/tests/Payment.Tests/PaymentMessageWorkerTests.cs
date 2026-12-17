@@ -9,13 +9,6 @@ using Testcontainers.RabbitMq;
 
 namespace Payment.Tests;
 
-/// <summary>
-/// Leader-owned proof for C-W08 F-01: worker reconnect budget is episodic, not lifetime.
-/// Uses real RabbitMQ with bounded deterministic fault injection (rabbitmqctl stop_app /
-/// start_app drops transport without container restart/port churn) and real PostgreSQL
-/// handler. Pre-repair code faults on the 3rd spaced outage (lifetime attempt counter);
-/// fixed code recovers each episode.
-/// </summary>
 public sealed class PaymentMessageWorkerTests(PaymentFixture database) : IClassFixture<PaymentFixture>
 {
     private sealed class TestEnvironment : IHostEnvironment

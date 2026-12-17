@@ -16,13 +16,13 @@ namespace Matching.Tests;
 public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
 {
     private static readonly DateTimeOffset T0 = new(2026, 10, 25, 0, 0, 0, TimeSpan.Zero);
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
 
     private DbContextOptions<MatchingDbContext> Options => new DbContextOptionsBuilder<MatchingDbContext>()
         .UseNpgsql(pg.ConnectionString).Options;
 
     private MatchingRoundService Rounds() => new(Options,
-        StubDiscoverySource.Fixed(Slice2Builders.Discovered(null, Slice2Builders.Raw("old-driver", 30))),
+        StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(null, MatchingTestBuilders.Raw("old-driver", 30))),
         MatchingPolicy.Default, clock);
 
     private async Task<ClaimedAttempt> SeedReservedAsync(int round = 4)
@@ -112,8 +112,6 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
             Assert.Single(await db.MatchingReceipts.Where(x => x.TripId == old.TripId).ToListAsync());
         }
 
-        // Same transport identity: no second round, no second receipt, no second
-        // remote authorization call once the durable receipt is visible.
         await handler.HandleAsync(message, default);
         await using var replay = new MatchingDbContext(Options);
         Assert.Equal(2, await replay.MatchingRounds.CountAsync(x => x.TripId == old.TripId));
@@ -351,8 +349,6 @@ public sealed class ReplacementTransportTests(MatchingPostgresFixture pg)
         Assert.Equal(ReplacementAuthorityState.Unavailable,
             (await inconsistent.CheckAsync(request, default)).State);
 
-        // A success status that claims permission but carries no cleanup
-        // evidence is also a contract anomaly.
         var incomplete = new HttpTripReplacementAuthority(new StubFactory(new StubHandler(_ =>
             Task.FromResult(Json(new
             {

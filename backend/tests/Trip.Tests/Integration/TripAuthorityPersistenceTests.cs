@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Slice-1 PostgreSQL proofs over the real migration chain (W3 -> W4):
-// fresh container, all migrations applied, aggregate roundtrips exactly,
-// legacy W3 rows fail closed, unknown persisted states fail closed.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripAuthorityPersistenceTests
 {
@@ -124,7 +121,6 @@ public sealed class TripAuthorityPersistenceTests
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
 
-        // A genuine W3 mechanical row: no Slice-1 authority fields.
         db.Trips.Add(TripRecord.Create(tripId, "rider-w3-legacy", "MATCHING", CreatedAt));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();

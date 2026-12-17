@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Pure parsing proofs for the production Nominatim destination client. */
+/** Pure parsing tests for the production Nominatim destination client. */
 class NominatimRiderPlaceSearchTest {
 
     @Test

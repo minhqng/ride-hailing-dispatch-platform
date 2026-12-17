@@ -1,12 +1,10 @@
 namespace Driver.Application;
 
 /// <summary>
-/// Narrow typed outcomes for the W7 read-only reservation lookup. Final
-/// names for Slice 1. The crucial absence rule (task §31): absence of a
-/// current row and of history is <see cref="NotObserved"/> — "no committed
-/// matching reservation was visible at this observation point; an in-flight
-/// command could still commit later" — NEVER a definitive
-/// never-committed verdict. Slice 2 must not advance on it.
+/// Typed outcomes for the read-only reservation lookup. Absence of a current row and of
+/// history is <see cref="NotObserved"/>: no committed matching reservation was visible at
+/// this observation point and an in-flight command could still commit later. It is never
+/// a definitive never-committed verdict.
 /// </summary>
 public abstract record QueryReservationOutcome
 {

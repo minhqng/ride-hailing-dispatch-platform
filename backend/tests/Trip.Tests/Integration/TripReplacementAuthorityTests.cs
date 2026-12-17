@@ -15,10 +15,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// #92: the production Trip side of replacement authority. The admission and
-// outbox command are written atomically with the rescue conclusion; the
-// authority only grants an exact, live, unrevoked window with Driver's exact
-// historical released_at.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripReplacementAuthorityTests(TripPostgresFixture fixture)
 {

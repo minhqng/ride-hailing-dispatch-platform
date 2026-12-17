@@ -49,7 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose tests for [PickupPinEntry] (D-W12-02, D-W12-10, D-W12-12).
+ * Instrumented Compose tests for [PickupPinEntry].
  * Deterministic test-only PIN values; no production data. The submit callback is a
  * presentation event only — no test asserts or fabricates a server verification result.
  */

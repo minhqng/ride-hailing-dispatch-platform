@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.data.config
 
 /**
- * Transport configuration for backend communication (docs/02 §13).
+ * Transport configuration for backend communication.
  *
  * Rules:
  * - Base URL and endpoint configurations are platform/transport concerns owned by :data.
@@ -44,7 +44,7 @@ data class TransportConfig(
          *
          * The snapshot stream is idle whenever the Trip is idle, and the only
          * traffic then is the server heartbeat every 15 s
-         * (`backend/src/Services/Trip/Api/TripSnapshotStream.cs:31`). An
+         *. An
          * ordinary request/response read bound ([readTimeoutSeconds], 10 s) is
          * shorter than one heartbeat, so reusing it kills a healthy stream with
          * an [java.io.IOException] on every quiet Trip and forces a reconnect

@@ -8,12 +8,6 @@ using RideHailing.Messaging;
 
 namespace Matching.Tests;
 
-/// <summary>
-/// Serialized collection so a process-wide MeterListener observes only this
-/// suite's Matching metrics. Real PostgreSQL is the durable authority and real
-/// Redis is the discovery source; the listener proves the emitted families and
-/// bounded tags at those actual transitions.
-/// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class MatchingObservabilityCollection : ICollectionFixture<MatchingPostgresFixture>
 {
@@ -26,7 +20,7 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
 {
     private const double Lat = 10.762;
     private const double Lon = 106.682;
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
 
     private static ProgressiveMatchingPolicy Policy => new("telemetry-test-v1",
         MatchingPolicy.Default with { RadiusMeters = 500, CandidateBudget = 1, MaxDiscoveryScan = 20 },
@@ -55,7 +49,7 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
         await redis.FlushAsync();
         var trip = Guid.NewGuid();
         var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
-            Slice2Builders.T0, "telemetry-correlation", "create-ride", trip.ToString("D"), 1,
+            MatchingTestBuilders.T0, "telemetry-correlation", "create-ride", trip.ToString("D"), 1,
             new(trip, 0, Lat, Lon));
         var outcome = await new RideRequestedIntakeService(Options, Policy, clock).AcceptAsync(message);
         Assert.True(outcome.AckEligible);
@@ -69,7 +63,7 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
         await redis.Db.HashSetAsync(CandidateDiscoveryAdapter.MetaKey(driver),
         [
             new("derivedStatus", "AVAILABLE"), new("aggregateVersion", "7"),
-            new("capturedAt", Slice2Builders.T0.UtcDateTime.AddSeconds(-ageSeconds)
+            new("capturedAt", MatchingTestBuilders.T0.UtcDateTime.AddSeconds(-ageSeconds)
                 .ToString("O", CultureInfo.InvariantCulture))
         ]);
     }
@@ -206,7 +200,6 @@ public sealed class MatchingTelemetryTests(MatchingPostgresFixture pg, MatchingR
     {
         using var probe = new MetricProbe(MatchingTelemetry.Name);
         var trip = await AcceptedAsync();
-        // Freshness threshold is 60 s: this candidate is discovered but excluded.
         await SeedDriverAsync("telemetry-stale", 100, ageSeconds: 3600);
 
         var pass = await Runner(new ScriptedAuthority()).RunOnceAsync(trip, 0);

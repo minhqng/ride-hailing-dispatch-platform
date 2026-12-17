@@ -2,23 +2,20 @@ using Trip.Application;
 
 namespace Trip.Api;
 
-// A-owned Driver-facing Trip command for Ride Rescue (W11).
-//
-// Documented contract (docs/02 §10.5): POST /rides/{tripId}/unable-to-pickup.
+// Driver-facing Trip command for Ride Rescue: POST /rides/{tripId}/unable-to-pickup.
 //
 // Security: the endpoint requires the Driver role; driverId NEVER comes from
 // the request body/query and is always the authenticated subject. The command
 // must pin the current assignment's reservationId/matchingRound; the server
 // still derives and verifies the canonical assignment from the Trip row, so
-// a bare driverId can never prove rescue authority
-// (docs/01 §1.4).
+// a bare driverId can never prove rescue authority.
 public static class DriverRideEndpoints
 {
     /// <summary>
     /// Maps the Driver ride-command surface. The rescue command is the entry
     /// point of the replacement path: it moves a live Trip to RECOVERING, and
     /// only the replacement transport consumer can ever open the next matching
-    /// round. DEC-W11-REPLACEMENT-TRANSPORT §6 ("Default deny on both sides")
+    /// round. Default deny on both sides
     /// therefore exposes it only under the same
     /// <c>ReplacementTransport:Enabled</c> decision that maps the replacement
     /// authority endpoint. Other Driver ride commands are unconditional.

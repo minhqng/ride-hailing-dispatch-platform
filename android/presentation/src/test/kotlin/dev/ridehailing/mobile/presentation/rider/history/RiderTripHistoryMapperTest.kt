@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Mapper proofs for the read-only activity shell (D-W09-06, D-W09-07):
+ * Mapper tests for the read-only activity shell:
  * canonical fields pass through verbatim; terminal classification is exact;
  * receipt presentation never claims payment success.
  */

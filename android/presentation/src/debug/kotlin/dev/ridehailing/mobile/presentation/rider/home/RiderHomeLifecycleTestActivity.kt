@@ -51,7 +51,7 @@ class RiderHomeLifecycleFixture(
  * Same production screen and fixture bridge, but the manifest declares the
  * window-size configuration changes it handles. A `wm size` change therefore
  * delivers `onConfigurationChanged` instead of recreating the Activity: this
- * is the in-place resize proof (distinct from recreation).
+ * is the in-place resize test (distinct from recreation).
  */
 class RiderHomeInPlaceResizeTestActivity : RiderHomeLifecycleTestActivity()
 

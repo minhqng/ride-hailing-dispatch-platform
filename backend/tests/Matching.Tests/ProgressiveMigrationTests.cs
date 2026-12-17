@@ -48,7 +48,6 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
         Assert.DoesNotContain("stage_no", active);
         Assert.Contains(indexes, x => x.Contains("UX_matching_attempts_round_driver") && x.Contains("UNIQUE"));
         Assert.Contains(indexes, x => x.Contains(MatchingDbContext.ReservationUniqueName) && x.Contains("UNIQUE"));
-        // Guard permits a downgrade only while there is no progressive evidence.
         await db.GetService<IMigrator>().MigrateAsync(Before);
         await db.Database.MigrateAsync();
         Assert.False(db.Database.HasPendingModelChanges());
@@ -61,7 +60,7 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
         var trip = Guid.NewGuid();
         var reservations = new[] { Guid.NewGuid(), Guid.NewGuid() };
         var snapshots = new List<string>();
-        var now = Slice2Builders.T0.UtcDateTime;
+        var now = MatchingTestBuilders.T0.UtcDateTime;
         await using (var db = new MatchingDbContext(options))
         {
             for (int round = 0; round < 2; round++)
@@ -108,7 +107,6 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
             var envelope = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, now, "c", "cause", trip.ToString(), 10, new(trip, round, 0, 0));
             Assert.Equal(IntakeKind.Conflict, (await new RideRequestedIntakeService(options, ProgressiveMatchingPolicy.Default, TimeProvider.System).AcceptAsync(envelope)).Kind);
         }
-        // Real W7 recovery remains usable after migration.
         Assert.IsType<MatchingAttemptInspectOutcome.Found>(await new MatchingAttemptClaimService(options, TimeProvider.System).InspectAttemptAsync(trip, 0, 0));
     }
 
@@ -117,7 +115,7 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
     {
         var options = await NewDatabaseAsync();
         var trip = Guid.NewGuid();
-        var m = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, Slice2Builders.T0,
+        var m = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, MatchingTestBuilders.T0,
             "correlation", "cause", trip.ToString(), 9, new(trip, 0, 0, 0));
         Assert.True((await new RideRequestedIntakeService(options, ProgressiveMatchingPolicy.Default, TimeProvider.System).AcceptAsync(m)).AckEligible);
         await using var db = new MatchingDbContext(options);
@@ -132,7 +130,7 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
     {
         var options = await NewDatabaseAsync(Before);
         var trip = Guid.NewGuid();
-        var now = Slice2Builders.T0.UtcDateTime;
+        var now = MatchingTestBuilders.T0.UtcDateTime;
         await using var db = new MatchingDbContext(options);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO matching_rounds (trip_id, matching_round, status, ranking_config_version, evaluated_at,
@@ -174,7 +172,7 @@ public sealed class ProgressiveMigrationTests(MatchingPostgresFixture pg)
     {
         var options = await NewDatabaseAsync(Before);
         var trip = Guid.NewGuid();
-        var now = Slice2Builders.T0.UtcDateTime;
+        var now = MatchingTestBuilders.T0.UtcDateTime;
         await using (var db = new MatchingDbContext(options))
         {
             for (var round = 0; round < 2; round++)

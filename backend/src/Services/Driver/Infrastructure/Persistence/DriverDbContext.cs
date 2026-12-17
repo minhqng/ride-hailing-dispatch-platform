@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Driver.Infrastructure.Persistence;
 
 // Driver-owned state, reservation history, session recovery and local outgoing
-// intents in driver_db. Cross-service writes are forbidden (docs/01 §2.4);
-// Matching progress and Trip state are reached through explicit contracts,
-// never through this context.
+// intents in driver_db. Cross-service writes are forbidden; Matching progress and Trip state
+// are reached through explicit contracts, never through this context.
 public sealed class DriverDbContext : DbContext
 {
     public const string ConnectionStringName = "DriverDatabase";
@@ -19,11 +18,9 @@ public sealed class DriverDbContext : DbContext
     public const string ReservationUniqueName = "UQ_drivers_reservation_id";
     public const string ActiveTripIndexName = "IX_drivers_active_trip";
 
-    // W7 Slice 1 durable reservation history (B-W07-01…B-W07-03). The PK is
-    // the cross-generation identity arbiter; the driver index serves
-    // driver-side replay/lookup probes. No FK by design (see
-    // DriverReservationHistoryRecord): history is the immutable identity
-    // authority, independent of driver-row lifecycle.
+    // Durable reservation history. The PK is the cross-generation identity arbiter; the
+    // driver index serves replay/lookup probes. No FK by design: history is the immutable
+    // identity authority, independent of driver-row lifecycle.
     public const string HistoryTableName = "driver_reservation_history";
     public const string HistoryPkName = "PK_driver_reservation_history";
     public const string HistoryDriverIndexName = "IX_driver_reservation_history_driver";
@@ -96,20 +93,14 @@ public sealed class DriverDbContext : DbContext
             entity.Property(r => r.LocationLon).HasColumnName("location_lon");
             entity.Property(r => r.LocationAccuracyMeters).HasColumnName("location_accuracy_meters");
 
-            // One reservation identity owns at most one driver row
-            // (docs/01 §1.3 rule 2, RHI-001 fencing input). NULLs are
-            // unaffected: many non-reserved rows carry NULL.
+            // One reservation identity owns at most one driver row. NULLs are unaffected:
+            // many non-reserved rows carry NULL.
             entity.HasIndex(r => r.ReservationId).IsUnique().HasDatabaseName(ReservationUniqueName);
 
-            // One active trip is owned by at most one driver
-            // (RHI-003 driver-side defense; 05B B-W06-04). Partial: only rows
-            // that actively own a trip participate. ON_TRIP is included
-            // because the canonical lifecycle (01 §3.1) keeps the assignment
-            // across RESERVED → ON_TRIP; W6 never writes ON_TRIP rows, so the
-            // predicate is future-proof without affecting W6 behavior.
-            // NOTE: EF Core cannot express a filtered unique constraint via
-            // HasIndex alone with a CHECK-style predicate portably here, so
-            // the partial predicate is applied in the generated migration.
+            // One active trip is owned by at most one driver. Partial: only rows that
+            // actively own a trip participate (ON_TRIP included, since the assignment is kept
+            // across RESERVED → ON_TRIP). The partial predicate is applied in the generated
+            // migration.
             entity.HasIndex(r => r.ReservedTripId)
                 .IsUnique()
                 .HasDatabaseName(ActiveTripIndexName)
@@ -121,10 +112,8 @@ public sealed class DriverDbContext : DbContext
                 t.HasCheckConstraint(
                     "CK_drivers_status_w6",
                     "status IN ('OFFLINE', 'AVAILABLE', 'RESERVED', 'ON_TRIP')");
-                // A RESERVED row without identity is a defect, never a legal
-                // reservation. Non-RESERVED rows may carry NULL identity
-                // (future ON_TRIP keeps its assignment; no NULL-forcing rule
-                // is imposed without reconciling that lifecycle).
+                // A RESERVED row without identity is a defect, never a legal reservation.
+                // Non-RESERVED rows may carry NULL identity (ON_TRIP keeps its assignment).
                 t.HasCheckConstraint(
                     "CK_drivers_reserved_requires_identity",
                     "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)");

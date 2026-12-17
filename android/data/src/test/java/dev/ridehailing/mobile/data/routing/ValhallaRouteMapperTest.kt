@@ -6,7 +6,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 
 /**
- * Pure mapper proofs for the Gateway Valhalla route proxy. A malformed or
+ * Pure mapper tests for the Gateway Valhalla route proxy. A malformed or
  * invalid route must fail so the Rider map never draws a fabricated line.
  */
 class ValhallaRouteMapperTest {

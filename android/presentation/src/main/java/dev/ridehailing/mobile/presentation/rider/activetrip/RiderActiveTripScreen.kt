@@ -113,17 +113,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 /**
- * Rider active-trip screen.
+ * Rider active-trip screen: map band, live pill, bottom sheet with progress, stops, payment
+ * and actions. Every visual state derives from the canonical server Trip plus the
+ * authenticated route and Driver-location reads.
  *
- * State authority is unchanged: every visual distinction is derived from the
- * canonical server Trip (plus the authenticated route/driver-location reads).
- * The redesign only changes composition — map band, live pill, white sheet,
- * four-step progress, stops, payment and actions — never the ViewModel,
- * navigation or lifecycle rules.
- *
- * Driver identity is rendered only from `GET /rides/{tripId}/driver-profile`.
- * A 404 hides the card, missing fields read "Đang cập nhật", and no phone,
- * plate or rating is ever invented.
+ * Driver identity is rendered only from `GET /rides/{tripId}/driver-profile`: a 404 hides
+ * the card, missing fields read "Đang cập nhật", and no phone, plate or rating is invented.
  */
 
 /** Canonical poll interval when the SSE channel is unavailable. */
@@ -160,11 +155,8 @@ fun RiderActiveTripScreen(
     val reverseGeocoder = remember { NominatimReverseGeocoder() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // A canonical COMPLETED snapshot is the terminal handoff to the post-trip
-    // receipt/rating destination. Only the server value triggers it; the active
-    // trip screen never infers completion from a timer or a local action. The
-    // host removes this destination from the back stack, so Back never re-opens
-    // the finished active-trip sheet.
+    // A server-confirmed COMPLETED snapshot hands off to the post-trip destination; the host
+    // removes this destination from the back stack so Back never reopens the sheet.
     val completedTripId = RiderActiveTripPresentation.completionTarget(uiState)
     LaunchedEffect(completedTripId) {
         if (!completedTripId.isNullOrBlank()) onTripCompleted(completedTripId)
@@ -174,9 +166,8 @@ fun RiderActiveTripScreen(
         viewModel.attachReverseGeocoder(reverseGeocoder)
     }
 
-    // The checkout URL is an ordinary web page: the app only opens it, and
-    // only while the screen is RESUMED. A missing browser is reported back to
-    // the ViewModel as a typed failure so the session never hangs silently.
+    // The checkout URL is opened only while RESUMED; a missing browser is reported to the
+    // ViewModel as a typed failure.
     LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.checkoutRequests.collect { url ->
@@ -188,10 +179,8 @@ fun RiderActiveTripScreen(
             }
         }
     }
-    // Sandbox status polling is strictly RESUMED-scoped: leaving the screen
-    // (background or another activity such as the browser) cancels the ticker,
-    // and returning starts it again. The ViewModel owns the 5-minute window and
-    // this loop carries a hard tick cap so the 2s cadence can never run forever.
+    // Sandbox status polling is RESUMED-scoped and capped in ticks so the 2s cadence cannot
+    // run forever; the ViewModel owns the 5-minute window.
     val sandboxAwaiting = sandboxPayment is SandboxPaymentUiState.AwaitingPayment
     LaunchedEffect(lifecycleOwner, viewModel, sandboxAwaiting) {
         if (!sandboxAwaiting) return@LaunchedEffect
@@ -204,10 +193,8 @@ fun RiderActiveTripScreen(
             }
         }
     }
-    // ON_STOP is the moment the Rider leaves for the browser (or any other
-    // screen). The client-only sandbox observation is reset there so returning
-    // can never leave a "Đang chờ thanh toán…" spinner behind; the canonical
-    // Trip remains the payment authority.
+    // ON_STOP resets the client-only sandbox observation so no stale "Đang chờ thanh toán…"
+    // spinner survives the return from the browser.
     DisposableEffect(lifecycleOwner, viewModel) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
@@ -218,10 +205,8 @@ fun RiderActiveTripScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // One canonical loop per screen. A healthy SSE channel drives the trip, so
-    // the poll is only a 15s safety fallback; without a stream the canonical
-    // Trip is refreshed every 5s. The loop pauses below STARTED, and the
-    // ViewModel's in-flight guards keep a slow read from overlapping the next.
+    // One canonical loop: 15s safety fallback while SSE drives the trip, 5s without a stream.
+    // It pauses below STARTED; the ViewModel's in-flight guards prevent overlapping reads.
     val terminal = uiState is RiderActiveTripUiState.Completed ||
         uiState is RiderActiveTripUiState.Cancelled ||
         uiState is RiderActiveTripUiState.MatchFailed
@@ -514,10 +499,8 @@ fun RiderActiveTripScreenContent(
                                     }
                                 }
 
-                                // One composition path for every canonical snapshot:
-                                // polling, Refreshing and offline readbacks reuse the same
-                                // call site, so the ETA/profile cards and the sheet scroll
-                                // are never re-created by a state update.
+                                // One call site for every snapshot so the ETA/profile cards and sheet scroll are not
+                                // re-created by state updates.
                                 if (showCanonicalSheet && canonical != null) {
                                     CanonicalScrollContent(
                                         canonical = canonical,
@@ -565,9 +548,8 @@ fun RiderActiveTripScreenContent(
 }
 
 /**
- * Factual sheet body. Emitted inside the screen-owned scroll area, so its
- * composition identity is shared by every canonical snapshot and never reset
- * by a poll.
+ * Factual sheet body, emitted inside the screen-owned scroll area so polls never reset its
+ * composition.
  */
 @Composable
 private fun ColumnScope.CanonicalScrollContent(
@@ -667,10 +649,7 @@ private fun ColumnScope.CanonicalScrollContent(
     }
 }
 
-/**
- * Pinned action area of the sheet. It is a sibling of the scroll area, so no
- * amount of factual content can push "Huỷ chuyến" off-screen.
- */
+/** Pinned action area, a sibling of the scroll area so "Huỷ chuyến" is never pushed off-screen. */
 @Composable
 private fun ColumnScope.CanonicalActions(
     canonical: RiderActiveTripUiState.Canonical,
@@ -774,11 +753,7 @@ private fun ColumnScope.CanonicalActions(
     }
 }
 
-/**
- * Sheet header: the existing factual copy with a tighter title rhythm and a
- * slightly larger subtitle gap. Presentational only — the strings, state
- * derivation and test tags above it are unchanged.
- */
+/** Sheet header: title and subtitle. */
 @Composable
 private fun RiderTripHeadline(
     headline: String,
@@ -805,18 +780,12 @@ private fun RiderTripHeadline(
 }
 
 /**
- * Rider-facing remaining-time line for the active trip.
+ * Remaining-time line for the active trip, visible only while the latest Driver location is
+ * at most two minutes old. [RiderTripEta] owns the formula and returns null otherwise, so no
+ * ETA or distance is fabricated. A 15s tick re-evaluates freshness without a poll.
  *
- * Visible only while the latest authenticated Driver location is present and
- * at most two minutes old. The pure [RiderTripEta] object owns the formula and
- * returns null for every missing/stale case, so no marker, ETA or distance is
- * ever fabricated. A 15s tick re-evaluates freshness without a new poll.
- *
- * Composition identity is tied to the Trip, never to a tick: the 15s clock is
- * remembered per `tripId`, and the last real fix for the current assignment is
- * kept across a transient 404. A single missing read therefore no longer
- * removes/re-creates the card (the "blink"); the estimator's own two-minute age
- * rule still hides a genuinely stale estimate.
+ * The clock is remembered per `tripId` and the last real fix survives a transient 404, so a
+ * single missing read does not remove and re-create the card.
  */
 @Composable
 private fun RiderTripEtaCard(
@@ -838,9 +807,7 @@ private fun RiderTripEtaCard(
         nowEpochMillis = nowMillis,
     )
     if (estimate != null) {
-        // The distance line is held stable for the current minute bucket, so a
-        // location tick can only change the minute value, never reflow the card
-        // on every 5s poll.
+        // Held per minute bucket so location ticks do not reflow the card.
         val stableDetail = remember(estimate.target, estimate.minutes, estimate.routeBased) {
             RiderTripEta.detail(estimate)
         }
@@ -889,8 +856,7 @@ private fun RiderTripEtaCard(
 
 @Composable
 private fun rememberRiderEtaNowMillis(tripId: String): Long {
-    // Keyed by the Trip, not by the location capture time: a fresh fix must not
-    // restart (and visually re-create) the card's clock.
+    // Keyed by Trip, not by capture time, so a new fix does not restart the clock.
     var nowMillis by remember(tripId) { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(tripId) {
         while (true) {
@@ -1636,10 +1602,7 @@ private const val CHAT_UNREAD_POLL_INTERVAL_MS = 5_000L
 /** Freshness re-evaluation cadence for the Driver-location ETA line. */
 private const val RIDER_ETA_TICK_MILLIS = 15_000L
 
-/**
- * Light-only TỚI active-trip scheme. Theme files are owned by the design-system
- * integrator, so the brand remap is scoped to this screen.
- */
+/** Light-only TỚI active-trip color scheme, scoped to this screen. */
 private val ToiActiveTripColorScheme = LightColorScheme.copy(
     primary = ToiBrand.Teal,
     onPrimary = Color.White,

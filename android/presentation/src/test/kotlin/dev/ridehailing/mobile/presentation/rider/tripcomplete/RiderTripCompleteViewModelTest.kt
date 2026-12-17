@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Post-trip destination proofs: the canonical receipt is loaded, the existing
+ * Post-trip destination tests: the canonical receipt is loaded, the existing
  * rate write is reused once, and a failure stays an explicit error instead of a
  * fabricated rating.
  */

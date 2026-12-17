@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Trip.Infrastructure.Persistence;
 
 // Compatibility policy for rows produced by the retired unroutable release
-// command (DEC-W10-DRIVER-RELEASE). The guarded Driver HTTP authority is the
+// command. The guarded Driver HTTP authority is the
 // only release executor. A legacy row is never published, deleted or marked
 // PUBLISHED:
 // - RETIRED: the exact durable ReleaseReservation intent exists, so the

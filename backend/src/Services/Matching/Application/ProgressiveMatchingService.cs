@@ -21,8 +21,7 @@ public sealed record MatchingProgress(Guid TripId, int MatchingRound, int StageN
 }
 public sealed record MatchingProgressed(Guid TripId, int MatchingRound, string Stage, string Status, long WorkflowVersion);
 public sealed record MatchingRecoveryKey(Guid TripId, int MatchingRound, int CurrentStage, long WorkflowVersion, bool CancelRequested);
-// Keyset cursor for fair recovery scans: every pass resumes after the last
-// row instead of re-reading the oldest fixed batch forever.
+// Keyset cursor for fair recovery scans: each pass resumes after the last row.
 public sealed record MatchingScanCursor(Guid TripId, int MatchingRound);
 public sealed record MatchingRecoveryPage(IReadOnlyList<MatchingRecoveryKey> Rounds, MatchingScanCursor? Next);
 public sealed record StageOutcome(string Kind, MatchingProgress? State = null);
@@ -42,10 +41,9 @@ public sealed class ProgressiveMatchingService(DbContextOptions<MatchingDbContex
         (await ListRecoverablePageAsync(null, limit, ct)).Rounds;
 
     /// <summary>
-    /// Stable keyset page over PROCESSING progressive rounds. The worker
-    /// advances the cursor between polls, so a permanently waiting round can
-    /// occupy at most one slot per scan instead of starving every newer round.
-    /// Include cancelled rounds: uncertainty still needs exact reconciliation.
+    /// Stable keyset page over PROCESSING progressive rounds; advancing the cursor between polls
+    /// keeps a permanently waiting round from starving newer ones. Includes cancelled rounds,
+    /// whose uncertainty still needs reconciliation.
     /// </summary>
     public async Task<MatchingRecoveryPage> ListRecoverablePageAsync(MatchingScanCursor? after, int limit,
         CancellationToken ct = default)

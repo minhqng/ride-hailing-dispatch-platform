@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.home
 
 /**
- * Screen UiActions for Rider Home shell (D-W03-M01).
+ * Screen UiActions for Rider Home shell.
  */
 sealed interface RiderHomeUiAction {
     /**

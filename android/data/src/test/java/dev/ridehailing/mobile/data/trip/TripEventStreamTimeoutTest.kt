@@ -17,12 +17,12 @@ import org.junit.Test
 /**
  * The snapshot channel is idle by design between Trip transitions: the only
  * traffic on a quiet Trip is the server heartbeat
- * (`backend/src/Services/Trip/Api/TripSnapshotStream.cs:31`, every 15 s). A read
+ * (every 15 s). A read
  * bound shorter than that gap kills a healthy stream, so the stream call must
  * carry its own longer read bound while staying finite for a dead socket.
  *
  * MockWebServer's throttling paces bytes instead of pausing a live stream, so
- * these proofs drive a real loopback socket: one frame, a controlled silent
+ * these tests drive a real loopback socket: one frame, a controlled silent
  * gap, the next frame, then close.
  */
 class TripEventStreamTimeoutTest {

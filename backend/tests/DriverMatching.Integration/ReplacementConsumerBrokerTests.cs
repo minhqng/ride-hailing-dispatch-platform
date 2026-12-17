@@ -13,11 +13,6 @@ using RideHailing.Messaging;
 
 namespace DriverMatching.Integration;
 
-// #92: real broker proof for the replacement consumer. The Trip outbox
-// publishes a RideRequested command to matching.commands.v1; this test runs
-// the REAL ManualAckConsumer with the REAL MatchingReplacementHandler over a
-// real RabbitMQ container, then asserts the durable business effect. Denied
-// commands must be transferred durably to .rejected and never create a round.
 public sealed class ReplacementConsumerBrokerTests(RelayBrokerFixture fixture)
     : IClassFixture<RelayBrokerFixture>
 {
@@ -165,8 +160,6 @@ public sealed class ReplacementConsumerBrokerTests(RelayBrokerFixture fixture)
         Assert.NotNull(input.RescueAdmissionJson);
         Assert.Single(await db.MatchingReceipts.Where(x => x.TripId == old.TripId).ToListAsync());
 
-        // Same transport identity replays the durable receipt: still one
-        // logical round and no duplicate effect.
         await PublishAsync(channel, message);
         await Task.Delay(500);
         Assert.Single(await db.MatchingReceipts.Where(x => x.TripId == old.TripId).ToListAsync());

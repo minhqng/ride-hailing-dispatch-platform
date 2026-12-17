@@ -5,7 +5,7 @@ namespace Identity.Infrastructure.Persistence;
 
 // Identity-owned persistence boundary. Owns ONLY account/credential/refresh
 // state inside identity_db; no foreign service tables and no cross-service
-// writes (docs/01 §2.4).
+// writes.
 public sealed class IdentityDbContext : DbContext
 {
     public const string ConnectionStringName = "IdentityDatabase";
@@ -37,7 +37,7 @@ public sealed class IdentityDbContext : DbContext
             entity.Property(x => x.MfaEnabled).HasColumnName("mfa_enabled");
             entity.Property(x => x.CreatedAt).HasColumnName("created_at");
             entity.Property(x => x.UpdatedAt).HasColumnName("updated_at");
-            // P1-2: a contact phone is a mutable, Rider/Driver-editable profile
+            // A contact phone is a mutable, Rider/Driver-editable profile
             // value, so it must stay unique across accounts. Partial index keeps
             // every account that has no phone out of the constraint.
             entity.HasIndex(x => x.Phone)

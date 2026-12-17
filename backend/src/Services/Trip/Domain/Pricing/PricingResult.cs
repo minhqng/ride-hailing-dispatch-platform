@@ -15,7 +15,7 @@ namespace Trip.Domain.Pricing;
 // clamp. Tax is informational when included in the rider total. Commission is
 // charged on the pre-tax rider amount (Total - Tax), and DriverNet is that
 // pre-tax amount minus commission. Tolls/parking/waiting are currently
-// engine-level hooks with no lifecycle source in this slice.
+// engine-level hooks with no lifecycle source yet.
 public sealed record PricingResult(
     string PriceVersion,
     string Currency,

@@ -169,7 +169,7 @@ services:
       # database are created by infra/postgres/init/01-roles.sh; the password
       # arrives from the untracked .env and is never committed.
       ConnectionStrings__IdentityDatabase: "Host=postgres;Database=${POSTGRES_DB_IDENTITY:-identity_db};Username=identity_app;Password=${IDENTITY_DB_PASSWORD:?set in .env}"
-      # Production slice is off by default in this local compose file.
+      # Production mode is off by default in this local compose file.
       # Enabling it fails startup unless the issuer/audience/signing key,
       # admin key and MFA encryption key are also supplied.
       Identity__Production__Enabled: ${IDENTITY_PRODUCTION_ENABLED:-false}
@@ -191,7 +191,7 @@ services:
     ports:
       - "127.0.0.1:${DRIVER_PORT:-8082}:8080"
     environment:
-      # Driver-owned database only (W6 reservation guard). Password arrives
+      # Driver-owned database only. Password arrives
       # from .env; never commit credentials. Required: without it
       # /health/ready truthfully reports NOT READY.
       ConnectionStrings__DriverDatabase: Host=postgres;Database=${POSTGRES_DB_DRIVER:-driver_db};Username=driver_app;Password=${DRIVER_DB_PASSWORD:?set in .env}
@@ -207,8 +207,8 @@ services:
     ports:
       - "127.0.0.1:${TRIP_PORT:-8083}:8080"
     environment:
-      # Trip-owned database only (docs/02 §12). Password arrives from .env;
-      # never commit credentials. Other services are untouched by W3.
+      # Trip-owned database only. Password arrives from .env;
+      # never commit credentials.
       ConnectionStrings__TripDatabase: Host=postgres;Database=${POSTGRES_DB_TRIP:-trip_db};Username=trip_app;Password=${TRIP_DB_PASSWORD:?set in .env}
       # Server-owned pricing route metrics. The container resolves Valhalla on
       # the integration network; production should proxy via the Gateway.
@@ -228,7 +228,7 @@ services:
     ports:
       - "127.0.0.1:${MATCHING_PORT:-8084}:8080"
     environment:
-      # Matching-owned database only (W5 Slice 2 durable state). Password
+      # Matching-owned database only. Password
       # arrives from .env; never commit credentials. Required: without it
       # /health/ready truthfully reports NOT READY.
       ConnectionStrings__MatchingDatabase: Host=postgres;Database=${POSTGRES_DB_MATCHING:-matching_db};Username=matching_app;Password=${MATCHING_DB_PASSWORD:?set in .env}
@@ -284,7 +284,7 @@ services:
       timeout: 3s
       retries: 5
     restart: unless-stopped
-    # Registration API is disabled by default. Enable with the W11 override; no public port here.
+    # Registration API is disabled by default. Enable via an override; no public port here.
 
 volumes:
   pgdata:

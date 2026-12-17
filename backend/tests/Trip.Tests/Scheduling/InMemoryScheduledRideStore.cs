@@ -2,9 +2,6 @@ using Trip.Application.Scheduling;
 
 namespace Trip.Tests.Scheduling;
 
-// Test double for the persistence port. Mirrors the production contract:
-// atomic idempotent insert, Rider-scoped cancel, lease-bounded claim, and
-// bounded transition semantics. No database/container is involved.
 public sealed class InMemoryScheduledRideStore : IScheduledRideStore
 {
     private readonly object _gate = new();

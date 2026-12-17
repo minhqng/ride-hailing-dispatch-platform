@@ -3,14 +3,14 @@ package dev.ridehailing.mobile.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * Driver state wire DTO (DriverEndpoints.cs DriverStateContract, W05).
+ * Driver state wire DTO (DriverEndpoints.cs DriverStateContract).
  *
  * Unlike the command request DTOs below, the RESPONSE carries the backend's
  * authoritative `driverId` and every consumer treats it as the owning identity
  * (DriverStateMapper requires it non-blank and RealDriverRepository binds the
  * durable lifecycle session to it). Request DTOs keep auth-derived identity:
  * the backend derives the caller from auth context and ignores any client-claimed
- * driver id, so this response field is evidence, not an input contract.
+ * driver id, so this response field is informational, not an input contract.
  */
 @Serializable
 data class DriverStateDto(
@@ -23,7 +23,7 @@ data class DriverStateDto(
 )
 
 /**
- * GoOnline request wire DTO (DriverEndpoints.cs GoOnlineBody, W05).
+ * GoOnline request wire DTO (DriverEndpoints.cs GoOnlineBody).
  * Carries the authorizing location fix; driverId comes from auth context.
  */
 @Serializable
@@ -39,7 +39,7 @@ data class GoOnlineRequestDto(
 )
 
 /**
- * GoOffline request wire DTO (DriverEndpoints.cs GoOfflineBody, W05).
+ * GoOffline request wire DTO (DriverEndpoints.cs GoOfflineBody).
  */
 @Serializable
 data class GoOfflineRequestDto(
@@ -50,7 +50,7 @@ data class GoOfflineRequestDto(
 )
 
 /**
- * Location upload response wire DTO (DriverEndpoints.cs location result, W05).
+ * Location upload response wire DTO (DriverEndpoints.cs location result).
  */
 @Serializable
 data class LocationUploadResponseDto(
@@ -59,7 +59,7 @@ data class LocationUploadResponseDto(
 )
 
 /**
- * Location upload request wire DTO (DriverEndpoints.cs LocationBody, W05).
+ * Location upload request wire DTO (DriverEndpoints.cs LocationBody).
  */
 @Serializable
 data class LocationUploadRequestDto(

@@ -6,7 +6,7 @@ import androidx.core.location.LocationManagerCompat
 import dev.ridehailing.mobile.domain.location.LocationServicesChecker
 
 /**
- * Concrete Android implementation of [LocationServicesChecker] (D-W04-03).
+ * Concrete Android implementation of [LocationServicesChecker].
  * Uses [LocationManagerCompat.isLocationEnabled] to determine if system location services
  * are enabled across minSdk 26 to API 36.
  */

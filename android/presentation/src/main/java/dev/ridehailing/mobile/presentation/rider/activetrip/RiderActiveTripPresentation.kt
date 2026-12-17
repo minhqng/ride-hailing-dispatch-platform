@@ -165,9 +165,8 @@ internal object RiderActiveTripPresentation {
     }
 
     /**
-     * Server matching stage as a zero-based expansion index. S1/S2 are explicit
-     * expansion stages; a rescue matching round (> 0) also means the search was
-     * widened. S0 or an absent stage is the initial radius.
+     * Server matching stage as a zero-based expansion index. S1/S2 are expansion stages; a
+     * rescue round (> 0) also means the search was widened.
      */
     fun matchingStageIndex(matchingStage: String?, matchingRound: Int): Int =
         when (matchingStage?.trim()?.uppercase(Locale.US)) {
@@ -211,10 +210,8 @@ internal object RiderActiveTripPresentation {
     }
 
     /**
-     * Chat opens once the Driver has accepted, as Grab and Uber do. The server
-     * already allows it while a Driver is only reserved, but that reservation
-     * can expire or be rejected: the Trip falls back to MATCHING and the chat
-     * answers CHAT_CLOSED, which read as "Chuyến đã kết thúc" mid-booking.
+     * Chat opens once the Driver has accepted. The server also allows it while a Driver is only
+     * reserved, but a reservation can expire and the chat then answers CHAT_CLOSED mid-booking.
      */
     fun canChat(state: RiderActiveTripUiState.Canonical): Boolean = when (state) {
         is RiderActiveTripUiState.Accepted,
@@ -443,13 +440,9 @@ internal object RiderActiveTripPresentation {
             ?.takeIf { it.isNotEmpty() }
 
     /**
-     * Arrival is the server's `arrivedAt` fact, never a state name.
-     *
-     * READY_TO_START is reachable straight from DRIVER_ACCEPTED when the
-     * payment saga authorizes the trip, with the driver still en route. The
-     * `arrivedAt` timestamp is the only value that proves the driver reached
-     * the pickup point; DRIVER_ARRIVED also carries it, and is kept for older
-     * snapshots that predate the timestamp being projected.
+     * Arrival is the server's `arrivedAt` fact, not a state name: READY_TO_START can follow
+     * DRIVER_ACCEPTED while the driver is still en route. DRIVER_ARRIVED also carries the
+     * timestamp and covers older snapshots that predate it.
      */
     private fun hasArrived(info: RiderActiveTripUiState.ActiveTripInfo): Boolean =
         !info.arrivedAt.isNullOrBlank() || info.state == "DRIVER_ARRIVED"

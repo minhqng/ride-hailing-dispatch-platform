@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Recovery routing table proofs (A-W13-M01, docs/05A §17.3).
+ * Recovery routing table tests (,.
  *
  * Every canonical server state has exactly one destination; unknown or null
  * states fail closed; only canonical terminal states clear the recovery marker.

@@ -7,11 +7,10 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Driver.Application;
 
 /// <summary>
-/// W7 Driver-owned persisted GoOffline primitive (B-W07-01; docs/01 §6.5).
-/// Competes with <c>ReserveDriver</c> over AVAILABLE under the same
-/// single-row lock: exactly one of them wins per version, the loser
-/// observes the winner's committed row and conflicts — never a silent
-/// last-writer overwrite, never a detached RESERVED driver.
+/// Persisted GoOffline command. Competes with <c>ReserveDriver</c> over AVAILABLE under the
+/// same single-row lock: exactly one wins per version, and the loser observes the winner's
+/// committed row and conflicts. Never a silent last-writer overwrite or a detached RESERVED
+/// driver.
 /// </summary>
 public sealed class GoOfflineService
 {
@@ -95,12 +94,10 @@ public sealed class GoOfflineService
                     !GoOnlineService.MatchesSessionEpoch(row, command.DeviceSessionId, command.SessionEpoch))
                     return new GoOfflineOutcome.StaleCommand("lifecycle-session-retired");
 
-                // 2. Already OFFLINE → replay-safe success, no second lifecycle
-                //    transition. A strictly newer same-session command still
-                //    persists its ordering guard under the held row lock
-                //    (W7-RR-02): a newer authenticated GoOffline must fence out
-                //    delayed in-flight GoOnline commands that would otherwise
-                //    resurrect the Driver from below the latest known command.
+                // 2. Already OFFLINE → replay-safe success, no second lifecycle transition.
+                //    A strictly newer same-session command still persists its ordering guard
+                //    under the held row lock, so a newer GoOffline fences out delayed
+                //    in-flight GoOnline commands that would otherwise resurrect the Driver.
                 if (row.Status == DriverStatus.Offline)
                 {
                     if (command is not null && IsStaleOfflineCommand(row, command))
@@ -272,22 +269,19 @@ public sealed class GoOfflineService
     }
 
     /// <summary>
-    /// W7-RR-02: under the held PostgreSQL row lock, a strictly newer
-    /// same-session GoOffline received while the row is already OFFLINE may
-    /// advance the durable command fence. This is a command-ordering update,
-    /// not a second lifecycle transition: the aggregate status/version and
-    /// reservation identity stay untouched, only the latest-accepted command
-    /// identity moves forward so a delayed lower-sequence GoOnline can never
-    /// be evaluated as new.
+    /// Under the held row lock, a strictly newer same-session GoOffline received while the
+    /// row is already OFFLINE advances the durable command fence. This is a command-ordering
+    /// update, not a second lifecycle transition: status, version and reservation identity
+    /// stay untouched, so a delayed lower-sequence GoOnline is never evaluated as new.
     /// </summary>
     private static bool CanAdvanceOfflineFence(
         GoOnlineService.LifecycleDriverRow row,
         DriverLifecycleCommand command)
     {
         // Only a complete established fence carries the authoritative bound
-        // session. An absent W6 fence keeps the legacy recovery rules (no new
-        // bootstrap is invented for already-OFFLINE rows); a partial tuple is
-        // corruption and was already rejected as stale above.
+        // session. An absent fence keeps the legacy recovery rules (no new bootstrap is
+        // invented for already-OFFLINE rows); a partial tuple is corruption and was already
+        // rejected as stale above.
         if (!GoOnlineService.HasCompleteLifecycleFence(row))
             return false;
         if (!string.Equals(row.LifecycleSessionId, command.DeviceSessionId, StringComparison.Ordinal))
@@ -338,9 +332,8 @@ public sealed class GoOfflineService
         out string reason)
     {
         reason = string.Empty;
-        // Only an entirely absent W6 fence is eligible for the one-way
-        // AVAILABLE -> OFFLINE bootstrap. Partial tuples are corruption, not
-        // legacy state, and must not be silently reinitialized.
+        // Only an entirely absent fence is eligible for the one-way AVAILABLE -> OFFLINE
+        // bootstrap. Partial tuples are corruption and must not be silently reinitialized.
         if (GoOnlineService.HasAbsentLifecycleFence(row))
             return true;
         if (!GoOnlineService.HasCompleteLifecycleFence(row))

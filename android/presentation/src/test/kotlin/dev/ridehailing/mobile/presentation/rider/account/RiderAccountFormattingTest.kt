@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * The account header may only repeat a session display name supplied by
- * composition. These proofs keep the fallback brand copy and initials stable;
+ * composition. These tests keep the fallback brand copy and initials stable;
  * no test supplies a fabricated profile.
  */
 class RiderAccountFormattingTest {

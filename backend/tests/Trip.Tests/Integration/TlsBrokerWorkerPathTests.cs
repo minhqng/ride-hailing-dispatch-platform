@@ -28,17 +28,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-/// <summary>
-/// F-03 production proof: the real Trip, Payment and Driver workers are
-/// started through their production Program/DI registration against one
-/// RabbitMQ broker that requires TLS, uses a non-default virtual host and a
-/// test CA. The canonical durable path must complete end to end:
-/// DriverAccepted -> Driver outbox -> broker -> Trip Saga -> AuthorizePayment
-/// -> Payment worker -> Payment result -> Trip ReadyToStart.
-///
-/// No connection options are constructed here: every worker builds its
-/// factory through the shared production adapter.
-/// </summary>
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TlsBrokerWorkerPathTests(TripPostgresFixture fixture)
 {

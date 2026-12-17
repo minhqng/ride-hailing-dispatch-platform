@@ -1,17 +1,18 @@
-# Pull request
+## Summary
 
-## Affected flow
+<!-- What changes and why. Link the issue if there is one. -->
 
-## Affected `RHI-*` / `ARCH-RH-*` (or `n/a` for pure foundation)
+## Affected area
 
-## Authority owner
+- [ ] Android app
+- [ ] Backend service(s):
+- [ ] Infrastructure / deployment / CI
+- [ ] Documentation
 
-## Stable logical identity (or `n/a`)
+## How it was tested
 
-## Timeout / UNKNOWN behavior (or `n/a`)
+<!-- Commands run, devices/emulators used, manual steps. -->
 
-## Retry owner (or `n/a`)
+## Notes for reviewers
 
-## Tests / evidence
-
-## Second reviewer
+<!-- Configuration or migration steps, risks, follow-ups. Leave empty if none. -->

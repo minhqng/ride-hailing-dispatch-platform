@@ -8,12 +8,9 @@ using StackExchange.Redis;
 namespace Matching.Infrastructure;
 
 /// <summary>
-/// Narrow discovery outcome. Redis failure is infrastructure uncertainty
-/// (<see cref="DependencyUnavailable"/>), never an empty candidate set and
-/// never NO_DRIVER (03 REL-12). A bounded scan that hits its hard limit
-/// without exhausting the radius is <see cref="Incomplete"/>: partial raw
-/// candidates, truthfully truncated — never complete absence. No durable
-/// effect exists in Slice 1.
+/// Discovery outcome. A Redis failure is <see cref="DependencyUnavailable"/>, never an empty
+/// candidate set or NO_DRIVER. A scan that hits its hard limit before exhausting the radius is
+/// <see cref="Incomplete"/>: truncated candidates, never complete absence.
 /// </summary>
 public abstract record DiscoveryOutcome
 {
@@ -23,11 +20,9 @@ public abstract record DiscoveryOutcome
         TimeSpan QueryDuration) : DiscoveryOutcome;
 
     /// <summary>
-    /// The hard scan bound (<see cref="MatchingPolicy.MaxDiscoveryScan"/>) was
-    /// reached before radius exhaustion, so unscanned members may exist.
-    /// Carries the truncated raw candidates plus the materialized row count.
-    /// Callers must not rank or present this as exhaustive, and must never
-    /// interpret it as NO_DRIVER or authoritative absence.
+    /// The scan bound (<see cref="MatchingPolicy.MaxDiscoveryScan"/>) was reached before radius
+    /// exhaustion. Carries the truncated candidates and row count; never interpret it as
+    /// NO_DRIVER or as exhaustive.
     /// </summary>
     public sealed record Incomplete(
         IReadOnlyList<RawCandidate> Candidates,
@@ -39,37 +34,26 @@ public abstract record DiscoveryOutcome
 }
 
 /// <summary>
-/// Redis GEO candidate discovery (B-W05-01): bounded closest-first GEOSEARCH
-/// over the W4 derived projection, then bounded-batched metadata reads.
-/// Advisory only — the GEO search plus later HGETALL reads are not one atomic
-/// snapshot, which is acceptable because Redis is discovery (W6 Driver
-/// authority revalidates per RHI-007) and handling is fail-closed: unparsable
-/// members are dropped, never fabricated.
+/// Redis GEO candidate discovery: a bounded closest-first GEOSEARCH over the Driver projection,
+/// then batched metadata reads. Advisory only: the GEO search and the HGETALL reads are not one
+/// atomic snapshot, and Driver authority revalidates at reservation. Unparsable members are
+/// dropped, never fabricated.
 ///
-/// Bounding model (F1): one GEOSEARCH with COUNT = MaxDiscoveryScan (never ANY,
-/// so results stay closest-first deterministic) bounds GEO rows materialized;
-/// metadata reads are one HGETALL per materialized row, issued in fixed-size
-/// batches bounding in-flight operations. Fewer rows than requested proves
-/// radius exhaustion (complete); exactly the requested count means unscanned
-/// members may exist (Incomplete, never NO_DRIVER).
+/// One GEOSEARCH with COUNT = MaxDiscoveryScan (never ANY, so results stay closest-first
+/// deterministic) bounds the rows; metadata is one HGETALL per row in fixed-size batches. Fewer
+/// rows than requested means the radius is exhausted; exactly the requested count means more
+/// members may exist (Incomplete, never NO_DRIVER). Redis may still traverse radius matches
+/// server-side to pick the closest.
 ///
-/// Server-work honesty: COUNT bounds returned rows and all client-side fan-out,
-/// but Redis may still traverse radius matches to select the closest ones.
-/// No O(1) server-CPU claim is made; the repair eliminates the pathological
-/// 1-request-to-N-application-commands fan-out, not server traversal.
-///
-/// Key/field names copy the stable W4 contract values
-/// (driver:candidates, driver:projection:{id}, derivedStatus,
-/// aggregateVersion, capturedAt). No Driver assembly reference by design.
+/// Key and field names copy the Driver projection contract (driver:candidates,
+/// driver:projection:{id}, derivedStatus, aggregateVersion, capturedAt) without referencing the
+/// Driver assembly.
 /// </summary>
 public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
 {
     public const string CandidatesGeoKey = "driver:candidates";
 
-    /// <summary>
-    /// Maximum simultaneous metadata reads. Fixed (not request-controlled);
-    /// bounds in-flight HGETALL operations per computation.
-    /// </summary>
+    /// <summary>Maximum simultaneous metadata reads per computation.</summary>
     public const int MetadataBatchSize = 50;
 
     private readonly IConnectionMultiplexer _mux;
@@ -82,11 +66,8 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
     public static string MetaKey(string driverId) => $"driver:projection:{driverId}";
 
     /// <summary>
-    /// Discovers raw candidates near (<paramref name="latitude"/>,
-    /// <paramref name="longitude"/>). Cancellation is the caller's: a
-    /// requested <paramref name="ct"/> propagates as
-    /// <see cref="OperationCanceledException"/>, never mapped to a business
-    /// result; a dependency timeout surfaces as
+    /// Discovers raw candidates near the given point. Caller cancellation propagates as
+    /// <see cref="OperationCanceledException"/>; a dependency timeout surfaces as
     /// <see cref="DiscoveryOutcome.DependencyUnavailable"/>.
     /// </summary>
     public async Task<DiscoveryOutcome> DiscoverAsync(
@@ -115,11 +96,9 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         try
         {
             ct.ThrowIfCancellationRequested();
-            // Bounded closest-first scan: COUNT caps materialized rows; WITHOUT ANY
-            // Redis still selects the closest members deterministically. Freshness
-            // filtering happens after discovery, but truncation is represented as
-            // Incomplete (never complete-empty), so a stale-saturated cap cannot
-            // silently hide farther eligible candidates.
+            // COUNT caps materialized rows (no ANY, so the closest members are selected
+            // deterministically). Freshness filtering happens after discovery, but truncation is
+            // reported as Incomplete so a stale-saturated cap cannot hide farther candidates.
             geo = await db.ExecuteAsync(
                 "GEOSEARCH",
                 CandidatesGeoKey,
@@ -161,9 +140,8 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
             new KeyValuePair<string, object?>("outcome", "ok")));
 
         var members = ParseGeoMembers(geo, out int malformed);
-        // Completion detection: fewer rows than requested proves radius exhaustion
-        // for this query shape. Exactly the requested count means members beyond
-        // the bound may exist (advisory consistency applies either way).
+        // Fewer rows than requested proves radius exhaustion; exactly the requested count
+        // means members beyond the bound may exist.
         int scannedMembers = members.Count + malformed;
         bool scanComplete = scannedMembers < policy.MaxDiscoveryScan;
         ct.ThrowIfCancellationRequested();
@@ -172,9 +150,7 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
         int corrupt = malformed;
         try
         {
-            // Bounded batches: at most MetadataBatchSize simultaneous HGETALLs.
-            // Each member is read exactly once (single bounded pass, no re-fetch).
-            // No Task.Run: Redis async I/O only.
+            // At most MetadataBatchSize simultaneous HGETALLs; each member is read once.
             for (int offset = 0; offset < members.Count; offset += MetadataBatchSize)
             {
                 ct.ThrowIfCancellationRequested();
@@ -249,12 +225,9 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
     };
 
     /// <summary>
-    /// Single dependency-failure mapping shared by both discovery phases and by
-    /// deterministic tests. TimeoutException is matched BEFORE RedisException
-    /// because StackExchange.Redis 3.3.1 reports command timeouts as
-    /// RedisTimeoutException, which derives from System.TimeoutException — not
-    /// from RedisException — so a RedisException-only catch would let true
-    /// timeouts escape as unhandled exceptions.
+    /// Shared dependency-failure mapping. TimeoutException is matched before RedisException
+    /// because StackExchange.Redis reports command timeouts as RedisTimeoutException, which
+    /// derives from TimeoutException, not RedisException.
     /// </summary>
     internal static string ClassifyDependencyFailure(Exception ex) => ex switch
     {
@@ -314,21 +287,15 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
     }
 
     /// <summary>
-    /// One member metadata read. A null <see cref="Hash"/> with
-    /// <see cref="Corrupt"/> means the member alone is unusable (missing or
-    /// unparsable shape, including a wrong-typed metadata key); connection-wide
-    /// failures are never represented here — they bubble to the caller.
+    /// One member metadata read. A null <see cref="Hash"/> with <see cref="Corrupt"/> means only
+    /// this member is unusable; connection-wide failures bubble to the caller.
     /// </summary>
     private sealed record MemberRead(HashEntry[]? Hash, bool Corrupt);
 
     /// <summary>
-    /// Reads one member hash with narrow per-member isolation. Only a
-    /// wrong-typed metadata key (RedisServerException carrying WRONGTYPE) is
-    /// member-local corruption: it degrades that member, never the radius.
-    /// Every other Redis failure (connection loss, timeout, unexpected server
-    /// error) bubbles as a whole-discovery dependency failure, so an outage
-    /// can never masquerade as a complete empty candidate set. The GEO index
-    /// itself is untouched by this isolation and still fails whole-discovery.
+    /// Reads one member hash. Only a WRONGTYPE server error is member-local corruption; every
+    /// other Redis failure bubbles as a whole-discovery failure so an outage can never look like
+    /// an empty candidate set.
     /// </summary>
     private static async Task<MemberRead> ReadOneAsync(IDatabase db, string key)
     {
@@ -343,19 +310,15 @@ public sealed class CandidateDiscoveryAdapter : ICandidateDiscoverySource
     }
 
     /// <summary>
-    /// Member-vs-whole failure decision, single-sourced for the
-    /// <see cref="ReadOneAsync"/> catch filter and deterministic tests. Only
-    /// WRONGTYPE server errors are member-local; everything else stays
-    /// whole-discovery. Narrow by construction: broadening this predicate
-    /// could turn an outage into a false complete-empty result.
+    /// Member-vs-whole failure decision. Only WRONGTYPE is member-local; keep it narrow, since
+    /// broadening it could turn an outage into a false empty result.
     /// </summary>
     internal static bool IsIsolatedMemberFailure(Exception ex) =>
         ex is RedisServerException server && IsWrongType(server);
 
     /// <summary>
-    /// Maps one GEO member plus its projection hash to a raw candidate.
-    /// Returns null (fail-closed drop) when metadata is missing or malformed.
-    /// Versions are never invented; capability is absent in the W4 projection.
+    /// Maps one GEO member plus its projection hash to a raw candidate, or null (fail-closed)
+    /// when metadata is missing or malformed. Versions are never invented.
     /// </summary>
     private static RawCandidate? MapMember(GeoMember member, MemberRead read)
     {

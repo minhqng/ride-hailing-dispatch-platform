@@ -5,7 +5,7 @@ namespace Trip.Infrastructure.Persistence;
 
 // Trip-owned persistence boundary. Owns ONLY Trip schema inside trip_db:
 // Trip aggregates and their local recovery/outbox state; no foreign service tables.
-// Cross-service writes are forbidden (docs/01 §2.4); other services are
+// Cross-service writes are forbidden; other services are
 // reached through explicit contracts, never through this context.
 public sealed class TripDbContext : DbContext
 {
@@ -31,10 +31,10 @@ public sealed class TripDbContext : DbContext
 
     public DbSet<TripOutboxMessage> Outbox => Set<TripOutboxMessage>();
 
-    // One durable authorization per Trip: W11 permits at most one rescue cycle.
+    // One durable authorization per Trip: Ride Rescue permits at most one rescue cycle.
     public DbSet<TripReplacementAdmission> ReplacementAdmissions => Set<TripReplacementAdmission>();
 
-    // W12 current-assignment pickup challenges (history retained; one current
+    // Current-assignment pickup challenges (history retained; one current
     // pointer on trips).
     public DbSet<TripPickupChallenge> PickupChallenges => Set<TripPickupChallenge>();
 
@@ -48,8 +48,8 @@ public sealed class TripDbContext : DbContext
     // Scheduling worker; never a second Trip state machine.
     public DbSet<ScheduledRideRecord> ScheduledRides => Set<ScheduledRideRecord>();
 
-    // Driver-attested cash collection fact: at most one row per Trip, ever
-    // (canonical financial contract §c.1). Read surfaces re-derive CASH money
+    // Driver-attested cash collection fact: at most one row per Trip, ever.
+    // Read surfaces re-derive CASH money
     // truth from this row; nothing mutates it after commit.
     public DbSet<TripCashCollection> CashCollections => Set<TripCashCollection>();
 
@@ -325,10 +325,8 @@ public sealed class TripDbContext : DbContext
         {
             entity.ToTable("cash_collections", t => t.HasCheckConstraint(
                 "ck_cash_collections_amount_nonnegative", "collected_amount_minor >= 0"));
-            // One durable attestation per Trip: the first confirmation is the
-            // immutable money fact (contract §c.1; correction paths are not
-            // invented — OD-5). operation_id is unique so the same client
-            // operation can only replay.
+            // One durable attestation per Trip: the first confirmation is the immutable money fact; no
+            // correction path exists. operation_id is unique so the same client operation can only replay.
             entity.HasKey(x => x.TripId);
             entity.Property(x => x.TripId).HasColumnName("trip_id");
             entity.Property(x => x.OperationId).HasColumnName("operation_id");
@@ -382,9 +380,9 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.Version).HasColumnName("version").IsConcurrencyToken();
             entity.Property(r => r.CreatedAt).HasColumnName("created_at");
             entity.Property(r => r.UpdatedAt).HasColumnName("updated_at");
-            // Slice-1 authority columns: nullable migration bridge for W3 rows
-            // (see TripRecord). Coordinates use double precision; money uses
-            // bigint minor units; timestamps are timestamptz (UTC).
+            // Authority columns are nullable as a migration bridge for legacy rows (see TripRecord).
+            // Coordinates use double precision; money uses bigint minor units; timestamps are
+            // timestamptz (UTC).
             entity.Property(r => r.PickupLatitude).HasColumnName("pickup_latitude");
             entity.Property(r => r.PickupLongitude).HasColumnName("pickup_longitude");
             entity.Property(r => r.DropoffLatitude).HasColumnName("dropoff_latitude");
@@ -419,14 +417,14 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.FareTaxMode).HasColumnName("fare_tax_mode").HasMaxLength(16);
             entity.Property(r => r.FareCommissionMinor).HasColumnName("fare_commission_minor");
             entity.Property(r => r.FareDriverNetMinor).HasColumnName("fare_driver_net_minor");
-            // W05 assignment/payment reference: nullable driver/reservation pair
+            // Assignment/payment reference: nullable driver/reservation pair
             // (both null or both set), non-nullable authorization flag, nullable
             // operation key. No CHECK that would freeze future lifecycle vocabulary.
             entity.Property(r => r.AssignedDriverId).HasColumnName("assigned_driver_id").HasMaxLength(128);
             entity.Property(r => r.ReservationId).HasColumnName("reservation_id");
             entity.Property(r => r.IsPaymentAuthorized).HasColumnName("is_payment_authorized");
             entity.Property(r => r.PaymentOperationKey).HasColumnName("payment_operation_key").HasMaxLength(128);
-            // W11 Ride Rescue lineage survives process death and redelivery.
+            // Ride Rescue lineage survives process death and redelivery.
             entity.Property(r => r.RescueCount).HasColumnName("rescue_count");
             entity.Property(r => r.PickupContextRevokedAt).HasColumnName("pickup_context_revoked_at");
             entity.Property(r => r.CurrentPickupChallengeId).HasColumnName("current_pickup_challenge_id");
@@ -449,7 +447,7 @@ public sealed class TripDbContext : DbContext
             entity.Property(r => r.OnlinePaidAt).HasColumnName("online_paid_at");
             entity.Property(r => r.OnlinePaymentSessionId).HasColumnName("online_payment_session_id");
 
-            // Slice-2 one-active-Rider defense (RHI-031): the database is the
+            // One-active-Rider defense: the database is the
             // final authority, not the application pre-check. A partial unique
             // index on rider_id covers every non-terminal state; terminal
             // COMPLETED/CANCELLED/MATCH_FAILED rows leave the slot. Unknown
@@ -463,7 +461,7 @@ public sealed class TripDbContext : DbContext
         modelBuilder.Entity<RideCreateKey>(entity =>
         {
             entity.ToTable("ride_create_keys");
-            // Mechanical uniqueness identity (IMPLEMENTATION DECISION):
+            // Mechanical uniqueness identity:
             // authenticated RiderId + Idempotency-Key. Unrelated Riders never
             // collide; one Rider's logical operation is stable across retry.
             entity.HasKey(r => new { r.RiderId, r.IdempotencyKey });

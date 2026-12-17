@@ -2,7 +2,6 @@ using Matching.Tests.Fixtures;
 
 namespace Matching.Tests;
 
-// B-W03-05: seed is deterministic and stable. No ranking logic here (W05).
 public sealed class SeedTests
 {
     [Fact]

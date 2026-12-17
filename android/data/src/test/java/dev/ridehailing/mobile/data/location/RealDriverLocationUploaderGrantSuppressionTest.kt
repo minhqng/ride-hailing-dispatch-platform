@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Diagnosability proof for the `canUpload` gate.
+ * Diagnosability test for the `canUpload` gate.
  *
  * A sample whose Driver session grant is no longer current must still never be
  * transmitted — the fence is not weakened here. What changes is that the drop

@@ -6,9 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 
 /**
- * Domain port for accepting captured location telemetry into the upload seam (D-W05-02, docs/02 §7.5).
- *
- * Classification: PROPOSED_D_DOMAIN_DECISION
+ * Domain port for accepting captured location telemetry into the upload seam.
  *
  * Invariants:
  * - Free of Android SDK, Retrofit, OkHttp, or Service types.

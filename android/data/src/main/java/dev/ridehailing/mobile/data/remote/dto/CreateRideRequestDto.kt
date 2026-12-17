@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.data.remote.dto
 import kotlinx.serialization.Serializable
 
 /**
- * CreateRide request wire DTO (TripContracts.cs CreateRideBody, A-W04-M01).
+ * CreateRide request wire DTO (TripContracts.cs CreateRideBody).
  * Carries only Rider-controlled ride intent; riderId/tripId/state/version/fare/Driver
  * never come from the client (backend derives Rider identity from auth context).
  *

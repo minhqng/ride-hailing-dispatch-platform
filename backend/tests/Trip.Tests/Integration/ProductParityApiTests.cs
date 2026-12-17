@@ -11,9 +11,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for the product-parity surface: commercial create,
-// quote redemption, arrival-snapshot fields, rating, receipt, history and
-// driver earnings. Test auth is the existing test-only header scheme.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
 {
@@ -240,7 +237,6 @@ public sealed class ProductParityApiTests : IClassFixture<TripApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, tampered.StatusCode);
         Assert.Equal("QUOTE_INVALID", Str(await BodyAsync(tampered), "code"));
 
-        // Expired quote evidence is rejected before any write.
         var expiredRider = Rider();
         using var expiredClient = Client(expiredRider);
         var expiredId = Guid.NewGuid();

@@ -18,14 +18,11 @@ jobs:
           distribution: temurin
           java-version: "17"
       - name: Set up Android SDK
-        # v4+ required: Google removed the obsolete `tools` SDK package
-        # (~Sep 2026), which v3 still references -> sdkmanager exit 1.
-        # v4 also runs on Node24 (clears this action's Node20 warning).
+        # v4+ required: v3 references the removed `tools` SDK package (sdkmanager exit 1).
         uses: android-actions/setup-android@v4
       - name: Install required SDK packages
-        # setup-android installs only platform-tools by default; the pinned
-        # compileSdk 37 / build-tools 36.0.0 must be installed explicitly.
-        # NOTE: the stable API-37 package path carries a `.0` suffix.
+        # setup-android installs only platform-tools by default; install the pinned
+        # compileSdk 37 / build-tools 36.0.0 explicitly (the API-37 path has a `.0` suffix).
         run: sdkmanager "platform-tools" "platforms;android-37.0" "platforms;android-36" "build-tools;36.0.0"
       - name: Gradle wrapper validation
         uses: gradle/wrapper-validation-action@v2
@@ -48,25 +45,15 @@ jobs:
         working-directory: android
         run: |
           set -euo pipefail
-          # COMPILE-ONLY / NON-DISTRIBUTABLE ARTIFACT.
-          #
-          # The distribution endpoint contract in app/build.gradle.kts makes
-          # `gatewayBaseUrl` and `identityBaseUrl` mandatory and fails the build
-          # for missing, blank, malformed, non-HTTPS, credentials-bearing,
-          # loopback/emulator, quick-tunnel and placeholder values. CI supplies
-          # the RFC 2606 reserved `ci.invalid` sentinel deliberately: it can
-          # never resolve, so this job proves the R8 pipeline end to end without
-          # producing anything that could be shipped. The APK built here is NOT a
-          # release candidate and is NOT uploaded as an artifact.
-          #
-          # Force the optimization task to execute instead of accepting a cached
-          # or up-to-date artifact as proof. pipefail propagates Gradle's exit.
+          # Compile-only build, never distributed. app/build.gradle.kts requires valid HTTPS
+          # endpoints for release builds; CI passes the unresolvable `ci.invalid` sentinel
+          # so the R8 pipeline is exercised without producing a shippable APK.
+          # Rerun tasks so R8 really executes; pipefail propagates Gradle's exit code.
           ./gradlew :app:assembleRelease \
             -PgatewayBaseUrl=https://ci.invalid/ \
             -PidentityBaseUrl=https://ci.invalid/ \
             --rerun-tasks --no-build-cache --no-daemon --console=plain 2>&1 | tee release-build.log
-          # Full-line match: SKIPPED, UP-TO-DATE, FROM-CACHE, FAILED, and longer
-          # task-name substrings must not satisfy this proof.
+          # Full-line match so SKIPPED / UP-TO-DATE / FROM-CACHE / FAILED do not pass.
           grep -Fxq '> Task :app:minifyReleaseWithR8' release-build.log
       - name: Verify optimized release output
         working-directory: android
@@ -96,7 +83,7 @@ jobs:
           fi
           grep -q '^dev\.ridehailing\.' "$usage"
           grep -q "dev.ridehailing.mobile.MainActivity" app/build/outputs/mapping/release/seeds.txt
-          # Read the whole listing so grep never closes the pipe early (SIGPIPE/141).
+          # Read the whole listing so grep never closes the pipe early (SIGPIPE).
           entries="$(unzip -Z1 "$apk")"
           grep -qx "classes.dex" <<<"$entries"
           grep -qx "resources.arsc" <<<"$entries"
@@ -105,9 +92,7 @@ jobs:
             exit 1
           fi
           echo "Optimized release APK: $(stat -c%s "$apk") bytes"
-          # mapping.txt carries original symbols. Do not upload it to a public
-          # artifact store; retain it in the protected release process for
-          # crash-stack retracing under the approved access/retention policy.
+          # mapping.txt carries original symbols; never upload it to a public artifact store.
           echo "Mapping kept in workflow workspace only (not uploaded)."
       - name: Forbidden dependency check
         working-directory: android
@@ -118,7 +103,4 @@ jobs:
         with:
           name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          # Only the DEBUG APK is published. The release APK produced above is a
-          # compile-only proof built against the non-resolvable ci.invalid
-          # sentinel; it is deliberately never uploaded, and neither mapping.txt
-          # nor any release output leaves this job's workspace.
+          # Only the debug APK is published; release output and mapping.txt stay in the workspace.

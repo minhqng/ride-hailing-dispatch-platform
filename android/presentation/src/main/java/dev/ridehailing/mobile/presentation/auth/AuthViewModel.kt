@@ -17,13 +17,13 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * State holder for login and registration (D-W02-04, docs/02 §3.1).
+ * State holder for login and registration.
  *
  * Production rules:
  * - Login is accountIdentifier + password; registration carries role and an
  *   optional display name.
  * - The role and driver approval always come from the Identity response
- *   (RHI-019); nothing is fabricated locally.
+ *  ; nothing is fabricated locally.
  * - A pending Driver never emits [authenticatedRole], so navigation and
  *   Driver commands stay fail-closed while the waiting state is shown.
  */

@@ -154,7 +154,6 @@ public sealed class DriverTripLocationTests(DriverPostgresFixture pg) : IAsyncLi
     [InlineData(DriverRowStatuses.Offline)]
     public async Task Offline_still_rejects_a_valid_current_session(string status)
     {
-        // contracts/01 §11.2: no silent offline background tracking.
         var id = await Seed(status);
         var grant = (await Recovery().RecoverAsync(id, new(Guid.NewGuid(), 0, 9))).Grant!;
         Assert.Equal(DriverLocationIngressStatus.StateConflict,
@@ -167,11 +166,6 @@ public sealed class DriverTripLocationTests(DriverPostgresFixture pg) : IAsyncLi
         Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
     }
 
-    // contracts/01 §10.4 (state and location are separate dimensions) and §6.14
-    // (accepted location order + consistent GEO recomputation): a RESERVED
-    // Driver may advance location metadata under the existing fences while its
-    // derived status stays RESERVED, GEO stays absent, and the reservation,
-    // assignment and version are untouched.
     [Fact]
     public async Task Reserved_location_sample_advances_only_metadata_and_never_geo_or_assignment()
     {
@@ -221,13 +215,10 @@ public sealed class DriverTripLocationTests(DriverPostgresFixture pg) : IAsyncLi
         Assert.Equal("RESERVED", meta.Single(x => x.Name == "derivedStatus").Value.ToString());
         Assert.Equal("9", meta.Single(x => x.Name == "aggregateVersion").Value.ToString());
         Assert.Equal("1", meta.Single(x => x.Name == "sequenceNo").Value.ToString());
-        // Stored capturedAt is the authoritative device capture time, never the
-        // server receipt time.
         Assert.Equal(capturedAt, DateTime.Parse(
             meta.Single(x => x.Name == "capturedAt").Value.ToString(),
             System.Globalization.CultureInfo.InvariantCulture,
             System.Globalization.DateTimeStyles.AdjustToUniversal));
-        // contracts/01 §10.4: a location sample never resurrects RESERVED into GEO.
         Assert.Null(await redis.Db.SortedSetScoreAsync(redis.GeoKey, id));
 
         // The existing fences still apply to RESERVED: superseded session,

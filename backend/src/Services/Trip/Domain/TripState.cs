@@ -1,6 +1,6 @@
 namespace Trip.Domain;
 
-// Canonical Trip lifecycle vocabulary (docs/01 §3.2).
+// Canonical Trip lifecycle vocabulary.
 //
 // The enum member names are C# conventions; the canonical wire/storage names
 // are the UPPER_SNAKE strings owned by TripStateRules. Persistence stores the
@@ -21,11 +21,11 @@ public enum TripState
     DriverArrived = 9,
 }
 
-// Structural Trip-state policy owned by Slice 1 (docs/01 §3.2, RHI-004).
+// Structural Trip-state policy.
 //
 // This guard knows ONLY terminal monotonicity: a terminal Trip never returns
 // to an active state. Per-transition business legality (who may move MATCHING
-// to DRIVER_RESERVED, when cancel is legal, ...) belongs to W5 intent methods,
+// to DRIVER_RESERVED, when cancel is legal, ...) belongs to the Trip intent methods,
 // which will call Trip.TransitionTo after their own precondition checks.
 public static class TripStateRules
 {

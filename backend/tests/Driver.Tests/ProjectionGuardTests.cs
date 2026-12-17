@@ -3,16 +3,11 @@ using Driver.Infrastructure;
 
 namespace Driver.Tests;
 
-// B-W04-05/06/07: metadata shape + reorder guards (RHI-011/012).
-// Pure ordering predicates mirror the server-side function; executable
-// real-Redis proof lives in DriverProjectionRedisTests. The shape test below
-// is supplementary structure evidence, not atomicity proof.
 public sealed class ProjectionGuardTests
 {
     [Fact]
     public void OldVersion_DoesNotRegress()
     {
-        // v9 RESERVED then v8 AVAILABLE → stays RESERVED.
         Assert.True(ProjectionGuard.ShouldApplyState(8, 9));
         Assert.False(ProjectionGuard.ShouldApplyState(9, 8));
         Assert.False(ProjectionGuard.ShouldApplyState(9, 9));

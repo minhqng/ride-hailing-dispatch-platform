@@ -6,9 +6,6 @@ using Trip.Application;
 
 namespace Trip.Tests.Domain;
 
-// No-Docker proofs for the Trip -> Driver location authority adapter and the
-// wire shape the Rider map consumes. Absence is always null; malformed or
-// mismatched authority bodies throw rather than yielding a coordinate.
 public sealed class DriverAuthorityLocationClientTests
 {
     private static readonly DateTime CapturedAt =

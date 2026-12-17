@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * HTTP proofs for the Rider driver-profile read:
+ * HTTP tests for the Rider driver-profile read:
  * 200 -> nullable profile, 404 -> null (hide card), failure -> typed failure.
  */
 class RealTripRepositoryDriverProfileTest {

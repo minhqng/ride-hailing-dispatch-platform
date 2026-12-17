@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Structural terminal-monotonicity proof (RHI-004) without pretending W5
-// workflows exist: every terminal state x every active target must be rejected
-// with state, Version and fare unchanged. Uses the narrow internal domain seam.
 public sealed class TerminalMonotonicityTests
 {
     private static readonly DateTime CreatedAt = new(2026, 9, 30, 8, 0, 0, DateTimeKind.Utc);

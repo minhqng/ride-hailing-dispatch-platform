@@ -17,7 +17,7 @@ import org.junit.Test
 import retrofit2.Response
 
 /**
- * No-network proofs that the chat repository preserves the fixed wire contract
+ * No-network tests that the chat repository preserves the fixed wire contract
  * and normalizes `CHAT_CLOSED`/`CHAT_RATE_LIMITED`/`CHAT_DUPLICATE_KEY` into the
  * existing AppError taxonomy.
  */

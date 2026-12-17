@@ -3,7 +3,7 @@ plugins {
 }
 
 // :domain is pure Kotlin/JVM. It MUST NOT depend on the Android SDK, Compose,
-// maps, FCM, HTTP clients, databases, or DI frameworks (ARCH-RH-001).
+// maps, FCM, HTTP clients, databases, or DI frameworks.
 
 kotlin {
     jvmToolchain(17)

@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose proofs for the D-W13-11 user-visible recovery surface:
+ * Instrumented Compose tests for the user-visible recovery surface:
  * when local tracking enters [TrackingState.RecoveryRequired], the driver
  * sees the interrupted reason and retains an explicit, ordinarily-fenced
  * recovery action; while any mutation fence is held the recovery action is
@@ -59,7 +59,7 @@ class DriverTrackingRecoveryScreenTest {
         composeTestRule.setContent {
             RideHailingTheme {
                 // Tracking recovery belongs to the dispatch pane of the two
-                // canonical Driver home panes (docs/06 §3.6).
+                // canonical Driver home panes.
                 DriverHomeScreenContent(
                     uiState = recoveryUiState(),
                     onAction = { actions.add(it) },

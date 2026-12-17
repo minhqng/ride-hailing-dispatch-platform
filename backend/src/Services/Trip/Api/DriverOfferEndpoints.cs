@@ -7,7 +7,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Api;
 
-// Driver-facing offer surface (docs/02 §10.5: GET /driver-offers/current,
+// Driver-facing offer surface (GET /driver-offers/current,
 // POST /rides/{tripId}/reject). Trip owns the workflow projection and records
 // the reject/expiry outcome; Driver remains the sole reservation authority.
 public static class DriverOfferEndpoints

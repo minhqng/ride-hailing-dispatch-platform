@@ -117,7 +117,6 @@ public sealed class ProgressiveAuthorityTests(ReservationReconciliationFixture f
         Assert.Equal("UNKNOWN", unknown.ToProgressed()!.Status);
         Assert.Equal("FENCED", (await Workflow().OpenStageAsync(trip, 8, 1)).Kind);
         await Workflow().ObserveCancellationAsync(trip, 8, 21);
-        // Durable cancellation also fences claims even if the local test gate is stale.
         Assert.IsType<MatchingAttemptClaimOutcome.InvalidTransition>(await Claims.TryClaimAsync(trip, 8, 0));
         gate.Verdict = CandidateStartVerdict.NotPermitted;
         var reconciled = await Execution(authority).ReconcileAsync(trip, 8, 0, true);

@@ -19,7 +19,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for `POST /routing/route` against the production HTTP
+ * Repository tests for `POST /routing/route` against the production HTTP
  * stack. A failure never becomes an empty/straight-line route.
  */
 class RealRouteRepositoryTest {

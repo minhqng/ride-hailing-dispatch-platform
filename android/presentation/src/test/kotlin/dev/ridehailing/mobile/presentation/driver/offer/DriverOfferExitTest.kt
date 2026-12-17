@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Action-policy proofs for the Driver Offer detail surface: Reject/Expire are
+ * Action-policy tests for the Driver Offer detail surface: Reject/Expire are
  * hidden as soon as the offer is accepted, and an accepted offer exposes a
  * single Open-trip action instead.
  */

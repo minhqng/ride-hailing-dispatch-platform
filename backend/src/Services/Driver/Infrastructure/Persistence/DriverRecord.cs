@@ -1,8 +1,7 @@
 namespace Driver.Infrastructure.Persistence;
 
 /// <summary>
-/// Driver status vocabulary owned by the Driver service (W6).
-/// Stored uppercase; maps 1:1 to <see cref="Domain.DriverStatus"/>.
+/// Driver status vocabulary. Stored uppercase; maps 1:1 to <see cref="Domain.DriverStatus"/>.
 /// </summary>
 public static class DriverRowStatuses
 {
@@ -13,11 +12,10 @@ public static class DriverRowStatuses
 }
 
 /// <summary>
-/// One authoritative Driver row (docs/01 §3.1). The single-row
-/// <c>FOR UPDATE</c> lock on this table is the W6 contention control;
-/// the row carries the current reservation identity (R, T) and the
-/// monotonic version. No cross-service FK by design: Matching/Trip rows
-/// are reached through explicit contracts, never through this context.
+/// One authoritative Driver row. The single-row <c>FOR UPDATE</c> lock on this table is the
+/// contention control; the row carries the current reservation identity (R, T) and the
+/// monotonic version. No cross-service FK by design: Matching/Trip data is reached through
+/// explicit contracts, never through this context.
 /// </summary>
 public sealed class DriverRecord
 {
@@ -96,10 +94,8 @@ public sealed class DriverRecord
     }
 
     /// <summary>
-    /// Test/seed helper: an AVAILABLE driver at a known version with no
-    /// reservation identity. Production rows are created through the same
-    /// shape (future GoOnline paths own their transitions; W6 never
-    /// invents availability).
+    /// Test/seed helper: an AVAILABLE driver at a known version with no reservation
+    /// identity. Production rows are created through the same shape.
     /// </summary>
     public static DriverRecord Available(string driverId, int version, DateTime nowUtc) =>
         Create(driverId, DriverRowStatuses.Available, version, null, null, nowUtc);

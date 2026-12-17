@@ -4,13 +4,11 @@ import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRef
 import dev.ridehailing.mobile.domain.driver.offer.DriverOfferRepository
 
 /**
- * In-memory test double for [DriverOfferRepository] (D-W06-01).
- *
- * Classification: PROPOSED_D_DOMAIN_DECISION
+ * In-memory test double for [DriverOfferRepository].
  *
  * Invariants:
  * - Allowed ONLY in debug builds with explicit fixture configuration (config.isDebug && config.useFixtures).
- * - Enforces ARCH-RH-004: must NEVER be bound in production release builds.
+ * - must NEVER be bound in production release builds.
  * - Supports deterministic in-memory simulation of current offer present vs no-current-offer (null).
  * - Does NOT perform HTTP networking or mock wire endpoints.
  */

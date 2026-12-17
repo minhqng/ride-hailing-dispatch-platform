@@ -8,11 +8,6 @@ using Trip.Api;
 
 namespace Trip.Tests.Integration;
 
-// Host-level proofs over the real Program pipeline and the test-only auth
-// scheme, with a fake snapshot source instead of PostgreSQL. This keeps the
-// suite Docker-free while still exercising the authorization policies, the
-// stable error envelopes, ownership scoping, SSE headers and first-frame
-// framing. Stream timing/state transitions live in TripSnapshotStreamTests.
 public sealed class TripRealtimeEndpointTests : IDisposable
 {
     private static readonly Guid TripId = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -173,9 +168,6 @@ public sealed class TripRealtimeEndpointTests : IDisposable
         return json.RootElement.GetProperty("code").GetString() ?? string.Empty;
     }
 
-    // Terminal (COMPLETED) snapshots keep the host response finite: the
-    // stream emits one frame then closes, so this test does not wait for the
-    // production ten-minute bound.
     private sealed class FakeSource : ITripSnapshotStreamSource
     {
         public int Reads { get; private set; }

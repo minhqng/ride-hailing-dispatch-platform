@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** HTTP proofs for the Trip-owned Driver earnings projection. */
+/** HTTP tests for the Trip-owned Driver earnings projection. */
 class RealDriverRepositoryEarningsTest {
 
     private lateinit var server: MockWebServer

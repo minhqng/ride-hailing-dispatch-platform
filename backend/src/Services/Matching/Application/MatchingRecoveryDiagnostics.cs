@@ -13,9 +13,8 @@ public sealed record MatchingDetailedDiagnostic(Guid TripId, int MatchingRound, 
     int CandidateAttempts, IReadOnlyList<MatchingAttemptDiagnostic> Attempts, string Authority);
 
 /// <summary>
-/// Local read only diagnostics. No Trip recovery/assignment authority is
-/// inferred; the durable round/attempt ledger is the only source and Redis is
-/// never consulted. B-W12-M01 exposes this as a debug view only.
+/// Local read-only diagnostics from the durable round/attempt ledger only; Redis is never
+/// consulted. Exposed as a debug view.
 /// </summary>
 public sealed class MatchingRecoveryDiagnostics(DbContextOptions<MatchingDbContext> options)
 {

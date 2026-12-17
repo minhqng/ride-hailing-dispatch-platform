@@ -9,11 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Identity.Tests;
 
-/// <summary>
-/// End-to-end HTTP contract for the production identity slice against the real
-/// host and a real PostgreSQL container. No mocked persistence, no in-memory
-/// provider, no test authentication scheme.
-/// </summary>
 public sealed class IdentityApiTests : IClassFixture<IdentityTestHost>
 {
     private readonly IdentityTestHost _host;

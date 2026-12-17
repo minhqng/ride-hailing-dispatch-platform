@@ -38,19 +38,19 @@ import dev.ridehailing.mobile.presentation.navigation.production.ProductionTabSp
 import dev.ridehailing.mobile.presentation.toi.ToiAboutScreen
 
 /**
- * Type-safe Driver navigation graph (D-W02-01, D-W10-01).
+ * Type-safe Driver navigation graph.
  * Registers the five production TỚI v2 driver root tabs plus DriverOffer,
  * DriverTrip, and TripDetail destinations.
- * Invariant: Routes pass stable IDs only, never mutable domain aggregates (ARCH-RH-006).
+ * Invariant: Routes pass stable IDs only, never mutable domain aggregates.
  *
- * P1: the production [LocationServicesChecker] is supplied by `:app` so
+ * The production [LocationServicesChecker] is supplied by `:app` so
  * DriverHome re-observes the real OS Location Services state on resume.
  * Null (tests/previews) preserves the previous behavior: no auto-observation.
  *
- * D-W06-03: production DriverOffer destination constructs the real
+ * Production DriverOffer destination constructs the real
  * [DriverOfferViewModel] via [driverOfferViewModelFactory].
  *
- * D-W10-01 / D-W10-05: production DriverTrip destination constructs real
+ * Production DriverTrip destination constructs real
  * [DriverTripViewModel] via [driverTripViewModelFactory].
  *
  * TỚI v2 shell: every top-level driver tab is wrapped by the shared production

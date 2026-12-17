@@ -1,7 +1,7 @@
 namespace Trip.Infrastructure.Persistence;
 
 /// <summary>
-/// Durable Trip-owned authorization for exactly one W11 replacement round.
+/// Durable Trip-owned authorization for exactly one replacement round.
 /// Written in the same transaction that concludes the rescue, after the exact
 /// old release (and, when required, exact void) is conclusive. It is never a
 /// distributed lock: Matching must still obtain a fresh permission observation
@@ -19,7 +19,7 @@ public sealed class TripReplacementAdmission
     public string DriverId { get; set; } = "";
     public Guid ReservationId { get; set; }
 
-    /// <summary>Stable A-owned operation identity published as CausationId.</summary>
+    /// <summary>Stable operation identity published as CausationId.</summary>
     public Guid SourceOperationId { get; set; }
 
     /// <summary>Trip revision after the rescue conclusion, carried as AggregateVersion.</summary>

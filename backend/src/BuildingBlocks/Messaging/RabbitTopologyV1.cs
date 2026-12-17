@@ -67,7 +67,7 @@ public static class RabbitTopologyV1
     /// Queue-argument immutability: RabbitMQ cannot alter queue arguments on
     /// an existing queue, even when empty. A different retry delay fails with
     /// PRECONDITION_FAILED (406), leaving queued messages and their timers intact.
-    /// Changing delay requires an owner-coordinated migration; see infra/rabbitmq/README.md.
+    /// Changing the delay requires a coordinated queue migration.
     /// This declaration never deletes or recreates queues.
     /// </remarks>
     public static async Task DeclareAsync(IChannel channel, RetryPolicy retryPolicy, CancellationToken cancellationToken = default)

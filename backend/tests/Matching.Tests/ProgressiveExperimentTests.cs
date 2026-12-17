@@ -7,14 +7,6 @@ using Matching.Domain;
 
 namespace Matching.Tests;
 
-/// <summary>
-/// B-W13-M01…M05: frozen Driver datasets and a deterministic component-level
-/// comparison of the nearest-only experiment policy against the production
-/// progressive S0/S1/S2 policy. Both policies consume the identical dataset,
-/// trip set and authority rule; eligibility/ranking are the production
-/// implementations. This is a deterministic simulation, not a real HTTP or
-/// device measurement; no network latency is modeled.
-/// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class MatchingExperimentCollection
 {
@@ -228,10 +220,6 @@ public sealed class ProgressiveExperimentTests
                 staleExcluded += stale;
                 foreach (var candidate in candidates)
                 {
-                    // The primary baseline has the same maximum number of
-                    // authority attempts as the production progressive policy
-                    // (5+10+20); the uncapped series is a labeled sensitivity
-                    // check, not the primary comparison.
                     if (capped && attempts >= MaxAttemptsPerTrip) break;
                     attempts++;
                     if (authority.Attempt(trip.TripId, candidate.DriverId) == AuthorityOutcome.Reserved)

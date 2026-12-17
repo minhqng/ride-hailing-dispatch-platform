@@ -39,23 +39,18 @@ import org.junit.Test
 
 /**
  * Single-JVM Rider/Driver ViewModel lifecycle convergence over an in-memory
- * Trip authority. This is NOT two-device evidence and does not exercise HTTP,
- * a backend, an emulator or a device.
- *
- * Canonical D-W10-11 remains:
- *   TWO_DEVICE_EXECUTED: NO
- *   REASON: No actual two-device backend-integrated test was performed.
+ * Trip authority. It does not exercise HTTP, a backend, an emulator or a device.
  *
  * The test drives concurrent Rider and Driver presentation layers observing and
  * mutating a shared canonical Trip authority across the entire lifecycle:
- * 1. DRIVER_ACCEPTED -> 2. READY_TO_START -> 3. StartRide -> 4. IN_PROGRESS -> 5. CompleteRide -> 6. COMPLETED
+ * DRIVER_ACCEPTED -> READY_TO_START -> StartRide -> IN_PROGRESS -> CompleteRide -> COMPLETED
  *
  * Verifies critical safety invariants at the presentation/ViewModel layer:
- * - RHI-022: StartTrip requires current assignment, authorized payment and verified pickup challenge.
- * - RHI-006: Duplicate StartTrip is idempotent.
- * - RHI-004 / RHI-023: Duplicate CompleteTrip is idempotent; COMPLETED is terminal for physical ride.
- * - RHI-023: Payment capture review / delay does not roll back COMPLETED.
- * - D-W10-09 / D-W10-10: Location tracking remains active throughout trip and halts on offline.
+ * - StartTrip requires current assignment, authorized payment and verified pickup challenge.
+ * - Duplicate StartTrip is idempotent.
+ * - Duplicate CompleteTrip is idempotent; COMPLETED is terminal for physical ride.
+ * - Payment capture review / delay does not roll back COMPLETED.
+ * - Location tracking remains active throughout trip and halts on offline.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RiderDriverViewModelLifecycleConvergenceTest {
@@ -250,7 +245,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
 
         advanceUntilIdle()
 
-        // --- STAGE 1: DRIVER_ACCEPTED ---
+        // DRIVER_ACCEPTED ---
         val riderState1 = riderVm.uiState.value
         assertTrue("Rider sees Accepted", riderState1 is RiderActiveTripUiState.Accepted)
 
@@ -258,7 +253,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue("Driver sees Accepted", driverState1 is DriverTripUiState.Accepted)
         assertFalse("Driver cannot start ride before payment authorization", driverVm.canStartTrip)
 
-        // --- STAGE 2: READY_TO_START (D-W10-01) ---
+        // READY_TO_START ---
         // Payment authorized in backend Saga
         sharedAuthority.updatePaymentAuthorized()
 
@@ -274,13 +269,13 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue("Driver sees ReadyToStart (D-W10-01)", driverState2 is DriverTripUiState.ReadyToStart)
         assertFalse("Driver cannot start ride before pickup PIN challenge verification (D-W10-02, RHI-022)", driverVm.canStartTrip)
 
-        // --- STAGE 3: PICKUP VERIFICATION (D-W10-02) ---
+        // PICKUP VERIFICATION ---
         driverVm.setPickupVerificationForTesting(PickupVerificationState.Verified("pin-challenge-alpha", "1234"))
         advanceUntilIdle()
 
         assertTrue("Pickup verification unlocks StartTrip capability", driverVm.canStartTrip)
 
-        // --- STAGE 4: START RIDE -> IN_PROGRESS (D-W10-03, D-W10-05) ---
+        // START RIDE -> IN_PROGRESS ---
         driverVm.startRide()
         advanceUntilIdle()
 
@@ -288,7 +283,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue("Driver sees InProgress (D-W10-05)", driverState4 is DriverTripUiState.InProgress)
         assertEquals("IN_PROGRESS", sharedAuthority.currentTrip.state)
 
-        // Location tracking remains active during ON_TRIP (D-W10-09)
+        // Location tracking remains active during ON_TRIP
         assertTrue("Tracking active during ON_TRIP", trackingCoordinator.trackingState.value is TrackingState.Running)
 
         // Rider observes InProgress
@@ -296,12 +291,12 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         advanceUntilIdle()
         assertTrue("Rider sees InProgress", riderVm.uiState.value is RiderActiveTripUiState.InProgress)
 
-        // --- STAGE 5: DUPLICATE START IDEMPOTENCY (D-W10-04, RHI-006) ---
+        // DUPLICATE START IDEMPOTENCY ---
         driverVm.startRide()
         advanceUntilIdle()
         assertTrue("Duplicate Start is idempotent", driverVm.uiState.value is DriverTripUiState.InProgress)
 
-        // --- STAGE 6: COMPLETE RIDE -> COMPLETED (D-W10-06, D-W10-08) ---
+        // COMPLETE RIDE -> COMPLETED ---
         driverVm.completeRide()
         advanceUntilIdle()
 
@@ -317,18 +312,18 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         advanceUntilIdle()
         assertTrue("Rider sees Completed", riderVm.uiState.value is RiderActiveTripUiState.Completed)
 
-        // --- STAGE 7: DUPLICATE COMPLETE IDEMPOTENCY (D-W10-07, RHI-004) ---
+        // DUPLICATE COMPLETE IDEMPOTENCY ---
         driverVm.completeRide()
         advanceUntilIdle()
         assertTrue("Duplicate Complete is idempotent", driverVm.uiState.value is DriverTripUiState.Completed)
 
-        // --- STAGE 8: TERMINAL / OFFLINE TRACKING HALT (D-W10-10) ---
+        // TERMINAL / OFFLINE TRACKING HALT ---
         driverVm.onAction(DriverTripUiAction.DriverGoOffline())
         advanceUntilIdle()
         assertTrue("Tracking is stopped after driver goes offline", trackingCoordinator.trackingState.value is TrackingState.Stopped)
         assertEquals(DriverStatus.OFFLINE, driverRepo.state.status)
 
-        // --- STAGE 9: RHI-023 COMPLETED TERMINAL INTEGRITY ---
+        //  COMPLETED TERMINAL INTEGRITY ---
         // Physical ride remains COMPLETED regardless of later payment review
         assertEquals("COMPLETED", sharedAuthority.currentTrip.state)
     }
@@ -374,26 +369,26 @@ class RiderDriverViewModelLifecycleConvergenceTest {
 
         advanceUntilIdle()
 
-        // --- STAGE 1: Initial state: Ready to Start ---
+        // Initial state: Ready to Start ---
         assertTrue(riderVm.uiState.value is RiderActiveTripUiState.ReadyToStart)
         assertTrue(driverAVm.uiState.value is DriverTripUiState.ReadyToStart)
         assertTrue(driverAVm.canReportUnableToPickup)
 
-        // --- STAGE 2: Driver A reports Unable to Pick Up (D-W11-01, D-W11-02, D-W11-03) ---
+        // Driver A reports Unable to Pick Up ---
         driverAVm.onAction(DriverTripUiAction.RequestUnableToPickup)
         assertTrue((driverAVm.uiState.value as DriverTripUiState.ReadyToStart).showUnableConfirmation)
 
         driverAVm.onAction(DriverTripUiAction.ConfirmUnableToPickup)
         advanceUntilIdle()
 
-        // --- STAGE 3: Driver A is Superseded (D-W11-04) ---
+        // Driver A is Superseded ---
         val driverAState = driverAVm.uiState.value
         assertTrue("Driver A enters Superseded state", driverAState is DriverTripUiState.Superseded)
         assertFalse("Driver A cannot start ride", driverAVm.canStartTrip)
         assertFalse("Driver A cannot report unable again", driverAVm.canReportUnableToPickup)
         assertEquals("RECOVERING", sharedAuthority.currentTrip.state)
 
-        // --- STAGE 4: Rider observes RECOVERING (D-W11-05, D-W11-09) ---
+        // Rider observes RECOVERING ---
         riderVm.onAction(dev.ridehailing.mobile.presentation.rider.activetrip.RiderActiveTripUiAction.Refresh)
         advanceUntilIdle()
 
@@ -403,10 +398,10 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertEquals("Same tripId preserved across rescue (RHI-026)", "trip-rescue-11", recovering.trip.tripId)
         assertEquals("Frozen FareSnapshot preserved across rescue (RHI-026)", 185000L, recovering.trip.fareAmountMinor)
 
-        // --- STAGE 5: Dispatch assigns replacement Driver B (D-W11-10) ---
+        // Dispatch assigns replacement Driver B ---
         sharedAuthority.reassignReplacementDriver(newDriverId = "driver-B", newReservationId = "res-B")
 
-        // Old Driver A tries to act on obsolete assignment (D-W11-08)
+        // Old Driver A tries to act on obsolete assignment
         driverAVm.startRide()
         driverAVm.completeRide()
         advanceUntilIdle()
@@ -427,7 +422,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
 
         assertTrue("Driver B sees ReadyToStart", driverBVm.uiState.value is DriverTripUiState.ReadyToStart)
 
-        // --- STAGE 6: Driver B starts and completes ride (D-W11-10) ---
+        // Driver B starts and completes ride ---
         driverBVm.setPickupVerificationForTesting(PickupVerificationState.Verified("pin-b", "9999"))
         driverBVm.startRide()
         advanceUntilIdle()
@@ -435,14 +430,14 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue(driverBVm.uiState.value is DriverTripUiState.InProgress)
         assertEquals("IN_PROGRESS", sharedAuthority.currentTrip.state)
 
-        // Old Driver A refreshes while Driver B is IN_PROGRESS: Driver A must remain Superseded (BLOCKER-01)
+        // Old Driver A refreshes while Driver B is IN_PROGRESS: Driver A must remain Superseded
         driverAVm.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()
         assertTrue("Driver A remains Superseded while Driver B is in progress", driverAVm.uiState.value is DriverTripUiState.Superseded)
         assertFalse(driverAVm.canStartTrip)
         assertFalse(driverAVm.canCompleteTrip)
 
-        // Old Driver A directly attempts to invoke completeRide() while Driver B is IN_PROGRESS (HIGH-02 fencing)
+        // Old Driver A directly attempts to invoke completeRide while Driver B is IN_PROGRESS
         driverAVm.completeRide()
         advanceUntilIdle()
         assertEquals("Trip must remain IN_PROGRESS; Driver A cannot complete it", "IN_PROGRESS", sharedAuthority.currentTrip.state)
@@ -454,7 +449,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue(driverBVm.uiState.value is DriverTripUiState.Completed)
         assertEquals("COMPLETED", sharedAuthority.currentTrip.state)
 
-        // Old Driver A refreshes after Driver B completed: Driver A must remain Superseded (BLOCKER-01)
+        // Old Driver A refreshes after Driver B completed: Driver A must remain Superseded
         driverAVm.onAction(DriverTripUiAction.Refresh)
         advanceUntilIdle()
         assertTrue("Driver A remains Superseded after Driver B completes", driverAVm.uiState.value is DriverTripUiState.Superseded)

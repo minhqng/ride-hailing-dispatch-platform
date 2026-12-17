@@ -3,18 +3,15 @@ using System.Globalization;
 namespace Matching.Domain;
 
 /// <summary>
-/// Versioned server-side matching policy (B-W05-03).
+/// Versioned server-side matching policy.
 ///
-/// Server configuration only: no request supplies radius, budget, threshold,
-/// capability, scan bound, or weights (00 §4.5.4; 02 §14.5). <see cref="SupportedVersion"/>
-/// ("v1") freezes the v1 semantics: eligibility-first filtering, then
-/// distance-ascending + driverId-ordinal ranking, with the candidate cap
-/// applied after ranking. New semantics arrive as new versions, never as
-/// silent edits to v1.
+/// Server configuration only: no request supplies radius, budget, threshold, capability, scan
+/// bound or weights. <see cref="SupportedVersion"/> ("v1") freezes the semantics: eligibility
+/// filtering first, then distance-ascending + driverId-ordinal ranking, with the candidate cap
+/// applied after ranking. New semantics arrive as new versions.
 ///
-/// <see cref="MaxDiscoveryScan"/> bounds discovery WORK (GEO rows materialized
-/// and metadata reads per computation); <see cref="CandidateBudget"/> caps the
-/// ranked RESULT. The scan bound is always greater than or equal to the budget.
+/// <see cref="MaxDiscoveryScan"/> bounds discovery work; <see cref="CandidateBudget"/> caps the
+/// ranked result. The scan bound is always at least the budget.
 /// </summary>
 public sealed record MatchingPolicy(
     string RankingConfigVersion,
@@ -30,8 +27,7 @@ public sealed record MatchingPolicy(
     public const int MaxDiscoveryScanLimit = 5000;
 
     /// <summary>
-    /// Course-scale defaults. Tunable, not product facts (00 §4.5.4);
-    /// exact values are reproducible configuration, not ranking authority.
+    /// Defaults are tunable configuration, not product facts.
     /// </summary>
     public static MatchingPolicy Default => new(
         SupportedVersion,

@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * State-holder proofs for the A-W04 Rider booking state machine (A-W04-M02, §48).
+ * State-holder tests for the Rider booking state machine.
  * Scripted fake ports stand in for Retrofit/DataStore; key lifecycle, gating and
  * state transitions under test live in [RiderBookingViewModel] + [dev.ridehailing.mobile.domain.trip.CreateRideUseCase].
  */

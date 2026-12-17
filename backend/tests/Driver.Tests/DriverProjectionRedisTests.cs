@@ -1,7 +1,3 @@
-// W4 real-Redis projection proof (B-W04-06/07, RHI-011/012).
-// Every load-bearing assertion below executes against real Redis 8.10.2.
-// Deterministic timestamps only; no UtcNow. Asymmetric coordinates
-// (lat != lon) so a lon/lat swap fails clearly.
 using Driver.Domain;
 using Driver.Infrastructure;
 using StackExchange.Redis;
@@ -93,8 +89,6 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-r3"));
     }
 
-    // R4 (H1): RESERVED v9 + equal-version AVAILABLE payload with newer valid
-    // location → location may advance, status stays RESERVED, GEO stays absent.
     [Fact]
     public async Task R4_EqualVersionAvailablePayload_DoesNotRegressReserved()
     {
@@ -201,8 +195,6 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal("not-a-zset", (string?)await _host.Db.StringGetAsync(_host.GeoKey));
     }
 
-    // R10: domain-valid but Redis-unindexable latitude → metadata applies,
-    // projection degraded/not indexed, no false GEO membership.
     [Fact]
     public async Task R10_DomainValidUnindexableLat_DegradedNotIndexed()
     {
@@ -254,24 +246,19 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal(7, domain.Version);
     }
 
-    // §28 state transition sequence with metadata inspection at each step.
     [Fact]
     public async Task StateSequence_AvailableReservedStaleEqualAvailable()
     {
         await _host.FlushAsync();
-        // AVAILABLE v8 → in GEO.
         await _host.Updater.UpdateAsync("d-seq", DriverStatus.Available, 8, Sample("m8", "s1", 8, T0));
         Assert.True(await InGeoAsync("d-seq"));
-        // RESERVED v9 → removed.
         await _host.Updater.UpdateAsync("d-seq", DriverStatus.Reserved, 9, Sample("m9", "s1", 9, T1));
         Assert.False(await InGeoAsync("d-seq"));
         Assert.Equal("RESERVED", (await MetaAsync("d-seq"))["derivedStatus"]);
-        // Stale AVAILABLE v8 → still absent.
         var stale = await _host.Updater.UpdateAsync(
             "d-seq", DriverStatus.Available, 8, Sample("m8b", "s1", 7, T0));
         Assert.Equal(ProjectionResult.IgnoredAsStale, stale.Result);
         Assert.False(await InGeoAsync("d-seq"));
-        // Equal-version AVAILABLE payload v9 + newer location → still RESERVED/absent.
         var equal = await _host.Updater.UpdateAsync(
             "d-seq", DriverStatus.Available, 9, Sample("m9b", "s1", 10, T2));
         Assert.False(await InGeoAsync("d-seq"));
@@ -285,8 +272,6 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal("AVAILABLE", (await MetaAsync("d-seq"))["derivedStatus"]);
     }
 
-    // §17/§45: older version + genuinely newer location → location advances,
-    // state retained, GEO follows retained status.
     [Fact]
     public async Task OlderVersionNewerLocation_LocationAdvancesStateRetained()
     {
@@ -304,8 +289,6 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-old"));
     }
 
-    // §18: newer version + stale location → state advances, location retained,
-    // GEO fail-closed (no manufactured position), degraded signal.
     [Fact]
     public async Task NewerVersionStaleLocation_StateAdvancesGeoFailClosed()
     {
@@ -324,7 +307,6 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal(ProjectionResult.Degraded, outcome.Result);
     }
 
-    // Candidate GEO invariant: only AVAILABLE may be present.
     [Theory]
     [InlineData(DriverStatus.Offline)]
     [InlineData(DriverStatus.Reserved)]
@@ -339,7 +321,6 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync(id));
     }
 
-    // §44: corrupt numeric stored metadata → safe degrade, no writes.
     [Fact]
     public async Task CorruptStoredSequence_DegradedNoWrite()
     {
@@ -388,7 +369,6 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-corv"));
     }
 
-    // §44: corrupt stored timestamp heals forward on a valid newer sample.
     [Fact]
     public async Task CorruptStoredTimestamp_HealsForward()
     {

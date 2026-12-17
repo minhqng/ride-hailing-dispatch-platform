@@ -13,7 +13,7 @@ namespace Trip.Messaging;
 
 // Driver/Matching facts follow the canonical assignment contract. Payment facts are
 // retained verbatim for workflow reconciliation until expected Saga lineage exists.
-// MatchingFailed mirrors the B-W09 Matching outbox payload exactly:
+// MatchingFailed mirrors the Matching outbox payload exactly:
 // resultIdentity is the event MessageId and workflowVersion is its AggregateVersion.
 public sealed record TripIntegrationFact(Guid TripId, int? MatchingRound = null,
     string? DriverId = null, Guid? ReservationId = null, string? Stage = null,
@@ -26,7 +26,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options,
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     // Assignment facts arrive through Messaging in production; this handler
-    // therefore owns the same W12 challenge creation/revocation as the command
+    // therefore owns the same pickup challenge creation/revocation as the command
     // ingress. Tests without a key ring fall back to an ephemeral provider.
     private readonly PickupPinProtector _protector =
         protector ?? new PickupPinProtector(new EphemeralDataProtectionProvider());
@@ -180,7 +180,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options,
                     {
                         // While the superseded assignment is RECOVERING, same-round
                         // Driver facts are stale evidence. They must be consumed as
-                        // no-ops, never fall through to a state transition (RHI-028).
+                        // no-ops, never fall through to a state transition.
                         "DriverReserved" when trip.State == TripState.Recovering => false,
                         "DriverReserved" => trip.RecordDriverReservation(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "DriverAccepted" when trip.State == TripState.Recovering => false,
@@ -189,7 +189,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options,
                         "DriverReservationReleased" when trip.State == TripState.Recovering => false,
                         // A conclusive pre-acceptance release opens a canonical
                         // new round. A released rescue replacement is terminal:
-                        // P0 allows one rescue cycle, not unbounded rematches.
+                        // Only one rescue cycle is allowed, not unbounded rematches.
                         "DriverReservationReleased" when trip.RescueCount == 0 =>
                             trip.ConcludePreAcceptanceRelease(fact.DriverId!, fact.ReservationId!.Value, fact.MatchingRound.Value, now),
                         "DriverReservationReleased" =>
@@ -208,7 +208,7 @@ public sealed class TripMessageHandler(DbContextOptions<TripDbContext> options,
                         _ => false
                     };
                     receipt.Outcome = staleDriverVersion ? "StaleNoOp" : applied ? "Applied" : "NoOp";
-                    // W12: bind one challenge to the new current assignment and
+                    // Bind one challenge to the new current assignment and
                     // revoke the old context on any release/terminal transition.
                     if (applied && trip.AssignedDriverId is not null && trip.ReservationId is not null &&
                         trip.CurrentPickupChallengeId is null &&

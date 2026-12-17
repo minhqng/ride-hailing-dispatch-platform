@@ -19,10 +19,9 @@ public sealed record ProjectionOutcome(ProjectionResult Result, string Reason);
 
 /// <summary>
 /// Redis connection/namespace options for the derived Driver projection.
-/// B-owned keys only (<see cref="RedisProjectionFunction.MetaKeyPrefix"/> /
-/// <see cref="RedisProjectionFunction.CandidatesGeoKey"/>); no other
-/// service's namespace is touched. Defaults match compose (service `redis`).
-/// </summary>
+/// Keys are Driver-owned (<see cref="RedisProjectionFunction.MetaKeyPrefix"/> /
+/// <see cref="RedisProjectionFunction.CandidatesGeoKey"/>); no other service's namespace is
+/// touched. Defaults match compose (service `redis`).
 public sealed class DriverProjectionRedisOptions
 {
     public string Host { get; init; } =
@@ -33,17 +32,13 @@ public sealed class DriverProjectionRedisOptions
 }
 
 /// <summary>
-/// Production boundary for the derived availability/location projection
-/// (B-W04-06). Owns: input validation, FUNCTION LOAD lifecycle, FCALL
-/// invocation, result mapping, failure mapping.
+/// Production boundary for the derived availability/location projection. Owns input
+/// validation, FUNCTION LOAD lifecycle, FCALL invocation, result and failure mapping.
 ///
-/// Authority rule: the caller's <see cref="DriverStatus"/> +
-/// aggregateVersion + <see cref="LocationSample"/> are inputs; this updater
-/// never generates Driver versions and never mutates domain state. A Redis
-/// outage returns Degraded — the authoritative Driver semantics are
-/// unaffected and the projection can be rebuilt later from authority.
-/// A timeout is NOT proof the write did not happen (remote-call rule);
-/// Degraded honestly represents that uncertainty.
+/// The caller's <see cref="DriverStatus"/> + aggregateVersion + <see cref="LocationSample"/>
+/// are inputs; this updater never generates Driver versions or mutates domain state. A Redis
+/// outage returns Degraded and the projection can be rebuilt later. A timeout is not proof
+/// the write did not happen, and Degraded represents that uncertainty.
 /// </summary>
 public sealed class DriverProjectionUpdater
 {

@@ -6,15 +6,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Test-only fault injectors for the membership persistence boundary. Both are
-// disarmed by default and carry a mutable target, so a host can be built once
-// and an individual test can arm exactly one deterministic fault.
-
-// Forces the lost race on the rider_memberships primary key: immediately before
-// EF executes its own INSERT of the rider's membership row, this plants the
-// competing row through a SEPARATE committed connection. The context's ambient
-// transaction then receives a genuine 23505 from PostgreSQL, not a simulated
-// exception, and the interceptor records the ACTUAL SQLSTATE observed.
 public sealed class PlantRivalMembershipInterceptor : SaveChangesInterceptor
 {
     private int plantCount;
@@ -87,11 +78,6 @@ public sealed class PlantRivalMembershipInterceptor : SaveChangesInterceptor
     }
 }
 
-// Forces a membership persistence failure that PostgreSQL-level recovery cannot
-// absorb, so the enclosing unit of work must roll back. The exception is an
-// NpgsqlException, the same family a real transport/store failure surfaces as, so
-// the endpoint's documented indeterminate-outcome branch is exercised rather than
-// a synthetic status code.
 public sealed class FailMembershipSaveInterceptor : SaveChangesInterceptor
 {
     public int RemainingFailures { get; set; }

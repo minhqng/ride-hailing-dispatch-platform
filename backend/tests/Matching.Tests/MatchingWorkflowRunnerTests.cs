@@ -9,15 +9,13 @@ using StackExchange.Redis;
 
 namespace Matching.Tests;
 
-// Production runner over real PostgreSQL/Redis. Driver authority is a typed
-// stub: the exact Driver database proof lives in DriverMatching.Integration.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingWorkflowRunnerTests(MatchingPostgresFixture pg, MatchingRedisFixture redis)
     : IClassFixture<MatchingRedisFixture>
 {
     private const double Lat = 10.762;
     private const double Lon = 106.682;
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
     private static ProgressiveMatchingPolicy Policy => new("runner-test-v1",
         MatchingPolicy.Default with { RadiusMeters = 500, CandidateBudget = 1, MaxDiscoveryScan = 20 },
         MatchingPolicy.Default with { RadiusMeters = 1500, CandidateBudget = 1, MaxDiscoveryScan = 20 },
@@ -40,7 +38,7 @@ public sealed class MatchingWorkflowRunnerTests(MatchingPostgresFixture pg, Matc
         await redis.FlushAsync();
         var trip = Guid.NewGuid();
         var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
-            Slice2Builders.T0, "runner-correlation", "create-ride", trip.ToString("D"), 1,
+            MatchingTestBuilders.T0, "runner-correlation", "create-ride", trip.ToString("D"), 1,
             new(trip, 0, Lat, Lon));
         var outcome = await new RideRequestedIntakeService(Options, Policy, clock).AcceptAsync(message);
         Assert.True(outcome.AckEligible);
@@ -54,7 +52,7 @@ public sealed class MatchingWorkflowRunnerTests(MatchingPostgresFixture pg, Matc
         await redis.Db.HashSetAsync(CandidateDiscoveryAdapter.MetaKey(driver),
         [
             new("derivedStatus", "AVAILABLE"), new("aggregateVersion", "7"),
-            new("capturedAt", Slice2Builders.T0.UtcDateTime.AddSeconds(-10).ToString("O", CultureInfo.InvariantCulture))
+            new("capturedAt", MatchingTestBuilders.T0.UtcDateTime.AddSeconds(-10).ToString("O", CultureInfo.InvariantCulture))
         ]);
     }
 

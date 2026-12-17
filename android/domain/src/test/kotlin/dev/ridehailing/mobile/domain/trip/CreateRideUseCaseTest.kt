@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Use-case proofs for the A-W04 CreateRide scenario matrix (docs/05A §8.3, A-W04-M01/M02).
+ * Use-case tests for the CreateRide scenario matrix.
  * A scripted fake repository stands in for Retrofit/HTTP; the key lifecycle, reconciliation
  * decisions and fail-closed behavior under test live entirely in [CreateRideUseCase].
  */

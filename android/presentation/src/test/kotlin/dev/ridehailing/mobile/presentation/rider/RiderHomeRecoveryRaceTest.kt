@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * D-W09-S1 Rider Home recovery re-entry and stale-result fencing.
+ * Rider Home recovery re-entry and stale-result fencing.
  *
  * Every test releases deferred repository results in an explicit order, so the
  * race schedule is deterministic and has no sleeps. A stale read must not

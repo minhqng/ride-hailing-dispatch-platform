@@ -99,9 +99,6 @@ public sealed class TripMessagingTests(TripPostgresFixture fixture)
         await Handler.HandleAsync(Message("DriverReserved", old, 2), default);
         await using var db = new TripDbContext(Options);
         var saved = (await new TripRepository(db).GetAsync(trip.TripId))!;
-        // The exact out-of-order pair is conclusive: round 0 was released and
-        // the canonical next round is open. The old reservation never becomes
-        // current again.
         Assert.Equal(TripState.Matching, saved.State);
         Assert.Equal(1, saved.MatchingRound);
         Assert.Null(saved.AssignedDriverId);

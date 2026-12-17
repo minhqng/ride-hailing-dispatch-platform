@@ -5,11 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-rollback proofs (§§35–36): when EITHER half of a logical transition
-// fails, the final DB contains NEITHER half. Deterministic DB constraint
-// failures (temporary test-only CHECKs, always removed in finally) — real
-// rollback, never code-inspection claims. The xUnit collection is
-// serialized, so the temporary constraint window is exclusive.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReservationAtomicityTests
 {
@@ -76,9 +71,6 @@ public sealed class ReservationAtomicityTests
     [Fact]
     public async Task Reserve_DriverUpdateFails_HistoryRolledBack()
     {
-        // History INSERT would succeed, but the driver UPDATE violates a
-        // (temporary, test-only) CHECK → the whole transaction rolls back:
-        // no history row may survive.
         var options = PgOptions();
         const string driverId = "W7-ATOM-R1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
@@ -92,9 +84,6 @@ public sealed class ReservationAtomicityTests
             async () =>
             {
                 var svc = DriverBuilders.Service(options);
-                // Raw-command path throws PostgresException directly (never
-                // wrapped): 23514 check violation stays loud, never a
-                // business outcome.
                 var ex = await Assert.ThrowsAsync<PostgresException>(() =>
                     svc.ReserveAsync(DriverBuilders.Reserve(driverId, t, r, 0)));
                 Assert.Equal("23514", ex.SqlState);
@@ -110,10 +99,6 @@ public sealed class ReservationAtomicityTests
     [Fact]
     public async Task Reserve_HistoryInsertFails_DriverUntouched()
     {
-        // A concurrent commit of the same R makes OUR history INSERT collide
-        // (prover holds the arbiter key uncommitted): after the collision the
-        // loser must have NO driver mutation and NO history of its own.
-        // Deterministic gate: prover locks the history key first.
         var options = PgOptions();
         const string proverDriver = "W7-ATOM-R2A";
         const string loserDriver = "W7-ATOM-R2B";
@@ -138,13 +123,6 @@ public sealed class ReservationAtomicityTests
             Assert.Equal(1, await insert.ExecuteNonQueryAsync());
         }
 
-        // Loser reserves same R on another driver. The prover already holds
-        // the arbiter key uncommitted, so the loser either observes the
-        // committed history in its pre-check (if the commit lands first) or
-        // collides on the PK (if its INSERT arrives first) — both paths use
-        // the same stable token and leave the loser untouched. The
-        // interleaving is forced by the database either way; no timing
-        // control here, only final-state assertions.
         var svc = DriverBuilders.Service(options);
         var loserTask = svc.ReserveAsync(DriverBuilders.Reserve(loserDriver, loserTrip, r, 0));
 

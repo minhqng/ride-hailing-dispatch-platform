@@ -4,7 +4,7 @@ using System.Text;
 namespace Trip.Application;
 
 /// <summary>
-/// Deterministic identities for the W11 replacement transport. Both the
+/// Deterministic identities for the replacement transport. Both the
 /// admission row and the outbox message derive from the exact superseded
 /// reservation, so redelivery/recovery can only ever reproduce the same
 /// logical command.

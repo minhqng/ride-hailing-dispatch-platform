@@ -3,7 +3,7 @@ using RideHailing.Messaging;
 namespace Trip.Application;
 
 /// <summary>
-/// Server-owned offer window (RHI-021, docs/01 §6.6-6.7).
+/// Server-owned offer window.
 ///
 /// The only start time accepted here is Driver's authoritative
 /// <c>reservedAt</c>; the only clock is the Trip host's. A client countdown is

@@ -42,9 +42,9 @@ class TrackingSessionFencingTest {
         }
         val fixture = TrackingResizeFixture(base, base.driverSessionGrants)
         TrackingResizeFixtures.current = fixture
-        var scenario: ActivityScenario<TrackingResizeProofActivity>? = null
+        var scenario: ActivityScenario<TrackingResizeTestActivity>? = null
         try {
-            scenario = ActivityScenario.launch(TrackingResizeProofActivity::class.java)
+            scenario = ActivityScenario.launch(TrackingResizeTestActivity::class.java)
             compose.waitUntil(20_000) { fixture.trackingSession.coordinator.trackingState.value is TrackingState.Running && LocationForegroundService.isServiceRunning.value }
             val running = shell("dumpsys activity services dev.ridehailing.mobile/.service.LocationForegroundService")
             assertTrue(running.contains("isForeground=true"))
@@ -86,7 +86,7 @@ class TrackingSessionFencingTest {
         val density = Regex("Override density: (\\d+)").find(shell("wm density"))?.groupValues?.get(1)
         val fixture = TrackingResizeFixture(app.container)
         TrackingResizeFixtures.current = fixture
-        var scenario: ActivityScenario<TrackingResizeProofActivity>? = null
+        var scenario: ActivityScenario<TrackingResizeTestActivity>? = null
         try {
             if (tablet) {
                 shell("wm size 1600x2560")
@@ -96,7 +96,7 @@ class TrackingSessionFencingTest {
                 instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
                 awaitCondition("portrait display") { displayPortrait() }
             }
-            scenario = ActivityScenario.launch(TrackingResizeProofActivity::class.java)
+            scenario = ActivityScenario.launch(TrackingResizeTestActivity::class.java)
             compose.waitUntil(20_000) { LocationForegroundService.isServiceRunning.value }
             val initial = if (tablet) awaitConfiguration(scenario, "sw600 activity") { it[3] >= 600 }
                 else initialPortrait(scenario)
@@ -128,7 +128,7 @@ class TrackingSessionFencingTest {
             if (!tablet) instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_UNFREEZE)
         }
     }
-    private fun configuration(scenario: ActivityScenario<TrackingResizeProofActivity>): List<Int> {
+    private fun configuration(scenario: ActivityScenario<TrackingResizeTestActivity>): List<Int> {
         var result = emptyList<Int>()
         scenario.onActivity { with(it.resources.configuration) { result = listOf(orientation, screenWidthDp, screenHeightDp, smallestScreenWidthDp) } }
         return result
@@ -140,7 +140,7 @@ class TrackingSessionFencingTest {
         return current != null && current[1].toInt() < current[2].toInt()
     }
     /** A previous suite may still be applying a display restore; re-freeze once before failing. */
-    private fun initialPortrait(scenario: ActivityScenario<TrackingResizeProofActivity>): List<Int> {
+    private fun initialPortrait(scenario: ActivityScenario<TrackingResizeTestActivity>): List<Int> {
         val current = configuration(scenario)
         if (current[0] == Configuration.ORIENTATION_PORTRAIT) return current
         instrumentation.uiAutomation.setRotation(UiAutomation.ROTATION_FREEZE_0)
@@ -155,7 +155,7 @@ class TrackingSessionFencingTest {
         throw AssertionError("$label not reached; size=${override("size")} density=${override("density")} display=${displaySummary()}")
     }
     private fun awaitConfiguration(
-        scenario: ActivityScenario<TrackingResizeProofActivity>,
+        scenario: ActivityScenario<TrackingResizeTestActivity>,
         label: String,
         predicate: (List<Int>) -> Boolean
     ): List<Int> {

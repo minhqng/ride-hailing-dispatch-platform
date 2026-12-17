@@ -7,9 +7,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Boots the REAL Trip production entrypoint (Program) with the
-// Testcontainers connection string injected via per-host app configuration.
-// No fake startup project, no process-global environment mutation.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripHostTests : IClassFixture<TripApiFactory>
 {
@@ -32,17 +29,11 @@ public sealed class TripHostTests : IClassFixture<TripApiFactory>
 
     private async Task BootHealthOkAndRoundtripAsync()
     {
-        // Per-host configuration: the connection string travels with this
-        // host instance only. A second host with a different string can
-        // coexist in the same process without interference.
         var client = _factory.CreateClientWithDatabase(_db.ConnectionString);
 
         var health = await client.GetAsync("/health/live");
         Assert.Equal(HttpStatusCode.OK, health.StatusCode);
 
-        // Resolve a DbContext against the same per-host database. The
-        // context is built directly from the fixture connection string, the
-        // same value injected into the host above.
         var options = new DbContextOptionsBuilder<TripDbContext>()
             .UseNpgsql(_db.ConnectionString)
             .Options;
@@ -62,12 +53,6 @@ public sealed class TripHostTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task Host_ResolvesCommittedRepairWiring_WithSameConfiguredDatabase()
     {
-        // RHI-006 repair wiring proof on the REAL production host: the
-        // CreateRide handler resolves together with its committed-state
-        // reader (both scoped, no singleton/scoped lifetime conflict), and
-        // the reader queries the host's configured database through its own
-        // independent contexts (a reader bound to stale or unconfigured
-        // options would throw here instead of returning empty).
         var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
         using var scope = host.Services.CreateScope();
 
@@ -88,10 +73,6 @@ public sealed class TripHostTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task TwoHosts_WithPerHostConfig_DoNotShareGlobalState()
     {
-        // Parallel-safety proof (W3 LOW normalization): two hosts are
-        // configured with the same connection value through per-host config
-        // only. No Environment variable is set at any point; assert the
-        // process environment carries no test database override.
         const string variable = "ConnectionStrings__TripDatabase";
         Assert.Null(Environment.GetEnvironmentVariable(variable));
 

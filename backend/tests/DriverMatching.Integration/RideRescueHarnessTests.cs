@@ -18,8 +18,7 @@ using StackExchange.Redis;
 
 namespace DriverMatching.Integration;
 
-// B-owned contract simulation. Two real PostgreSQL authorities and real Redis;
-// the simulated Trip port is not an A Rescue FSM, authenticated adapter or Saga.
+// Uses two real PostgreSQL authorities and real Redis with a simulated Trip port.
 [Collection(ReservationReconciliationCollection.Name)]
 public sealed class RideRescueHarnessTests(ReservationReconciliationFixture fixture, SharedRedisHost redis)
     : IClassFixture<SharedRedisHost>
@@ -82,7 +81,6 @@ public sealed class RideRescueHarnessTests(ReservationReconciliationFixture fixt
         var lostOptions = new DbContextOptionsBuilder<DriverDbContext>(fixture.DriverOptions)
             .AddInterceptors(new ReleaseCommitLoss()).Options;
         Assert.IsType<ReleaseDriverOutcome.DependencyUnavailable>(await Release(lostOptions).ReleaseAsync(ReleaseRequest(old)));
-        // Commit is real, but the simulated workflow has not observed it and cannot grant.
         await using (var db = new DriverDbContext(fixture.DriverOptions))
             Assert.NotNull((await db.ReservationHistory.SingleAsync(h => h.ReservationId == old.ReservationId)).ReleasedAt);
         Assert.False((await intake.AcceptReplacementAsync(message, request)).AckEligible);
@@ -134,7 +132,7 @@ public sealed class RideRescueHarnessTests(ReservationReconciliationFixture fixt
         Assert.IsType<DriverTripLifecycleOutcome.AuthorityDenied>(await new MarkTripStartedService(fixture.DriverOptions,
             TimeProvider.System, new DeferredDriverReservationProjection(), trip).StartAsync(staleStart));
         Assert.Equal(attempt.ReservationId, (await driver.Drivers.AsNoTracking().SingleAsync(d => d.DriverId == candidate)).ReservationId);
-        // Simulate A accepting the new assignment: the current exact context can
+        // Simulate the Trip service accepting the new assignment: the current exact context can
         // start, while the old Driver's command remains denied by that authority.
         trip.Grant = new(request, proof);
         trip.CurrentDriver = candidate;

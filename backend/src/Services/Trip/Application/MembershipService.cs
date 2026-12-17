@@ -20,7 +20,7 @@ public sealed record MembershipSnapshot(
 // payment-authorized, or a CASH trip has a durable driver cash-collection
 // attestation. The simulator authorization on a CASH trip is the frozen start
 // prerequisite, not money truth, so it never counts as paid spend. There is no
-// refund model in this slice; a future refund marker must be excluded here.
+// refund model; a future refund marker must be excluded here.
 public sealed class MembershipService(TripDbContext db, MembershipOptions options)
 {
     public async Task<MembershipSnapshot> GetAsync(

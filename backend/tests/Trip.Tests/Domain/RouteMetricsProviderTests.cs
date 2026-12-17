@@ -8,8 +8,6 @@ using Trip.Domain;
 
 namespace Trip.Tests.Domain;
 
-// Valhalla /route adapter and route-source policy proofs. No network/Docker:
-// a scripted HttpMessageHandler stands in for Valhalla.
 public sealed class RouteMetricsProviderTests
 {
     private static readonly GeoPoint Pickup = new(21.0287, 105.8524);

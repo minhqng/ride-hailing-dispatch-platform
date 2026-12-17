@@ -10,9 +10,6 @@ using Trip.Tests.TestAuth;
 
 namespace Trip.Tests.Integration;
 
-// Per-host Trip factory for the Rider driver-location read. The Driver
-// authority is a scripted HTTP pipeline: no real Driver service or network is
-// involved, but the production DriverAuthorityClient and its serialization are.
 public sealed class DriverLocationApiFactory : WebApplicationFactory<Program>
 {
     public const string DriverAuthorityBaseUrl = "https://driver-authority.test/";

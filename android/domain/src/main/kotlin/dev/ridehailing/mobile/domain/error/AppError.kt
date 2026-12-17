@@ -13,7 +13,7 @@ enum class AppCapability {
 }
 
 /**
- * Canonical application and domain error taxonomy defined by docs/05D §3.5.
+ * Canonical application and domain error taxonomy used across the app.
  * Presentation layers branch on these typed categories rather than parsing exception strings.
  */
 sealed interface AppError {

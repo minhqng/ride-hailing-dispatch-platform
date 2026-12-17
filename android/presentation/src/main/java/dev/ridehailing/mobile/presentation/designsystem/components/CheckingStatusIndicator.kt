@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Reusable indicator for an asynchronous status check / reconnection (D-W02-06).
+ * Reusable indicator for an asynchronous status check / reconnection.
  */
 @Composable
 fun CheckingStatusIndicator(

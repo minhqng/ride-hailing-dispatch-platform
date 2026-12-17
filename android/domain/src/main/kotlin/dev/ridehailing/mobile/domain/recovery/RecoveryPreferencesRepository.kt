@@ -3,13 +3,12 @@ package dev.ridehailing.mobile.domain.recovery
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Domain port for local recovery and non-authoritative presentation preferences (docs/02 §2.5, docs/05D §7.2 D-W03-07).
+ * Domain port for local recovery and non-authoritative presentation preferences.
  *
  * Invariants:
- * - [activeTripId] is a recovery pointer only; it never constitutes proof that an active trip exists or substitutes for server authority (RHI-019, RHI-020).
+ * - [activeTripId] is a recovery pointer only; it never constitutes proof that an active trip exists or substitutes for server authority.
  * - [lastRole] is a transient UX/recovery hint only; it NEVER authorizes a user or overrides server role.
  * - Passwords, clear Pickup PINs, and full Trip/Driver aggregates are NEVER stored here.
- * - FCM registration metadata is deferred to Week 8 when the client push contract is established.
  */
 interface RecoveryPreferencesRepository {
     val activeTripId: Flow<String?>

@@ -3,7 +3,6 @@ using Driver.Infrastructure;
 
 namespace Driver.Tests;
 
-// B-W03-01 (boundary) + B-W03-06 (config) + B-W03-M01 (fixture contract).
 public sealed class DriverBoundaryTests
 {
     [Fact]

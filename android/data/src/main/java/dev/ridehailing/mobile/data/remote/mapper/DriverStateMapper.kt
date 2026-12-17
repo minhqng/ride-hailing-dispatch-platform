@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.domain.driver.DriverState
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 
 /**
- * Maps the Driver state wire DTO to the pure domain value object (W05).
+ * Maps the Driver state wire DTO to the pure domain value object.
  * Unknown statuses fail closed with an exception rather than inventing a state.
  */
 object DriverStateMapper {

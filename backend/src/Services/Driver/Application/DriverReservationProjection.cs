@@ -6,29 +6,20 @@ using Microsoft.EntityFrameworkCore;
 namespace Driver.Application;
 
 /// <summary>
-/// Post-commit projection seam for the W6 reservation primitive.
-///
-/// W6 owns no authoritative last-known GPS/session/sequence data, and the W4
-/// <c>DriverProjectionUpdater</c> requires a valid <c>LocationSample</c> —
-/// so no valid status-only projection update can be issued from a
-/// reservation alone. Production W6 therefore reports
-/// <see cref="ReservationProjectionResult.Deferred"/> with an explicit
-/// reason and never fabricates latitude/longitude, sessionId, or sequence.
-/// The authoritative DB reservation stays the success; projection is a
-/// bounded diagnostic, never authority.
+/// Post-commit projection seam for the reservation primitive. The Driver DB reservation
+/// stays the success; projection is a bounded diagnostic, never authority, and never
+/// fabricates coordinates, sessionId or sequence.
 /// </summary>
 public enum ReservationProjectionResult
 {
     /// <summary>
-    /// No valid projection input exists in W6 (no authoritative location);
-    /// the reservation is preserved and the deferred seam is reported
-    /// truthfully instead of inventing metadata.
+    /// No valid projection input exists (no authoritative location); the reservation is
+    /// preserved and the deferred seam is reported instead of inventing metadata.
     /// </summary>
     Deferred,
 
     /// <summary>
-    /// A future location-aware projection refresh applied (not reachable in
-    /// W6 production wiring).
+    /// A location-aware projection refresh applied.
     /// </summary>
     Applied,
 
@@ -59,9 +50,8 @@ public interface IDriverReservationProjection
 }
 
 /// <summary>
-/// W6 production projection: always deferred. W6 persistence owns no
-/// authoritative location/session/sequence, so there is no valid W4
-/// projection command to issue. Returns without I/O.
+/// Projection that is always deferred: no authoritative location/session/sequence exists
+/// to build a projection command from. Returns without I/O.
 /// </summary>
 public sealed class DeferredDriverReservationProjection : IDriverReservationProjection
 {

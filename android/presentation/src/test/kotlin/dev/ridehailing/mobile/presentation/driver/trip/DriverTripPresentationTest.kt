@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure presentation proofs for the Driver redesign: state -> headline/step,
+ * Pure presentation tests for the Driver redesign: state -> headline/step,
  * action states and customer-card fare/payment (no passenger identity).
  */
 class DriverTripPresentationTest {
@@ -126,7 +126,7 @@ class DriverTripPresentationTest {
             hasArrived = true
         )
         // A late Arrive after the payment saga is legal start input for both the
-        // server (Trip.StartTrip) and docs/07 §3.4, so the action is Start and
+        // server (Trip.StartTrip) and, so the action is Start and
         // its enabled flag is the guard's, not a permanent placeholder.
         val startAfterArrive = DriverTripPresentation.primaryAction(
             arrived, canStart = true, canComplete = false, canMarkArrived = true

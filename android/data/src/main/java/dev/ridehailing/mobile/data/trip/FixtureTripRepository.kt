@@ -12,14 +12,14 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 import dev.ridehailing.mobile.domain.trip.toAppError
 
 /**
- * Deterministic fixture adapter for [TripRepository] used during offline debug testing (D-W03-05).
- * Shaped strictly like Member A's canonical trip-snapshot fixtures.
+ * Deterministic fixture adapter for [TripRepository] used during offline debug testing.
+ * Shaped strictly like canonical trip-snapshot fixtures.
  *
  * Rules:
- * - Forbidden in Release builds (ARCH-RH-004, docs/05D §7.2 D-W03-06).
+ * - Forbidden in Release builds.
  * - Exposes zero fixture-only methods.
  *
- * A-W04 records the last CreateRide call (key + intent) and answers with the canonical
+ * records the last CreateRide call (key + intent) and answers with the canonical
  * matching fixture so debug booking flows exercise the same snapshot shape as production.
  */
 class FixtureTripRepository(
@@ -142,7 +142,7 @@ class FixtureTripRepository(
             return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
         }
 
-        // Idempotent duplicate replay (RHI-006): If already IN_PROGRESS with same assignment
+        // Idempotent duplicate replay: If already IN_PROGRESS with same assignment
         if (current.state == "IN_PROGRESS" && current.assignedDriverId == driverId && current.reservationId == reservationId) {
             return Result.success(current)
         }
@@ -193,7 +193,7 @@ class FixtureTripRepository(
             return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
         }
 
-        // Idempotent duplicate replay (RHI-004, RHI-023)
+        // Idempotent duplicate replay
         if (current.state == "COMPLETED" && current.assignedDriverId == driverId && current.reservationId == reservationId) {
             return Result.success(current)
         }
@@ -245,7 +245,7 @@ class FixtureTripRepository(
             return Result.failure(AppErrorException(AppError.Conflict("Trip not found", tripId, RetryDirective.REFRESH_RESOURCE)))
         }
 
-        // Idempotent duplicate replay (RHI-006): If already RECOVERING, only original driver/reservation can replay
+        // Idempotent duplicate replay: If already RECOVERING, only original driver/reservation can replay
         if (current.state == "RECOVERING") {
             if (lastSupersededDriverId == driverId && lastSupersededReservationId == reservationId) {
                 return Result.success(current)
@@ -262,7 +262,7 @@ class FixtureTripRepository(
             )
         }
 
-        // Assignment fencing (RHI-003, RHI-005, RHI-028)
+        // Assignment fencing
         if (current.assignedDriverId != driverId || current.reservationId == null || current.reservationId != reservationId) {
             return Result.failure(
                 AppErrorException(AppError.Conflict("ReportUnableToPickup assignment mismatch", tripId, RetryDirective.REFRESH_RESOURCE))
@@ -295,8 +295,8 @@ class FixtureTripRepository(
             )
         }
 
-        // Canonical Ride Rescue transition (RHI-026..RHI-030):
-        // Preserves the SAME tripId and frozen FareSnapshot (RHI-026)
+        // Canonical Ride Rescue transition:
+        // Preserves the SAME tripId and frozen FareSnapshot
         // Assignment is released, matching round preserved until server concludes release
         val updated = current.copy(
             state = "RECOVERING",
@@ -319,7 +319,7 @@ class FixtureTripRepository(
         private const val FIXTURE_MAX_ATTEMPTS = 3
         private const val FIXTURE_LOCK_SECONDS = 30
         /**
-         * Matches Member A's trip-snapshot-matching.json fixture from origin/feature/A-W03-trip-foundation.
+         * Default fixture for a trip in the matching state.
          */
         fun createDefaultMatchingFixture(): TripSnapshot = TripSnapshot(
             tripId = "11111111-1111-1111-1111-111111111111",

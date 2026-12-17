@@ -26,7 +26,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Home map hero location proofs. Only a real provider fix may become
+ * Home map hero location tests. Only a real provider fix may become
  * [RiderHomeLocationState.Available]; denial/unavailable stay explicit and
  * never disturb the canonical active Trip.
  */

@@ -3,10 +3,6 @@ using Xunit;
 
 namespace Trip.Tests.Fixtures;
 
-// Guards the Rider-development TripSnapshot samples: valid JSON, stable
-// shape per docs/02 §10.4, and no secret/authority leakage per docs/00 §7.3.
-// These fixtures are sample API data, not business authority and not the
-// frozen final contract; the production mapping pipeline arrives later.
 public sealed class TripSnapshotFixtureTests
 {
     private static readonly (string File, string State)[] Snapshots =

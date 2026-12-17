@@ -9,7 +9,7 @@ enum class LocationPrecision {
 }
 
 /**
- * Domain representation of runtime location permission state (D-W04-01, D-W04-02).
+ * Domain representation of runtime location permission state.
  * Distinguishes not-yet-requested from permanently denied using request history.
  */
 sealed interface PermissionState {

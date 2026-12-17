@@ -8,7 +8,7 @@ class AccessibilityCheckOutcomeTest {
     @Test
     fun successfulCheckPasses() {
         assertEquals(
-            W14AccessibilityCheckOutcome.CheckExecutedAndPassed,
+            AccessibilityCheckOutcome.CheckExecutedAndPassed,
             executeAccessibilityCheck {},
         )
     }
@@ -16,7 +16,7 @@ class AccessibilityCheckOutcomeTest {
     @Test
     fun runtimeInfrastructureFailureIsNotAnAccessibilityFinding() {
         assertEquals(
-            W14AccessibilityCheckOutcome.TestInfrastructureFailure("checker unavailable"),
+            AccessibilityCheckOutcome.TestInfrastructureFailure("checker unavailable"),
             executeAccessibilityCheck { throw IllegalStateException("checker unavailable") },
         )
     }

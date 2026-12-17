@@ -374,7 +374,7 @@ private fun ToiNavTab(
  * [onClick] is nullable on purpose: a host that cannot honour a tier selection
  * passes `null` and the tile renders as **information**, with no ripple, no
  * clickable role and no selected ring — an affordance that cannot work must not
- * look tappable. Only hosts that own a real tier authority (the demo harness)
+ * look tappable. Only hosts that own a real tier authority
  * pass a callback and get the interactive/selected styling.
  */
 @Composable
@@ -822,9 +822,8 @@ fun ToiInfoChip(
 }
 
 /**
- * Tap-only sheet toggle for the offline demo harness (not reachable from the
- * production navigation). The production sheets use ToiSheet's continuous drag;
- * this keeps the demo affordance honest instead of exposing an inert handle.
+ * Tap-only sheet toggle for the offline demo screens. The production sheets use
+ * ToiSheet's continuous drag; this avoids exposing an inert handle.
  */
 @Composable
 private fun DemoSheetToggle(collapsed: Boolean, onCollapsedChange: (Boolean) -> Unit) {

@@ -4,7 +4,7 @@ namespace Trip.Infrastructure.Persistence;
 
 // Explicit domain <-> persistence translation. The aggregate never knows how
 // EF stores it; TripRecord never validates transitions. Mapping preserves
-// every authoritative fact (including W05 assignment/payment reference) and
+// every authoritative fact (including the assignment/payment reference) and
 // never derives a new fare, resets or increments Version.
 internal static class TripMapper
 {

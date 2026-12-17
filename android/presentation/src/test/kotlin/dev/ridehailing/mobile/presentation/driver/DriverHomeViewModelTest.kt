@@ -785,7 +785,7 @@ class DriverHomeViewModelTest {
         assertFalse(content.canGoOnline)
     }
 
-    // W7-S1-01. Init performs exactly one Driver-state read.
+    // Init performs exactly one Driver-state read.
     @Test
     fun `w7s1 init performs exactly one driver-state read`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -797,7 +797,7 @@ class DriverHomeViewModelTest {
         assertEquals(1, fakeRepository.getDriverStateCalls())
     }
 
-    // W7-S1-02. Foreground after a loaded state requests a new reconciliation.
+    // Foreground after a loaded state requests a new reconciliation.
     @Test
     fun `w7s1 foreground after loaded state requests reconciliation`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -819,7 +819,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-03. Foreground during a CURRENT active query produces zero additional calls.
+    // Foreground during a CURRENT active query produces zero additional calls.
     @Test
     fun `w7s1 foreground during current active query adds zero calls`() = runTest {
         fakeRepository.queryGate = CompletableDeferred()
@@ -841,12 +841,9 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
     }
 
-    // W7-S1-04 (leader-unified with W05 F-03). Manual Refresh during a gated active query
+    // Manual Refresh during a gated active query
     // issues a new sequence-fenced read (rapid taps converge on the latest tap); only
-    // system-driven foreground resume coalesces with a running query. D-W07's draft
-    // single-flight-ignore for manual Refresh regressed F-03's `concurrent refresh taps
-    // keep latest` oracle on delivered main, so the unified read path keeps foreground
-    // coalescing but always issues manual Refresh.
+    // system-driven foreground resume coalesces with a running query.
     @Test
     fun `w7s1 manual refresh during active query issues fenced read, foreground coalesces`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -869,7 +866,7 @@ class DriverHomeViewModelTest {
         testDispatcher.scheduler.runCurrent()
         assertEquals(2, fakeRepository.getDriverStateCalls())
 
-        // Manual Refresh during the same gated query issues a new fenced read (F-03).
+        // Manual Refresh during the same gated query issues a new fenced read.
         viewModel.onAction(DriverHomeUiAction.Refresh)
         testDispatcher.scheduler.runCurrent()
         assertEquals(3, fakeRepository.getDriverStateCalls())
@@ -881,7 +878,7 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
     }
 
-    // W7-S1-05. Foreground while a mutation is active starts zero read queries.
+    // Foreground while a mutation is active starts zero read queries.
     @Test
     fun `w7s1 foreground during active mutation starts zero queries`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -910,7 +907,7 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.AVAILABLE, content.driverState?.status)
     }
 
-    // W7-S1-06. Stale query SUCCESS began before a later mutation is discarded after success.
+    // Stale query SUCCESS began before a later mutation is discarded after success.
     @Test
     fun `w7s1 stale query success discarded after mutation success`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -941,7 +938,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-07. Stale query SUCCESS discarded even when the later mutation FAILS.
+    // Stale query SUCCESS discarded even when the later mutation FAILS.
     @Test
     fun `w7s1 stale query success discarded after mutation failure`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -977,7 +974,7 @@ class DriverHomeViewModelTest {
         assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOnline)
     }
 
-    // W7-S1-08. Stale query FAILURE discarded; cannot downgrade newer presentation.
+    // Stale query FAILURE discarded; cannot downgrade newer presentation.
     @Test
     fun `w7s1 stale query failure discarded after mutation success`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -1005,7 +1002,7 @@ class DriverHomeViewModelTest {
         assertNull(content.backendNotice)
     }
 
-    // W7-S1-09. A query started AFTER mutation completion applies normally.
+    // A query started AFTER mutation completion applies normally.
     @Test
     fun `w7s1 post-mutation query applies normally`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -1033,7 +1030,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-10. Invalidated Q1 cannot swallow a later valid refresh (counterexample regression).
+    // Invalidated Q1 cannot swallow a later valid refresh (counterexample regression).
     @Test
     fun `w7s1 invalidated query does not swallow later refresh`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -1074,7 +1071,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-11a. Non-cooperative late SUCCESS cannot overwrite the fresh result or handle.
+    // Non-cooperative late SUCCESS cannot overwrite the fresh result or handle.
     @Test
     fun `w7s1 non-cooperative late success cannot overwrite fresh query`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -1117,7 +1114,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-11b. Non-cooperative late FAILURE cannot downgrade newer presentation.
+    // Non-cooperative late FAILURE cannot downgrade newer presentation.
     @Test
     fun `w7s1 non-cooperative late failure cannot downgrade fresh presentation`() = runTest {
         fakeRepository.stateResult = Result.success(
@@ -1153,7 +1150,7 @@ class DriverHomeViewModelTest {
         assertNull(content.backendNotice)
     }
 
-    // W7-S1-12. No local Driver authority state is ever synthesized.
+    // No local Driver authority state is ever synthesized.
     @Test
     fun `w7s1 driver state only comes from repository or retained state`() = runTest {
         val offline = DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
@@ -1174,7 +1171,7 @@ class DriverHomeViewModelTest {
         assertFalse(content.isBackendAvailable)
     }
 
-    // W7-S1-13 (independent-review MEDIUM). A stale SUCCESS whose non-cooperative
+    // A stale SUCCESS whose non-cooperative
     // delivery lands only AFTER the mutation completes — no mutation active and no
     // newer read issued — must still be discarded: only the attempt authority epoch
     // can reject it in that window.
@@ -1216,7 +1213,7 @@ class DriverHomeViewModelTest {
         assertTrue(content.isBackendAvailable)
     }
 
-    // W7-S1-14 (independent-review MEDIUM). Attempt-start invalidation covers FAILED
+    // Attempt-start invalidation covers FAILED
     // mutation attempts too: a stale success delivered after the failed attempt
     // completes is discarded, never presented as authoritative.
     @Test
@@ -1258,7 +1255,7 @@ class DriverHomeViewModelTest {
         assertTrue("A validation rejection must not freeze a still-eligible command forever", content.canGoOnline)
     }
 
-    // W7-S1-15 (independent-review MEDIUM). Symmetric GoOffline proof: a stale success
+    // Symmetric GoOffline test: a stale success
     // delivered after the GoOffline attempt completes is discarded.
     @Test
     fun `w7s1 non-cooperative late success after goOffline discarded`() = runTest {
@@ -1801,7 +1798,7 @@ class DriverHomeViewModelTest {
         collector.cancel()
     }
 
-    // W7-S1-16 (independent-review LOW). Under an immediate dispatcher (production
+    // Under an immediate dispatcher (production
     // Main.immediate) a repository that never suspends must not leave a dead job
     // registered: a later foreground resume still issues its own read.
     @Test
@@ -1829,7 +1826,7 @@ class DriverHomeViewModelTest {
         }
     }
 
-    // M1 repair. The action entry point must read the raw uncertainty fence, not
+    // The action entry point must read the raw uncertainty fence, not
     // only the derived uiState. Reflection installs the raw flag one emission
     // ahead of combine(...).stateIn(...), which is the production race window.
     @Test
@@ -1927,7 +1924,7 @@ class DriverHomeViewModelTest {
         assertEquals(TrackingState.Stopped, content.trackingState)
     }
 
-    // M2 repair: server authentication/permission answers must fence the same
+    // Server authentication/permission answers must fence the same
     // command until a canonical read proves eligibility again.
     @Test
     fun `GoOnline 401 fences the command until canonical authorization returns`() = runTest {
@@ -2138,7 +2135,7 @@ class DriverHomeViewModelTest {
         assertFalse(content.canGoOnline)
     }
 
-    // L1 repair: cold start and typed read failures must not impersonate a
+    // Cold start and typed read failures must not impersonate a
     // confirmed disconnection or a freshly confirmed Driver state.
     @Test
     fun `cold start before the first read does not claim disconnection`() = runTest {
@@ -2197,7 +2194,7 @@ class DriverHomeViewModelTest {
         assertFalse(content.errorMessage.orEmpty().contains("Raw validation internals."))
     }
 
-    // L2 repair: untyped local/preflight failures remain side-effect-unknown,
+    // Untyped local/preflight failures remain side-effect-unknown,
     // never leaked or replayed as a definite command failure.
     @Test
     fun `untyped local GoOnline failure reconciles without leaking exception text`() = runTest {
@@ -2234,7 +2231,7 @@ class DriverHomeViewModelTest {
         assertEquals(DriverStatus.OFFLINE, content.driverState?.status)
     }
 
-    // L2 repair: the real valid-grant path can resume tracking after an unknown
+    // The real valid-grant path can resume tracking after an unknown
     // GoOnline resolves to canonical AVAILABLE. The grant is supplied by the
     // session contract, not invented by presentation.
     @Test

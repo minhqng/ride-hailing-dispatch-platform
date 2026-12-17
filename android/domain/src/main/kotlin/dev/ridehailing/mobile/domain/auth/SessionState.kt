@@ -2,7 +2,7 @@ package dev.ridehailing.mobile.domain.auth
 
 /**
  * Domain representation of the application session state.
- * Root role navigation reacts to this state; Android never sets authority locally (RHI-019).
+ * Root role navigation reacts to this state; Android never sets authority locally.
  */
 sealed interface SessionState {
     /**

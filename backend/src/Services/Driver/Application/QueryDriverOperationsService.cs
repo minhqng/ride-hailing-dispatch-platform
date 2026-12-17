@@ -11,13 +11,10 @@ namespace Driver.Application;
 /// It never replays or mutates a command.
 ///
 /// Conclusiveness: Accept serializes on
-/// <c>pg_advisory_xact_lock(hashtextextended(operationId::text, 0))</c>.
-/// This query acquires the same lock for every requested id (sorted, so
-/// concurrent queries cannot deadlock) before reading
-/// <c>driver_runtime_operations</c>. Under READ COMMITTED, a NotFound answer
-/// therefore cannot race an in-flight Accept that later commits: the query
-/// waits for that commit and observes the row, or the Accept rolled back
-/// before the query read.
+/// <c>pg_advisory_xact_lock(hashtextextended(operationId::text, 0))</c>. This query takes
+/// the same lock for every requested id (sorted, so concurrent queries cannot deadlock)
+/// before reading <c>driver_runtime_operations</c>, so a NotFound answer cannot race an
+/// in-flight Accept that later commits.
 /// </summary>
 public sealed class QueryDriverOperationsService
 {
@@ -60,9 +57,8 @@ public sealed class QueryDriverOperationsService
                 .BeginTransactionAsync(IsolationLevel.ReadCommitted, ct)
                 .ConfigureAwait(false);
             {
-                // Same lock key and text rendering as AcceptDriverTripService.
-                // Sorted acquisition keeps concurrent multi-id queries
-                // deadlock-free; a single Accept only ever holds one of them.
+                // Same lock key and text rendering as AcceptDriverTripService. Sorted
+                // acquisition keeps concurrent multi-id queries deadlock-free.
                 foreach (var id in ids.OrderBy(x => x))
                 {
                     await db.Database.ExecuteSqlInterpolatedAsync(

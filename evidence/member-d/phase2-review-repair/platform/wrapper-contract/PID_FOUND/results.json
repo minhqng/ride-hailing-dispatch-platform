@@ -1,9 +1,0 @@
-﻿{
-    "Name":  "PID_FOUND",
-    "Expected":  "PID_FOUND / RUNNING",
-    "Result":  "PASS",
-    "TestExit":  0,
-    "ObservedCommandExit":  null,
-    "Seconds":  1.08,
-    "Detail":  ""
-}

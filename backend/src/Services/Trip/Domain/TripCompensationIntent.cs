@@ -1,7 +1,6 @@
 namespace Trip.Domain;
 
-// Smallest explicit domain contract for W05 cancellation compensation intent
-// (docs/01 §6.8, §3.2; docs/05A §9 A-W05-05).
+// Smallest explicit domain contract for cancellation compensation intent.
 //
 // Distinguishes three facts that must never be conflated:
 //   1. Trip legal state transition (CANCELLED terminal) — decided here.
@@ -10,7 +9,7 @@ namespace Trip.Domain;
 //   3. Payment refund/reversal actually completed — NOT decided here; a later
 //      workflow must void the exact operationKey with Payment authority.
 //
-// W05 records the intent only. No Saga, no Outbox, no broker, no remote call.
+// This type records the intent only. No Saga, no Outbox, no broker, no remote call.
 // Later authorized workflow code consumes this intent.
 public sealed record TripCompensationIntent(
     bool DriverReleaseNeeded,

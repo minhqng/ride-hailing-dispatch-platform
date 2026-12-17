@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure-mapping proofs for A-W05-M01 (`TripSnapshot → RiderActiveTripUiState`).
+ * Pure-mapping tests for (`TripSnapshot → RiderActiveTripUiState`).
  * No network, Activity or navigation infrastructure under test.
  */
 class RiderActiveTripMapperTest {

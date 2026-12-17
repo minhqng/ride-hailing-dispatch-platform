@@ -10,8 +10,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// PostgreSQL proofs for membership calculation/persistence and the membership
-// discount flowing through CreateRide -> receipt.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
 {
@@ -78,7 +76,6 @@ public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task FiveCompletedPaidTrips_BecomeSilver_Idempotently()
     {
-        // Authorized CARD trips qualify under the membership compatibility rule.
         await EnsureMigratedAsync();
         var rider = Rider();
         var now = DateTime.UtcNow;
@@ -113,9 +110,6 @@ public sealed class MembershipDbTests : IClassFixture<TripApiFactory>
 
         var snapshot = await RecomputeAsync(rider, now);
 
-        // MembershipStats.CompletedTrips counts only PAID trips in the window
-        // (spend.Count — pre-existing semantics), so five unconfirmed-CASH
-        // completed trips contribute nothing: no tier progress, no spend.
         Assert.Equal(0, snapshot.Stats.CompletedTrips);
         Assert.Equal(MembershipTier.Bronze, snapshot.Benefit.Tier);
         Assert.Equal(0, snapshot.Stats.SpendMinor);

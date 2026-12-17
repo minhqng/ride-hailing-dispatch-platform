@@ -46,9 +46,6 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
     private static async Task Down(DbContextOptions<DriverDbContext> options)
     {
         await using var db = new DriverDbContext(options);
-        // W10 adds a second down-migration epoch. EF otherwise commits each
-        // migration separately, releasing the drain locks before the W9 guard.
-        // An ambient transaction makes the whole downgrade one atomic unit.
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.GetService<IMigrator>().MigrateAsync(Before);
         await transaction.CommitAsync();
@@ -160,9 +157,6 @@ public sealed class DriverOutboxDowngradeConcurrencyTests(DriverPostgresFixture 
         await Seed(options, operation, trip, reservation);
         var originalCatalog = await Catalog(options);
         string[] driverBefore, historyBefore;
-        // 20261127160000_AddDriverProfile added drivers columns after the
-        // downgrade target; strip them from the captured rows exactly the way
-        // historyProjection strips the history columns added after it.
         const string driverProjection = "to_jsonb(d) - ARRAY['display_name','vehicle_color','vehicle_model','vehicle_plate']";
         const string historyProjection = "to_jsonb(h) - ARRAY['matching_round','correlation_id','causation_id'," +
             "'started_at','version_at_start','start_expected_version','start_source','start_operation_id'," +

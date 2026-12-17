@@ -1,2 +1,0 @@
-PIN privacy scanner self-test passed.
-PIN privacy scan: CLEAN (149 files, 0 matches)

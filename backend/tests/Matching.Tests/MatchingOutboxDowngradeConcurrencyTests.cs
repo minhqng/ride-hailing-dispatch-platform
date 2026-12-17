@@ -19,7 +19,7 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     private const string Current = "20261022020732_AddMatchingOutboxDelivery";
     private const string W11 = "20261024000100_AddRescueAdmission";
     private static readonly string[] LockOrder = ["matching_outbox"];
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
 
     private async Task<DbContextOptions<MatchingDbContext>> Database()
     {
@@ -71,7 +71,7 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
             MatchingPolicy.Default with { RadiusMeters = MatchingPolicy.Default.RadiusMeters + 1000 },
             MatchingPolicy.Default with { RadiusMeters = MatchingPolicy.Default.RadiusMeters + 2000 });
         Assert.True((await new RideRequestedIntakeService(options, policy, clock).AcceptAsync(
-            new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, Slice2Builders.T0,
+            new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1, MatchingTestBuilders.T0,
                 "original-flow", "source-command", trip.ToString("D"), 1, new(trip, 0, 10.7, 106.6)))).AckEligible);
         var service = new ProgressiveMatchingService(options, new CandidateDiscoveryAdapter(redis.Mux), new Permit(), clock);
         for (var i = 0; i < 3; i++) await service.OpenStageAsync(trip, 0, i);
@@ -127,8 +127,6 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     public async Task CommittedClaimCannotLoseItsLeaseOrAttemptToDowngrade()
     {
         var options = await Database(); var original = await Seed(options);
-        // Quiesce migrations newer than the delivery guard so the attempted
-        // downgrade reaches the W10 boundary this test owns.
         await DownTo(options, Current);
         var catalog = await Catalog(options); var business = await Business(options);
         var pause = new MigrationConcurrencyProbe.PauseWrite();
@@ -217,9 +215,6 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     {
         var options = await Database(); var original = await Seed(options);
         var catalog = await Catalog(options); var business = await Business(options);
-        // EF commits each migration separately. The documented rollback runbook
-        // quiesces writers and downs W11 first; only then does the retained W10
-        // guard race run with no inter-migration writer window.
         var w11Gate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder);
         await DownTo(Named(options, "w11-quiesced-down", w11Gate), Current);
         Assert.Single(w11Gate.ValidatedGuardTransactionIds);

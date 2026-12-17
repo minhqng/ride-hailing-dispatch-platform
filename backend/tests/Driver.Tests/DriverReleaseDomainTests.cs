@@ -4,9 +4,6 @@ using Driver.Infrastructure.Persistence;
 
 namespace Driver.Tests;
 
-// Pure/domain suite for the W7 fenced release guard + release validation.
-// No database, no I/O: TryReleaseExact fencing, single-increment
-// accounting, and request validation shape.
 public sealed class DriverReleaseDomainTests
 {
     [Fact]
@@ -75,9 +72,6 @@ public sealed class DriverReleaseDomainTests
     [Fact]
     public void StructuralRelease_UnchangedByW7Extension()
     {
-        // The W4 structural guard keeps its exact behavior; production uses
-        // TryReleaseExact. Both agree on the AVAILABLE target for the
-        // identity-less path.
         var aggregate = new DriverAggregate("d1", DriverStatus.Reserved, 0);
         Assert.True(aggregate.TryRelease());
         Assert.Equal(DriverStatus.Available, aggregate.Status);

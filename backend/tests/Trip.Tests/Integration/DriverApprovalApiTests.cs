@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Trip.Tests.Integration;
 
-// P0 auth gap: Trip's Driver policy now requires Identity's driverApproved
-// claim. Service principals on DriverService remain unaffected.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class DriverApprovalApiTests
 {

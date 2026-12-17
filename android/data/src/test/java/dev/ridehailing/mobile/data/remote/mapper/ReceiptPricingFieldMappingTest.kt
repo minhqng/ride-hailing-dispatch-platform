@@ -7,21 +7,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * Adjudication proof for the residual finding "`priceVersion` /
- * `minFareAdjustmentMinor` are declared by Android but never emitted by the
- * backend, so the legacy-price note is dead code".
+ * The receipt nests `priceVersion` and `minFareAdjustmentMinor` under `fare.pricing`, not at
+ * `fare.<name>`; `RideProductMapper` reads
+ * `dto.fare.priceVersion ?: dto.fare.pricing?.priceVersion`.
  *
- * That premise is false for the receipt: `RiderProductEndpoints` always sets
- * `Pricing = PricingBreakdownDto.From(domain.Fare)`, and `PricingBreakdownDto`
- * (TripContracts.cs:20-45) carries `PriceVersion` and `MinFareAdjustmentMinor`
- * as required members. The receipt therefore emits them **nested under
- * `fare.pricing`**, not at `fare.<name>`, and `RideProductMapper` reads exactly
- * that (`dto.fare.priceVersion ?: dto.fare.pricing?.priceVersion`).
- *
- * These tests decode the real wire shape the server produces — no top-level
- * `fare.priceVersion` / `fare.minFareAdjustmentMinor` — and prove the values
- * reach the domain model, so the legacy-price note and the min-fare line are
- * live rather than dead code.
+ * These tests decode that wire shape and check the values reach the domain model, so the
+ * legacy-price note and the min-fare line are populated.
  */
 class ReceiptPricingFieldMappingTest {
 

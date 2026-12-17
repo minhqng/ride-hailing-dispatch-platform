@@ -22,9 +22,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 /**
- * Retrofit service boundary for Trip endpoints matching Member A's published contract (A-W04 CreateRideEndpoints.cs).
- * In W3, only the GET /rides/active read path is consumed by Android for recovery (docs/04 §W3, docs/05D §7.2).
- * A-W04 adds the POST /rides CreateRide command: the Idempotency-Key header carries the caller-owned
+ * Retrofit service boundary for Trip endpoints.
+ * `POST /rides` is the CreateRide command: the Idempotency-Key header carries the caller-owned
  * stable logical-submit identity (generated once above the HTTP layer, never per-request).
  */
 @kotlinx.serialization.Serializable
@@ -114,12 +113,12 @@ interface TripApiService {
     @GET("rides/{tripId}")
     suspend fun getTripById(@Path("tripId") tripId: String): Response<TripSnapshotDto>
 
-    /** Rider-scoped current-assignment clear PIN (A-W12-M07). */
+    /** Rider-scoped current-assignment clear PIN. */
     @GET("rides/{tripId}/pickup-challenge")
     suspend fun getPickupChallenge(@Path("tripId") tripId: String): Response<PickupChallengeDto>
 
     /**
-     * Driver-scoped Pickup PIN verification (W12). The body carries the current
+     * Driver-scoped Pickup PIN verification. The body carries the current
      * challenge id and PIN; assignment/session fencing is server-side.
      */
     @POST("driver/rides/{tripId}/pickup/verify")

@@ -3,15 +3,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Cancellation cleanup executor proofs (W07 follow-up N16) against real
-// PostgreSQL trip_cleanup_intents rows with scripted authority transports.
-//
-// Verified semantics: claim exclusivity under concurrency, replay
-// exactly-once after a crash, UNKNOWN outcomes retried on the SAME identity,
-// permanent rejections retained with diagnostics and never reclaimed,
-// exhaustion paced instead of forgotten, lease expiry reclaim, per-row fault
-// isolation inside a batch, and the void fare gate that never invents
-// Payment truth from a missing snapshot.
 [Collection(TripCleanupCollection.Name)]
 public sealed class TripCleanupExecutorTests : IAsyncLifetime
 {
@@ -85,8 +76,6 @@ public sealed class TripCleanupExecutorTests : IAsyncLifetime
     [Fact]
     public async Task ReplayAlreadyReleased_settles_completion_without_inventing_a_new_commit()
     {
-        // A previous executor run was lost after the Driver committed. The
-        // at-least-once redelivery must converge through replay evidence only.
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
         await _fixture.SeedCancelledTripRowAsync(tripId, RiderPrefix + "replay", 185000, "VND");
@@ -112,9 +101,6 @@ public sealed class TripCleanupExecutorTests : IAsyncLifetime
         const string driverId = DriverPrefix + "crash";
         await _fixture.SeedCancelledTripRowAsync(tripId, RiderPrefix + "crash", 185000, "VND");
         await _fixture.SeedIntentAsync(tripId, ReleaseKind, ReservationKey(reservationId), driverId);
-        // First delivery crashes the executor before any verdict (the Driver
-        // may or may not have committed); the redelivery after restart meets
-        // the Driver's replay evidence for the SAME identity fence.
         var authority = new ScriptedDriverAuthority(
             new DriverReleaseVerdict.ReplayAlreadyReleased())
         {
@@ -128,10 +114,6 @@ public sealed class TripCleanupExecutorTests : IAsyncLifetime
         Assert.Equal((int)TripCleanupExecutionState.Executing, duringLease.ExecutorState);
         Assert.Equal(1, duringLease.AttemptCount);
 
-        // Restart: a fresh worker instance with no memory reclaims the row
-        // after the lease expires and settles the replay verdict; the
-        // identity is re-dispatched unchanged, so the Driver's exactly-once
-        // guard can observe the replay instead of a new release effect.
         await Task.Delay(1500);
         var restarted = _fixture.NewExecutor(driverAuthority: authority);
         var restartSummary = await restarted.RunOnceAsync(CancellationToken.None);
@@ -275,9 +257,6 @@ public sealed class TripCleanupExecutorTests : IAsyncLifetime
     [Fact]
     public async Task Driver_rejections_are_definitive_one_claim_no_retry_storm()
     {
-        // NotFound, NotApplicable and ValidationFailure are definitive
-        // business rejections: exactly one claim each, retained per-row
-        // diagnostics, no retry churn. Three obligations share one batch.
         var scenarios = new[]
         {
             (Verdict: new DriverReleaseVerdict.NotFound() as DriverReleaseVerdict, Fragment: "NotFound"),
@@ -481,9 +460,6 @@ public sealed class TripCleanupExecutorTests : IAsyncLifetime
         var firstWorker = _fixture.NewExecutor(driverAuthority: authority);
         _ = await firstWorker.RunOnceAsync(CancellationToken.None);
 
-        // A fresh executor (fresh provider, fresh worker id) deterministically
-        // trusts only the durable rows: nothing is claimed twice, the
-        // terminal verdict is read from the database.
         var restartedWorker = _fixture.NewExecutor(driverAuthority: authority);
         var summary = await restartedWorker.RunOnceAsync(CancellationToken.None);
 

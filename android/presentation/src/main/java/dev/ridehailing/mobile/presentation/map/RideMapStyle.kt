@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 
 /**
  * Centralized map appearance and tile-source configuration for the Calm
- * Mobility map experience (W14 map slice).
+ * Mobility map experience.
  *
  * Rules:
  * - Changing the tile source, attribution, or demo camera lives HERE and never

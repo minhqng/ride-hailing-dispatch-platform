@@ -5,10 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL decision-matrix proofs for guarded ReleaseDriver
-// (§15…§21, §24): exact release, wrong-R/T fencing, replay exactly-once,
-// stale-release ABA classification, reason handling, outage taxonomy. The
-// final authoritative DB state (driver row + history row) is the oracle.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReleaseDriverServiceTests
 {
@@ -90,8 +86,6 @@ public sealed class ReleaseDriverServiceTests
     [Fact]
     public async Task ReleaseReplay_AfterRestart_FromDurableHistory()
     {
-        // A replay after process restart: a FRESH service instance with no
-        // memory still converges from the durable database (P21 slice).
         var options = PgOptions();
         const string driverId = "W7-REL-D3";
         var r = Guid.NewGuid();
@@ -180,9 +174,6 @@ public sealed class ReleaseDriverServiceTests
     [Fact]
     public async Task ReleaseContradictoryHistory_StaysLoud()
     {
-        // Current RESERVED(R,T) but history already released: contradictory
-        // durable truth. Loud InvalidOperationException, no commit, no
-        // auto-heal.
         var options = PgOptions();
         const string driverId = "W7-REL-D7";
         var r = Guid.NewGuid();
@@ -190,9 +181,6 @@ public sealed class ReleaseDriverServiceTests
         await DriverSeed.SeedReservedAsync(options, driverId, 1, r, t);
         await using (var db = new DriverDbContext(options))
         {
-            // Backdate reserved_at first: the frozen seed instant (T0) can
-            // lie ahead of the container clock, and released_at must not
-            // precede reserved_at (CK_history_released_order).
             await db.Database.ExecuteSqlRawAsync(
                 "UPDATE driver_reservation_history SET reserved_at = now() - interval '1 hour' " +
                 "WHERE reservation_id = {0}", r);

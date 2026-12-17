@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Domain-level contract tests for W10 Trip Lifecycle (docs/01 §4.6, §6.11, §6.12, RHI-022, RHI-023).
+ * Domain-level contract tests for the Trip lifecycle.
  */
 class TripLifecycleDomainTest {
 
@@ -99,7 +99,7 @@ class TripLifecycleDomainTest {
         assertEquals("PENDING_REVIEW", pendingReview.canonicalName)
         assertEquals("FAILED", failed.canonicalName)
 
-        // Physical ride completion is terminal regardless of pending or failed payment capture (RHI-023)
+        // Physical ride completion is terminal regardless of pending or failed payment capture
         assertTrue(captured.isSettled)
         assertFalse(pendingReview.isSettled)
         assertFalse(failed.isSettled)
@@ -144,7 +144,7 @@ class TripLifecycleDomainTest {
             )
         )
 
-        // Pickup challenge not verified (RHI-022)
+        // Pickup challenge not verified
         assertFalse(
             TripStartGuard.canStart(
                 trip = readyTrip,

@@ -7,9 +7,6 @@ using Trip.Tests.Integration;
 
 namespace Trip.Tests.Reliability;
 
-// W13/W14 reliability: a negative or lost publication acknowledgement must
-// leave the durable outbox row retryable, never falsely PUBLISHED/SENT, and
-// must preserve the deterministic message identity across retries.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class OutboxRetryabilityTests(TripPostgresFixture fixture)
 {

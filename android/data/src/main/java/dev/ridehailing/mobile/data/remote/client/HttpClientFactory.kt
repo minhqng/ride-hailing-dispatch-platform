@@ -12,11 +12,11 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 
 /**
- * Factory for creating configured [OkHttpClient] and [Retrofit] instances (D-W03-01).
+ * Factory for creating configured [OkHttpClient] and [Retrofit] instances.
  *
  * Rules:
  * - Bounded timeouts configured explicitly from [TransportConfig].
- * - Sensitive headers (Authorization, Cookie) are strictly redacted from logs (docs/05D §7.2, §22).
+ * - Sensitive headers (Authorization, Cookie) are strictly redacted from logs.
  * - Release builds do not emit verbose body logs.
  * - Injects [CorrelationInterceptor] and [CredentialInterceptor].
  */
@@ -46,7 +46,7 @@ object HttpClientFactory {
                 redactHeader("Authorization")
                 redactHeader("Cookie")
                 redactHeader("Set-Cookie")
-                // A-W04: the CreateRide logical-submit identity must never appear in
+                // the CreateRide logical-submit identity must never appear in
                 // logs even at debug level; it is opaque and single-purpose.
                 redactHeader("Idempotency-Key")
             }

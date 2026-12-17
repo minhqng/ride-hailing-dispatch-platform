@@ -59,7 +59,6 @@ public sealed class DriverDeterministicFaultTests(DriverPostgresFixture pg)
             Assert.Equal("Driver." + point, fault.Name);
             Assert.Equal(id, fault.Identity);
             Assert.False(operation.IsCompleted);
-            // A different D/T/R using ordinary options does not enter this gate.
             var unrelated = await SeedAsync(IsRelease(point));
             await ExecuteAsync(unrelated, IsRelease(point), WithFault(fault), bounded.Token);
             var defaultId = await SeedAsync(IsRelease(point));

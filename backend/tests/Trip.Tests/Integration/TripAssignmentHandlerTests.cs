@@ -112,7 +112,6 @@ public sealed class TripAssignmentHandlerTests(TripPostgresFixture fixture)
     public async Task LateRoundZero_CannotAssignRoundOne()
     {
         var command = await SeedAsync();
-        // Seed a recovered round, without adding W11 recovery behavior here.
         await using (var db = new TripDbContext(Options()))
             await db.Trips.Where(t => t.TripId == command.TripId)
                 .ExecuteUpdateAsync(s => s.SetProperty(t => t.MatchingRound, 1));

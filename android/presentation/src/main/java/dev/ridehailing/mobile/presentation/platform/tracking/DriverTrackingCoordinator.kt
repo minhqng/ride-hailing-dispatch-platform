@@ -22,9 +22,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /**
- * Presentation-level coordinator for local driver location tracking (D-W04-06, D-W04-07).
+ * Presentation-level coordinator for local driver location tracking.
  *
- * Production bridge (F-05): the single collector of [locationSource] in
+ * Production bridge: the single collector of [locationSource] in
  * production. Each validated sample is stored as [_lastSample] for UI and
  * forwarded to [uploader] (bounded buffer → backend). No second location
  * client is created; the foreground service is lifecycle-only (notification),

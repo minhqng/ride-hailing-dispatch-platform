@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import dev.ridehailing.mobile.presentation.designsystem.theme.StatusWarning
 
 /**
- * Reusable banner indicating offline / disconnected network status (D-W02-06).
+ * Reusable banner indicating offline / disconnected network status.
  */
 @Composable
 fun OfflineBanner(

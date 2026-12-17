@@ -159,7 +159,7 @@ class DataStoreRecoveryPreferencesRepositoryTest {
 
     /**
      * Invariant checker shared by the single race and bounded stress tests. A violation
-     * proves the observed behavior could NOT come from an honest identity
+     * means the observed behavior could NOT come from an honest identity
      * compare-and-clear racing an unconditional newer write (v1 -> v2).
      */
     private fun casRaceViolations(results: List<Boolean>, finalMarker: String?): List<String> {

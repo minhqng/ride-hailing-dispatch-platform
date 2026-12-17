@@ -14,7 +14,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Wire-level contract for the one endpoint the dispatch slice depends on.
+ * Wire-level contract for the one endpoint dispatch depends on.
  *
  * The runtime failure this pins was a synchronous [IllegalArgumentException]
  * raised by the client stack *before* any socket was opened: the uploader

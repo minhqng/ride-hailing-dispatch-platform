@@ -1,34 +1,21 @@
 namespace Driver.Application;
 
 /// <summary>
-/// Minimal typed outcomes for the W7 guarded ReleaseDriver primitive
-/// (B-W07-02…B-W07-03). No HTTP, no general result framework. Caller
-/// cancellation propagates as <see cref="OperationCanceledException"/>,
-/// never as an outcome. Contradictory durable truth and unexpected
-/// invariants stay loud (exceptions), never mapped to these outcomes.
+/// Typed outcomes for the guarded ReleaseDriver command. Caller cancellation propagates as
+/// <see cref="OperationCanceledException"/>; contradictory durable truth and unexpected
+/// invariants stay loud (exceptions).
 ///
-/// Stable policy for a stale request against a NEWER current owner
-/// (docs/01 §6.5 RHI-005, task §21): present-tense ownership wins the
-/// classification — the result is <see cref="StaleReservationConflict"/>,
-/// never a claim that the old R owns the driver now. Historical
-/// idempotence of the old R remains observable through
-/// <c>QueryReservationOutcome</c> (<c>HistoricallyReleased</c>), which is
-/// the read path for "was my old release durable?".
-///
-/// Replay identity: current row already released through the guarded path
-/// with exact (D,T,R) history → <see cref="ReplayAlreadyReleased"/> with no
-/// write and no increment — even when a newer reservation has since become
-/// current only if... no: when a newer R2 is current, the stale R1 request
-/// is <see cref="StaleReservationConflict"/> (R2 untouched, R1 never
-/// resurrected). Replay applies when no other owner holds the driver.
+/// A stale request against a newer current owner is <see cref="StaleReservationConflict"/>:
+/// present-tense ownership wins, and the old reservation's history stays observable through
+/// <c>QueryReservationOutcome</c> (<c>HistoricallyReleased</c>). <see cref="ReplayAlreadyReleased"/>
+/// applies only when no other owner holds the driver.
 /// </summary>
 public abstract record ReleaseDriverOutcome
 {
     /// <summary>
-    /// First success: RESERVED(R,T) → AVAILABLE with exactly one version
-    /// increment, and history R marked released — atomically. Carries the
-    /// bounded post-commit projection seam (always deferred in Slice 1,
-    /// never authority).
+    /// First success: RESERVED(R,T) → AVAILABLE with exactly one version increment, and
+    /// history R marked released, atomically. Carries the bounded post-commit projection
+    /// seam (never authority).
     /// </summary>
     public sealed record Released(
         string DriverId,

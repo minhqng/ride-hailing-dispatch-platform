@@ -17,16 +17,13 @@ using StackExchange.Redis;
 
 namespace Matching.Tests;
 
-// PostgreSQL is the durable oracle; every discovery/concurrency proof uses Redis.
-// Direct REJECTED writes below are explicitly local workflow preconditions.
-// Real Driver authority proofs live in DriverMatching.Integration.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, MatchingRedisFixture redis)
     : IClassFixture<MatchingRedisFixture>
 {
     private const double Lat = 10.762;
     private const double Lon = 106.682;
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
     private DbContextOptions<MatchingDbContext> Options(IInterceptor? interceptor = null)
     {
         var builder = new DbContextOptionsBuilder<MatchingDbContext>().UseNpgsql(pg.ConnectionString);
@@ -39,7 +36,7 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         MatchingPolicy.Default with { RadiusMeters = 3000, CandidateBudget = 1, MaxDiscoveryScan = 20 });
     private static MessageEnvelopeV1<RideRequested> Message(Guid? trip = null) => CreateMessage(trip ?? Guid.NewGuid());
     private static MessageEnvelopeV1<RideRequested> CreateMessage(Guid trip) => new(Guid.NewGuid(), "RideRequested", 1,
-        Slice2Builders.T0, "test-correlation", "source-command", trip.ToString("D"), 12, new(trip, 4, Lat, Lon));
+        MatchingTestBuilders.T0, "test-correlation", "source-command", trip.ToString("D"), 12, new(trip, 4, Lat, Lon));
     private RideRequestedIntakeService Intake(IInterceptor? interceptor = null, ProgressiveMatchingPolicy? policy = null) =>
         new(Options(interceptor), policy ?? Policy, clock);
     private ProgressiveMatchingService Service(ICandidateDiscoverySource? source = null, ICandidateStartGate? gate = null,
@@ -56,11 +53,10 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         await redis.Db.GeoAddAsync(CandidateDiscoveryAdapter.CandidatesGeoKey, Lon, Lat + northMeters / 111320, driver);
         await redis.Db.HashSetAsync(CandidateDiscoveryAdapter.MetaKey(driver),
         [new("derivedStatus", "AVAILABLE"), new("aggregateVersion", "7"),
-            new("capturedAt", Slice2Builders.T0.UtcDateTime.AddSeconds(-10).ToString("O", CultureInfo.InvariantCulture))]);
+            new("capturedAt", MatchingTestBuilders.T0.UtcDateTime.AddSeconds(-10).ToString("O", CultureInfo.InvariantCulture))]);
     }
     private async Task RejectFixtureAsync(Guid trip, int ordinal)
     {
-        // Establish conclusive local state, without claiming this is Driver evidence.
         await using var db = new MatchingDbContext(Options());
         Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE matching_attempts SET status = 'REJECTED' WHERE trip_id = {trip} AND matching_round = 4 AND ordinal = {ordinal} AND status = 'READY'"));
     }
@@ -435,7 +431,7 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
     {
         var trip = Guid.NewGuid();
         var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
-            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            MatchingTestBuilders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
             new(trip, 5, Lat, Lon, Guid.NewGuid()));
         var outcome = await Intake().AcceptAsync(message);
         Assert.Equal(IntakeKind.AcceptanceUnknown, outcome.Kind);
@@ -450,7 +446,7 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         await SeedAsync("rematch-wrong", 100);
         var attempt = Assert.Single((await Service().OpenStageAsync(trip, 4, 0)).State!.Attempts);
         var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
-            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            MatchingTestBuilders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
             new(trip, 5, Lat, Lon, Guid.NewGuid()));
         var outcome = await Intake().AcceptAsync(message);
         Assert.Equal(IntakeKind.Conflict, outcome.Kind);
@@ -471,7 +467,7 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         await claims.MarkUnknownAsync(trip, 4, 0, attempt.ReservationId);
 
         var message = new MessageEnvelopeV1<RideRequested>(Guid.NewGuid(), "RideRequested", 1,
-            Slice2Builders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
+            MatchingTestBuilders.T0, "rematch-correlation", "release-command", trip.ToString("D"), 20,
             new(trip, 5, Lat, Lon, attempt.ReservationId));
         var accepted = await Intake().AcceptAsync(message);
         Assert.True(accepted.AckEligible);
@@ -480,8 +476,6 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
         Assert.True(prior.CancelRequested);
         Assert.NotNull(await Service().InspectAsync(trip, 5));
 
-        // Driver release evidence makes the old attempt conclusive negative.
-        // Cancellation then terminalizes without ever starting another attempt.
         await using (var db = new MatchingDbContext(Options()))
             Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE matching_attempts SET status = 'REJECTED'
@@ -514,8 +508,6 @@ public sealed class ProgressiveMatchingTests(MatchingPostgresFixture pg, Matchin
             k.TripId == trip && k.MatchingRound == 4);
         Assert.Equal("AWAITING_RECONCILIATION", (await Service().FinalizeCancellationAsync(trip, 4)).Kind);
 
-        // Conclusive lower-level evidence removes the last uncertainty. The
-        // fixture writes it directly, as existing reconciliation tests do.
         await using (var db = new MatchingDbContext(Options()))
             Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
                 UPDATE matching_attempts SET status = 'REJECTED'

@@ -7,11 +7,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// API/WAF proofs over the real Program entrypoint + real PostgreSQL:
-// valid create, replay, conflicting payload, invalid input, auth/role,
-// active conflict, reconciliation lookup (+empty), snapshot shape,
-// stable error code + RetryDirective. Test auth travels via test-only
-// headers consumed by the test-only scheme; production has no fake auth.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
 {
@@ -98,9 +93,6 @@ public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
         Assert.True(body.TryGetProperty("pickup", out _));
         Assert.True(body.TryGetProperty("dropoff", out _));
         Assert.True(body.TryGetProperty("matchingRound", out _));
-        // W05 assignment reference: present as null when no assignment yet
-        // (explicit null, not absent, so clients can distinguish "no assignment"
-        // from "contract without assignment").
         Assert.True(body.TryGetProperty("assignedDriverId", out var ad) && ad.ValueKind == System.Text.Json.JsonValueKind.Null);
         Assert.True(body.TryGetProperty("reservationId", out var rs) && rs.ValueKind == System.Text.Json.JsonValueKind.Null);
         Assert.True(body.TryGetProperty("isPaymentAuthorized", out var pa) && pa.GetBoolean() == false);
@@ -197,10 +189,6 @@ public sealed class CreateRideApiTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task BodyRiderId_IsNeverTrusted()
     {
-        // Even if a client sends a foreign riderId in body/query, the Trip is
-        // owned by the authenticated subject. The contract carries no riderId
-        // field at all; this test pins that the created Trip belongs to the
-        // auth subject using a body with an extra ignored field.
         var rider = Rider();
         using var client = RiderClient(rider);
         var request = new HttpRequestMessage(HttpMethod.Post, "/rides")

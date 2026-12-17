@@ -23,7 +23,7 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
  * Reusable component for displaying state conflicts requiring authoritative
- * refresh (D-W02-06, RHI-010).
+ * refresh.
  */
 @Composable
 fun ConflictStateView(

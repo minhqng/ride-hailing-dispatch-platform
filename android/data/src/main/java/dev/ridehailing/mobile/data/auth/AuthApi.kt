@@ -33,7 +33,7 @@ interface ProductionAuthApi {
     suspend fun session(@Header("Authorization") authorization: String): Response<SessionResponseDto>
 
     /**
-     * P1-2 profile edit (docs/09 P1-2). The bearer is explicit for the same
+     * Profile edit. The bearer is explicit for the same
      * reason as [session]: this client must not route /auth through the shared
      * credential interceptor, or a rejected token could recurse into a refresh.
      *

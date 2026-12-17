@@ -31,7 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * D-W09-08 real window-resize proof on the API 36 device.
+ * real window-resize test on the API 36 device.
  *
  * `wm size` is applied through UiAutomation (shell UID), so this is an actual
  * display configuration change, not a simulated one. Two distinct paths are
@@ -95,7 +95,7 @@ class RiderHomeWindowResizeTest {
                 // API 36 delivers this display-size override to a target-36
                 // Activity as an in-place configuration update even when the
                 // host declares no configChanges. The recreation path is then
-                // exercised explicitly at the new size (the S2-style proof),
+                // exercised explicitly at the new size (the S2-style test),
                 // so both continuity paths are covered on the same display.
                 compose.waitUntil(TIMEOUT_MILLIS) {
                     configurationWidth(scenario) != before.configurationWidthDp

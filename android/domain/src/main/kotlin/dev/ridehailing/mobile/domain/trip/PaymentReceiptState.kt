@@ -1,11 +1,11 @@
 package dev.ridehailing.mobile.domain.trip
 
 /**
- * Domain representation of payment capture / receipt lifecycle (docs/01 §4.9, §6.12, §6.13, docs/05D §14.2 D-W10-08).
+ * Domain representation of payment capture / receipt lifecycle.
  *
  * Invariants:
  * - COMPLETED is terminal for the physical ride; later capture failure or delay
- *   MUST NOT roll back or mutate the COMPLETED trip state (RHI-023).
+ *   MUST NOT roll back or mutate the COMPLETED trip state.
  * - Distinguishes between settled capture and pending/review states truthfully.
  * - Does NOT synthesize or invent fake operation keys without an authoritative Payment source.
  */

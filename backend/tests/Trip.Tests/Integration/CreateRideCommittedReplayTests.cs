@@ -7,19 +7,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// RHI-006 Ghost Replay repair proofs on real PostgreSQL (Testcontainers,
-// postgres:18.6): deterministic transaction-boundary faults through a
-// test-only EF Core transaction interceptor. No mocks, no SQLite, no fake
-// commit results: the interceptor observes the REAL EF/Npgsql transaction
-// lifecycle and throws at one precise phase.
-//
-//   pre-commit fault   -> NO Replay, rollback proven, same-key retry converges
-//   independent routing  -> exception recheck reads outside the failed
-//                           transaction (proven with a divergent second DB)
-//   post-commit fault  -> durable commit reconciles to canonical Replay
-//
-// The interceptor is test-only, one-shot per armed phase, and never leaks
-// into production registration: production DI is untouched by this file.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class CreateRideCommittedReplayTests
 {
@@ -41,9 +28,6 @@ public sealed class CreateRideCommittedReplayTests
             .AddInterceptors(interceptor)
             .Options;
 
-    // The handler's committed reader always targets the same configured
-    // database as the request context in these tests (production wiring);
-    // the routing test below wires it explicitly to a second database.
     private CreateRideHandler CreateHandler(TripDbContext db) =>
         new(new TripRepository(db), new CommittedRideReader(CleanOptions()));
 
@@ -51,11 +35,6 @@ public sealed class CreateRideCommittedReplayTests
 
     private static string Key(string scope) => $"key-ghost-{scope}-" + Guid.NewGuid().ToString("N");
 
-    // Pre-commit fault (RHI-006 Ghost Replay regression): the failure lands
-    // after claim/Trip writes but before PostgreSQL COMMIT succeeds. The
-    // handler must return NO Replay and NO fabricated Created; the
-    // transaction must roll back (0 durable rows); a later same-key retry
-    // must converge to exactly one canonical Trip.
     [Fact]
     public async Task PreCommitFault_ReturnsNoReplayAndRollsBack_RetryConverges()
     {
@@ -118,19 +97,6 @@ public sealed class CreateRideCommittedReplayTests
         }
     }
 
-    // Structural routing proof (RHI-006 §7): the exception-path recheck must
-    // read from an INDEPENDENT context outside the failed transaction — never
-    // from the failed DbContext. This test makes the two disagree durably:
-    // the handler's own database (A) has nothing committed for the key (a
-    // pre-commit fault rolls everything back), while a SECOND real database
-    // (B) on the same PostgreSQL server holds a committed same-key claim with
-    // a conflicting fingerprint. The handler's context is faulted against A;
-    // its committed reader is wired to B. Only a recheck routed through the
-    // independent reader can observe B: the expected outcome is
-    // IdempotencyConflict pointing at B's canonical TripId. A recheck through
-    // the failed context (the repaired defect class) would observe A's
-    // rolled-back emptiness and return InfrastructureFailure instead, so this
-    // test fails if exception reconciliation ever reuses the failed context.
     [Fact]
     public async Task ExceptionRecheck_UsesIndependentContext_NotFailedTransaction()
     {
@@ -161,10 +127,6 @@ public sealed class CreateRideCommittedReplayTests
         {
             await dbB.Database.MigrateAsync();
 
-            // Divergent durable state visible ONLY to the independent reader:
-            // same (rider,key) but a conflicting fingerprint pointing at B's
-            // canonical TripId. No Trip row is needed: the mismatch
-            // short-circuits to Conflict before any Trip read.
             await dbB.Database.ExecuteSqlRawAsync(
                 """
                 INSERT INTO ride_create_keys (rider_id, idempotency_key, request_fingerprint, trip_id, created_at)
@@ -195,11 +157,6 @@ public sealed class CreateRideCommittedReplayTests
         Assert.Equal(canonicalFromB, result.ConflictingTripId);
     }
 
-    // Post-commit fault (opposite case): PostgreSQL COMMIT succeeds, then the
-    // success signal is lost before the application observes it. The committed
-    // claim AND Trip are durable, so the handler must reconcile to the
-    // canonical Replay with the original TripId; exactly one row each must
-    // exist and a further same-key retry must return the same Trip.
     [Fact]
     public async Task PostCommitResponseFault_ReconcilesCanonicalReplay()
     {
@@ -251,13 +208,6 @@ public sealed class CreateRideCommittedReplayTests
         }
     }
 
-    // Test-only deterministic fault seam on the REAL EF Core transaction
-    // lifecycle. Each armed phase fires exactly once (Interlocked one-shot)
-    // so same-key retries converge; unarmed phases delegate to base. Every
-    // visited phase is recorded in chronological order so tests can prove the
-    // fault actually fired (a passing test with no recorded fault would be
-    // vacuous). Never registered in production DI; constructed explicitly per
-    // faulted test.
     private sealed class DeterministicTxFaultInterceptor(
         Exception fault,
         bool failCommitting,

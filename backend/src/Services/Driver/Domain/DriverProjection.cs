@@ -1,8 +1,7 @@
 namespace Driver.Domain;
 
 /// <summary>
-/// Derived projection metadata (B-W04-05). Exact fields per 05B §8.
-/// Redis shape only; never authority. Function + reorder guards tested in W04-06/07.
+/// Derived projection metadata. Redis shape only; never authority.
 /// </summary>
 public sealed record DriverProjection(
     string DriverId,
@@ -14,11 +13,9 @@ public sealed record DriverProjection(
     string LastLocationMessageId);
 
 /// <summary>
-/// Pure reorder guards for RHI-011/012 (B-W04-07). These mirror the ordering
-/// predicates inside the atomic Redis function for unit-level reasoning;
-/// the function itself is the distributed authority (real-Redis proof in
-/// DriverProjectionRedisTests). Corrupt stored metadata is NOT representable
-/// here — the function degrades safely on it server-side.
+/// Pure reorder guards mirroring the ordering predicates inside the atomic Redis function.
+/// The function itself is the distributed authority. Corrupt stored metadata is not
+/// representable here; the function degrades safely on it server-side.
 /// </summary>
 public static class ProjectionGuard
 {

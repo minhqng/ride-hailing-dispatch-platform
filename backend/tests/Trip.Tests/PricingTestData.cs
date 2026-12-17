@@ -5,8 +5,6 @@ using Trip.Domain.Pricing;
 
 namespace Trip.Tests;
 
-// Shared deterministic p1-v1 pricing fixture for tests. Surge is off and no
-// promos are configured unless a test builds its own options.
 public static class PricingTestData
 {
     public static readonly DateTime At = new(2026, 11, 27, 8, 0, 0, DateTimeKind.Utc);

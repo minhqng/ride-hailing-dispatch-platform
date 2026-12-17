@@ -13,7 +13,7 @@ import java.io.IOException
 
 /**
  * Resolved startup recovery destination for one cold-start event
- * (D-W09-02, docs/05D §13.2: session → role → recovery ID → refetch → route).
+ * (session → role → recovery ID → refetch → route).
  *
  * Invariants:
  * - [RequireAuthentication] is the only lawful outcome for an untrusted
@@ -26,7 +26,7 @@ import java.io.IOException
  *   owned by DriverHome's coordinator and gates, and backend Driver state is
  *   never presented as a running foreground service.
  * - No plan grants authority from [RecoveryPreferencesRepository.lastRole] or
- *   [RecoveryPreferencesRepository.activeTripId] (RHI-019).
+ *   [RecoveryPreferencesRepository.activeTripId].
  */
 sealed interface StartupRecoveryPlan {
     /** No trusted session: the only safe destination is the Auth graph. */
@@ -55,7 +55,7 @@ sealed interface StartupRecoveryPlan {
 }
 
 /**
- * Pure startup recovery coordinator (D-W09-02, D-W09-03, D-W09-05).
+ * Pure startup recovery coordinator.
  *
  * Pipeline: trusted [SessionProvider] state → authoritative role → recovery
  * pointer → canonical resource refetch → validated [StartupRecoveryPlan].
@@ -64,7 +64,7 @@ sealed interface StartupRecoveryPlan {
  * - Fails closed: [SessionState.Unauthenticated] resolves to
  *   [StartupRecoveryPlan.RequireAuthentication] before any repository is
  *   touched. A production composition root must never bypass this by
- *   fabricating session state (D-W09-05).
+ *   fabricating session state.
  * - Role authority comes only from the session; [lastRole] is never read as
  *   authority and never selects a Driver destination for a Rider session.
  * - A Rider recovery pointer is validated by the canonical active-Trip
@@ -76,11 +76,10 @@ sealed interface StartupRecoveryPlan {
  * - Driver resolution performs one canonical state read. It never calls
  *   goOnline/goOffline/recoverSession, never adopts or rotates session
  *   grants, and never starts or claims location tracking; those lifecycles
- *   belong to DriverHome's established flow. The D-W09-03 "current offer"
- *   query is intentionally deferred to that established offer flow: the
- *   current-offer query belongs to Driver Home's lifecycle-aware foreground
- *   offer discovery, so a startup offer read would duplicate an authoritative
- *   query outside its owner, and the plan therefore makes no offer claim.
+ *   belong to DriverHome's established flow. The "current offer"
+ *   query belongs to Driver Home's lifecycle-aware foreground offer discovery, so a
+ *   startup offer read would duplicate an authoritative query outside its owner;
+ *   startup makes no offer claim.
  * - Stateless between calls: repeated startup events resolve independently
  *   and can never duplicate a business mutation (this coordinator performs
  *   no business mutation at all).

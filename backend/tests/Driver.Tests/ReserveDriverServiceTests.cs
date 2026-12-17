@@ -4,9 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL decision-matrix proofs for the W6 primitive (B-W06-01…
-// B-W06-03, §10 precedence, §7 single-increment, §21 stale-Redis rule).
-// The final authoritative DB row is the oracle in every case.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReserveDriverServiceTests
 {
@@ -63,7 +60,6 @@ public sealed class ReserveDriverServiceTests
             DriverBuilders.Reserve(driverId, tripId, reservationId, 3));
         Assert.IsType<ReserveDriverOutcome.Reserved>(first);
 
-        // Retry carries the ORIGINAL observed version (3), not the new one.
         var second = await svc.ReserveAsync(
             DriverBuilders.Reserve(driverId, tripId, reservationId, 3));
         var replay = Assert.IsType<ReserveDriverOutcome.ReplaySuccess>(second);
@@ -196,12 +192,6 @@ public sealed class ReserveDriverServiceTests
     [Fact]
     public async Task CorruptReservedShape_StaysLoud()
     {
-        // A RESERVED row without identity is a defect the CHECK normally
-        // prevents. To prove the service layer also fails loudly (never a
-        // silent conflict/success) this probe temporarily drops the CHECK,
-        // inserts the corrupt row, and restores the constraint afterwards.
-        // The collection is xUnit-serialized so no other test observes the
-        // window.
         var options = PgOptions();
         const string driverId = "W6-SVC-CORRUPT";
         const string checkName = "\"CK_drivers_reserved_requires_identity\"";

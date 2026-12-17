@@ -150,11 +150,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
                 DriverApp.ReservationProjectionResult.Degraded, "redis-not-exercised-by-this-test"));
     }
 
-    // Registers a Driver row whose current device session matches the token
-    // claims the test host mints. The cash-collection fence is the session
-    // epoch/id plus the durable Trip row itself: after completion the
-    // Driver authority no longer carries the reservation, exactly as in
-    // production.
     private async Task RegisterDriverAsync(string driverId)
     {
         var now = DateTime.UtcNow;
@@ -169,11 +164,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
 
     private sealed record CompletedSeed(Trip.Domain.Trip Trip, Guid Reservation, string DriverId, string RiderId, long FareMinor);
 
-    // Drives the real aggregate through the public lifecycle to a COMPLETED
-    // CASH (or CARD) trip with the frozen p1-v1 CAR golden fare (131,153) and
-    // persists it through the production repository. No saga rows are seeded
-    // unless a test explicitly adds one: the CASH money truth must derive
-    // solely from the attestation fact, never from the simulator saga.
     private async Task<CompletedSeed> SeedCompletedAsync(
         string paymentMethod = TripPaymentMethod.Cash,
         string? driverId = null,
@@ -497,9 +487,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
     [Fact]
     public async Task Concurrent_confirmations_with_different_operations_serialize_to_one_fact()
     {
-        // Idempotent by construction: the per-trip identity plus the
-        // operation-scoped advisory lock serialize the race; exactly one
-        // attestation wins and the loser reconciles with a conflict.
         var seed = await SeedCompletedAsync();
         using var driver = Client(seed.DriverId);
 
@@ -689,11 +676,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal(HttpStatusCode.BadRequest, negative.StatusCode);
         Assert.Equal(0, await CashRowCountAsync(seed.Trip.TripId));
     }
-    // R1-O3 at the endpoint: the lost race on the rider_memberships primary key
-    // happens INSIDE the cash-confirmation transaction, after the attestation row is
-    // already written. EF's modification-batch savepoint recovers the transaction,
-    // so the request completes as an applied fact instead of degrading to 503
-    // UNKNOWN_OUTCOME, and the pre-recompute attestation is still committed.
     [Fact]
     public async Task Lost_race_on_membership_row_still_returns_applied_not_a_503()
     {
@@ -715,7 +697,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal("CASH_COLLECTED", (await JsonAsync(confirmed)).GetProperty("paymentStatus").GetString());
         Assert.Equal(1, await CashRowCountAsync(seed.Trip.TripId));
 
-        // Exactly one membership row survived: the committed winner, no duplicate.
         await using (var db = new TripDbContext(TripOptions))
         {
             var rows = await db.Memberships.AsNoTracking()
@@ -732,12 +713,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal(1, await CashRowCountAsync(seed.Trip.TripId));
     }
 
-    // R1-O4: the rollback direction. The membership recompute fails HARD after the
-    // cash_collections row is already written inside the same transaction. Nothing
-    // may persist, and the retry must then apply exactly once. Membership policy
-    // validation failure is used because it escapes the handler's DbUpdateException
-    // catch by construction, so the whole unit is genuinely rolled back rather than
-    // recovered.
     [Fact]
     public async Task Membership_failure_rolls_back_the_whole_unit_and_the_retry_applies_exactly_once()
     {
@@ -799,10 +774,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal(1, qualifiedStats.GetProperty("completedTrips").GetInt32());
         Assert.Equal(seed.FareMinor, qualifiedStats.GetProperty("spendMinor").GetInt64());
     }
-    // R1-O4 variant: a membership STORE failure (the exception family a real
-    // transport/store fault surfaces as) arriving AFTER the cash_collections row was
-    // written inside the same transaction. Whichever recovery branch PostgreSQL and
-    // EF take, the unit must never be partial, and the fact must never duplicate.
     [Fact]
     public async Task Membership_store_failure_never_leaves_a_partial_financial_unit()
     {
@@ -814,17 +785,12 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
 
         using var first = await ConfirmAsync(driver, seed, operationId);
 
-        // A store failure during the membership write is NOT absorbed by the
-        // handler's DbUpdateException recovery: it reaches the endpoint's
-        // indeterminate-outcome branch, so the client is never told "applied".
         Assert.Equal(HttpStatusCode.ServiceUnavailable, first.StatusCode);
         var firstBody = await JsonAsync(first);
         Assert.Equal("UNKNOWN_OUTCOME", firstBody.GetProperty("code").GetString());
         Assert.Equal("RECONCILE_EXISTING", firstBody.GetProperty("retryDirective").GetString());
         Assert.False(first.Headers.Contains("X-Operation-Outcome"));
 
-        // No partial financial effect: the attestation written before the failure
-        // is rolled back with the membership update.
         Assert.Equal(0, await CashRowCountAsync(seed.Trip.TripId));
         await using (var db = new TripDbContext(TripOptions))
         {
@@ -845,12 +811,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
                 .CountAsync(x => x.RiderId == seed.RiderId));
         }
     }
-    // A CASH trip can genuinely reach saga REQUIRES_REVIEW: StageAsync
-    // (TripWorkflow.cs:178-211) issues capture and EnqueuePayment(:271) issues
-    // AuthorizePayment with no payment-method gate, and the Payment service holds no
-    // CASH special case. Because the CASH money-truth branch runs first in every read
-    // surface, that condition used to be destroyed server-side. It is now reported
-    // ADDITIVELY and the CASH paymentStatus is unchanged.
     [Fact]
     public async Task Completed_cash_trip_with_unresolved_capture_reports_review_required_and_keeps_cash_status()
     {
@@ -860,8 +820,6 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
         using var rider = Client(seed.RiderId, "Rider");
         using var driver = Client(seed.DriverId);
 
-        // Before attestation: cash money truth stays "pending collection", and the
-        // unresolved capture is now visible instead of suppressed.
         var receipt = await ReceiptAsync(rider, seed.Trip.TripId);
         var payment = receipt.GetProperty("payment");
         Assert.Equal("CASH_PENDING_COLLECTION", payment.GetProperty("status").GetString());

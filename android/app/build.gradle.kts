@@ -14,10 +14,8 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// Release signing credentials live in android/keystore.properties, which is
-// untracked (see docs/08-operations-testing-and-release.md). The file is optional
-// so debug builds still work on a clean clone; without it, release output stays
-// unsigned.
+// Release signing reads the untracked android/keystore.properties. Without it the
+// release output stays unsigned; debug builds are unaffected.
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) {
@@ -37,56 +35,17 @@ if (keystorePropertiesFile.isFile && !hasReleaseSigning) {
     logger.warn(
         "android/keystore.properties not found; debug builds are unaffected, " +
             "but release APK/AAB will be unsigned. " +
-            "See docs/08-operations-testing-and-release.md."
+            "See docs/operations.md."
     )
 }
 
-// ===========================================================================
-// DISTRIBUTION ENDPOINT CONTRACT — OWNER-APPROVED HARD BUILD FAILURE
-// ===========================================================================
-// A DISTRIBUTABLE release is only honest when it was built against real,
-// HTTPS-only, credential-free production endpoints. Producing one from a
-// development, emulator, tunnel or placeholder endpoint — or from no endpoint
-// at all — is now a BUILD FAILURE rather than a runtime crash after delivery.
-//
-// WHERE THE GATE RUNS. `validateDistributionReleaseEndpoints` is wired as a
-// dependency of AGP's own per-build-type anchor `preReleaseBuild`. That anchor
-// is shared by BOTH production paths, verified from the real AGP 9.4.1 task
-// graph rather than assumed (dry-run logs in
-// artifacts/android-release-closeout/raw/config-proofs/00-agp-task-graph-*.log):
-//
-//   APK : :app:preBuild -> :app:preReleaseBuild -> ... compileReleaseKotlin ...
-//         -> :app:minifyReleaseWithR8 -> :app:packageRelease -> :app:assembleRelease
-//   AAB : :app:preBuild -> :app:preReleaseBuild -> ... -> :app:buildReleasePreBundle
-//         -> :app:packageReleaseBundle -> :app:signReleaseBundle -> :app:bundleRelease
-//
-// (`:app:bundleRelease` does NOT pass through `:app:packageRelease`, so anchoring
-// on `packageRelease` or on `assembleRelease` would have left the AAB path
-// unguarded. `preReleaseBuild` is the outermost task both paths share.)
-//
-// WHAT IS *NOT* AFFECTED. The anchor is release-only. `assembleDebug`, `test`,
-// `lint`, `projects` and IDE sync never reach it (same folder:
-// 00-graph-reach-*.log), so a workstation with no distribution properties keeps
-// working normally: only distribution artifact production is blocked.
-//
-// NO NETWORK I/O. Every rule below is a pure `java.net.URI` parse plus
-// syntactic/lexical checks; nothing resolves DNS or opens a socket during
-// configuration or execution.
-//
-// The previous behaviour — log a warning and ship an APK whose Retrofit client
-// throws at startup — is deleted on purpose. See
-// artifacts/android-release-closeout/release-configuration-contract.md.
-// ===========================================================================
+// Distribution endpoint gate: a `release` build fails unless both endpoints are
+// explicit, credential-free HTTPS production URLs. The check is a pure URI parse
+// (no DNS or socket I/O) and runs before any release task compiles or packages.
 
 /**
- * The release/QA endpoint gate.
- *
- * Implemented as a real task type with annotated properties rather than a `doLast { }`
- * closure: a closure declared in a build script captures the script object, which cannot be
- * stored in the configuration cache, and Gradle 9 fails the build when that happens
- * (observed: "cannot serialize Gradle script object references"). This form is
- * configuration-cache safe and gives correct input tracking, so changing a -P value
- * invalidates a cached configuration instead of reusing a stale verdict.
+ * Endpoint validation task for `release` and `qaRelease`. A typed task (instead of a
+ * `doLast` closure) keeps the build configuration-cache safe and tracks -P inputs.
  */
 abstract class ValidateEndpointsTask : DefaultTask() {
 
@@ -111,10 +70,8 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     abstract val allowDevelopmentHosts: Property<Boolean>
 
     /**
-     * Narrow demo transport: accept a cleartext base URL **only** when the host is
-     * loopback (127.0.0.1/localhost), which on a device means the USB link mapped by
-     * `adb reverse`. Every non-loopback host still has to be HTTPS, and the default is
-     * false so a normal qaRelease never weakens the rule by accident.
+     * Allows cleartext only for a loopback host (127.0.0.1/localhost), i.e. the USB link
+     * mapped by `adb reverse`. Every other host must still be HTTPS.
      */
     @get:Input
     abstract val allowLoopbackCleartext: Property<Boolean>
@@ -215,8 +172,7 @@ abstract class ValidateEndpointsTask : DefaultTask() {
             problems += "[empty-authority] `$property` has an empty authority " +
                 "(received value: \"$shown\"). Rule: a base URL must carry a non-empty authority."
         }
-        // java.net.URI accepts any integer port (:0 and :99999 both parse - measured in
-        // 01-uri-semantics-probe.txt), so the range is checked explicitly.
+        // java.net.URI accepts any integer port, so the range is checked explicitly.
         if (uri.port != -1 && uri.port !in 1..65535) {
             problems += "[invalid-port] `$property` declares port ${uri.port} " +
                 "(received value: \"$shown\"). Rule: an explicit port must be 1..65535."
@@ -263,13 +219,7 @@ abstract class ValidateEndpointsTask : DefaultTask() {
                         "unspecified address $canonical$asWritten (received value: \"$shown\"). " +
                         "Rule: 0.0.0.0 — and its bare-integer spelling 0 — is a bind address, " +
                         "never a target."
-                // RFC 1918. Scope is deliberately literal-only: this rejects an IPv4 literal
-                // written inside a private block, which is what an operator actually types for a
-                // workstation or LAN staging host. It does NOT resolve names, so a DNS name that
-                // happens to resolve into a private range is out of scope — establishing that
-                // would need resolver I/O at configuration time, which this build forbids. No
-                // build-time literal check can say anything about runtime network reachability
-                // or DNS; it only refuses a value that cannot be a public production endpoint.
+                // RFC 1918 literals only; DNS names are never resolved at build time.
                 octets != null && isPrivateOctets(octets) ->
                     problems += "[private-network-host] `$property` points at the private " +
                         "network address $canonical$asWritten (received value: \"$shown\"). " +
@@ -300,8 +250,7 @@ abstract class ValidateEndpointsTask : DefaultTask() {
             }
         }
 
-        // Retrofit compatibility: Retrofit.Builder().baseUrl(...) requires http/https with a
-        // non-empty authority and a path ENDING IN '/', and throws at runtime otherwise.
+        // Retrofit rejects a base URL whose path does not end in '/'.
         if (!candidate.endsWith("/")) {
             problems += "[retrofit-missing-trailing-slash] `$property` does not end with '/' " +
                 "(received value: \"$shown\"). Rule: Retrofit rejects a base URL without a " +
@@ -317,19 +266,9 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     private fun isUnspecifiedOctets(octets: List<Int>): Boolean = octets.all { it == 0 }
 
     /**
-     * Parses an IPv4 address literal WITHOUT any name resolution, using the reading the
-     * platform's own address parser applies (measured, see 01b-uri-host-form-probe.txt):
-     *
-     *  - a bare 32-bit integer ("2130706433", "0") is the whole address;
-     *  - 1..4 dotted parts, where the last part covers the remaining bytes;
-     *  - leading zeros are DECIMAL, not octal: "010" is 10, exactly as InetAddress reads it
-     *    on this platform ("010.0.2.2" -> 10.0.2.2). Treating it as octal would disagree with
-     *    the very parser that will open the socket;
-     *  - a "0x" prefix is hexadecimal. Belt and braces only: java.net.URI already returns a
-     *    null host for such values, so they are rejected earlier as [missing-host].
-     *
-     * Returns the four octets plus whether the spelling was non-canonical, or null when the
-     * text is not an IPv4 literal.
+     * Parses an IPv4 literal the way the platform address parser does (bare integers,
+     * 1..4 dotted parts, decimal leading zeros, "0x" hex) without name resolution.
+     * Returns the octets plus whether the spelling was non-canonical, or null.
      */
     private fun parseIpv4(host: String): Pair<List<Int>, Boolean>? {
         if (host.isEmpty()) return null
@@ -367,11 +306,7 @@ abstract class ValidateEndpointsTask : DefaultTask() {
         return octets to nonCanonical
     }
 
-    /**
-     * Reduces an IPv4-mapped (::ffff:a.b.c.d) or IPv4-compatible (::a.b.c.d) IPv6 literal to
-     * its four IPv4 octets, so that "the same defect spelled differently" follows the IPv4
-     * rules. Pure string arithmetic: nothing is resolved and no InetAddress is constructed.
-     */
+    /** Reduces an IPv4-mapped or IPv4-compatible IPv6 literal to its IPv4 octets. */
     private fun mappedIpv4(host: String): List<Int>? {
         if (host.indexOf(':') < 0) return null
         var text = host.removeSurrounding("[", "]").lowercase().substringBefore('%')
@@ -422,13 +357,7 @@ abstract class ValidateEndpointsTask : DefaultTask() {
     private fun matchesSuffix(normalized: String, suffixes: List<String>): Boolean =
         suffixes.any { normalized == it || normalized.endsWith(".$it") }
 
-    /**
-     * True for RFC 1918 space: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16.
-     *
-     * Classification is pure octet arithmetic on an already-parsed IPv4 address, so it needs no
-     * networking dependency and no resolver. A private-range endpoint is legal only in the
-     * non-distributable QA variant, which validates with `allowDevelopmentHosts = true`.
-     */
+    /** True for RFC 1918 space: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. */
     private fun isPrivateOctets(octets: List<Int>): Boolean {
         if (octets.size != 4) return false
         val (a, b) = octets
@@ -474,21 +403,17 @@ abstract class ValidateEndpointsTask : DefaultTask() {
         )
 
         /**
-         * Unfilled template/documentation domains. "example" alone covers `example` and any
-         * `*.example` host; the three registered names are listed separately because
-         * `example.com` is not a subdomain of `example`. Note: `.invalid` is deliberately
-         * allowed as the RFC 2606 non-resolvable sentinel used by the compile-only CI build.
+         * Unfilled documentation domains. `.invalid` stays allowed: CI uses it as a
+         * non-resolvable sentinel for its compile-only release build.
          */
         val PLACEHOLDER_SUFFIXES = listOf("example", "example.com", "example.net", "example.org")
     }
 }
 
-/** The pinned local-TLS endpoints of the non-distributable `qaRelease` variant (QAGW-1). */
+/** Default local-TLS endpoints of the non-distributable `qaRelease` variant. */
 private val QA_GATEWAY_BASE_URL_CONTRACT = "https://10.0.2.2:8443/"
 private val QA_IDENTITY_BASE_URL_CONTRACT = "https://10.0.2.2:8444/"
 
-// qaRelease endpoints are always explicit: the pinned local-TLS contract above, or an
-// explicit -P override. They never resolve to an empty string.
 val qaGatewayBaseUrl =
     providers.gradleProperty("qaGatewayBaseUrl").getOrElse(QA_GATEWAY_BASE_URL_CONTRACT)
 val qaIdentityBaseUrl =
@@ -498,10 +423,8 @@ val qaIdentityBaseUrl =
 private fun quoted(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-// `qaRelease` is signed with the disposable TEST key only. Values are supplied as Gradle
-// properties (never committed, never inside the repository):
-//   -PqaStoreFile=<abs path outside the repo> -PqaStorePassword=...
-//   -PqaKeyAlias=... -PqaKeyPassword=...
+// `qaRelease` is signed with a disposable test key passed as Gradle properties:
+//   -PqaStoreFile=... -PqaStorePassword=... -PqaKeyAlias=... -PqaKeyPassword=...
 val qaSigningKeys = listOf("qaStoreFile", "qaStorePassword", "qaKeyAlias", "qaKeyPassword")
 val qaSigningValues = qaSigningKeys.associateWith { providers.gradleProperty(it).orNull }
 val hasQaSigning = qaSigningValues.values.all { !it.isNullOrBlank() }
@@ -519,7 +442,6 @@ val validateDistributionReleaseEndpoints =
         group = "verification"
         description =
             "Fails unless gatewayBaseUrl/identityBaseUrl are production HTTPS Retrofit base URLs."
-        // A gate must always run: never let an up-to-date or cached result stand in for a check.
         outputs.upToDateWhen { false }
         gatewayPropertyName.set("gatewayBaseUrl")
         identityPropertyName.set("identityBaseUrl")
@@ -531,9 +453,7 @@ val validateDistributionReleaseEndpoints =
         remediationHint.set(
             "Supply them explicitly, for example: " +
                 "-PgatewayBaseUrl=https://gateway.<domain>/ " +
-                "-PidentityBaseUrl=https://identity.<domain>/ . See " +
-                "docs/08-operations-testing-and-release.md and " +
-                "artifacts/android-release-closeout/release-configuration-contract.md."
+                "-PidentityBaseUrl=https://identity.<domain>/ . See docs/operations.md."
         )
     }
 
@@ -547,8 +467,7 @@ val validateQaReleaseEndpoints =
         identityPropertyName.set("qaIdentityBaseUrl")
         gatewayValue.set(qaGatewayBaseUrl)
         identityValue.set(qaIdentityBaseUrl)
-        // qaRelease is deliberately NOT the distributable release: its whole purpose is
-        // talking to the local TLS terminator, so dev-host/tunnel rules do not apply.
+        // qaRelease targets local hosts, so development-host rules do not apply.
         allowDevelopmentHosts.set(true)
         // Opt-in USB transport (`adb reverse`): loopback cleartext only.
         allowLoopbackCleartext.set(
@@ -562,18 +481,8 @@ val validateQaReleaseEndpoints =
         )
     }
 
-// Variant-aware anchor wiring.
-//
-// `tasks.matching { it.name == ... }.configureEach { }` binds lazily but FAILS SILENTLY if
-// AGP ever renames or drops the anchor: the dependency would simply vanish and the gate
-// would never run. `tasks.named(...)`, evaluated once AGP has registered its variant tasks,
-// throws UnknownTaskException instead — so a future AGP change breaks the build loudly
-// rather than quietly re-opening the hole this contract closes.
-//
-// Both paths are covered: `preReleaseBuild` precedes :app:packageRelease (APK) and
-// :app:buildReleasePreBundle -> :app:packageReleaseBundle (AAB); `preQaReleaseBuild` covers
-// only the non-distributable QA variant. Verified against the real graph — see the
-// 00-graph-anchor-*.log / 03-graph-anchor-*.log files in the config-proofs folder.
+// tasks.named() fails loudly if AGP ever renames these anchors. preReleaseBuild is
+// shared by the APK and AAB paths.
 afterEvaluate {
     tasks.named("preReleaseBuild") {
         dependsOn(validateDistributionReleaseEndpoints)
@@ -584,12 +493,8 @@ afterEvaluate {
 }
 
 android {
-    // Pre-release placeholder. May change before external publishing.
     namespace = "dev.ridehailing.mobile"
-    // compileSdk 37 is REQUIRED by Compose 1.12.1 artifacts (via BOM 2026.09.00:
-    // animation/foundation/material/runtime-saveable/ui all declare
-    // compileSdk >= 37 in AAR metadata). targetSdk stays 36: the canonical
-    // Mobile baseline remains Android 16 / API 36 runtime behavior.
+    // Compose 1.12 artifacts require compileSdk 37; runtime behaviour targets API 36.
     compileSdk = 37
 
     defaultConfig {
@@ -599,17 +504,13 @@ android {
         versionCode = 7
         versionName = "1.3.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // IDENTITY_DEMO_PASSWORD, GATEWAY_BASE_URL and IDENTITY_BASE_URL are
-        // declared per build type below: release must never inherit a demo
-        // credential or a development-only endpoint from defaultConfig.
+        // Endpoint and demo-credential BuildConfig fields are declared per build type.
     }
 
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                // storeFile may be absolute or relative to the android/ root.
-                // Use forward slashes in keystore.properties (Java properties
-                // treats backslashes as escapes).
+                // storeFile is absolute or relative to android/; use forward slashes.
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
@@ -618,7 +519,6 @@ android {
         }
         if (hasQaSigning) {
             create("qaTest") {
-                // Disposable TEST key only, stored outside the repository.
                 storeFile = rootProject.file(qaSigningValues.getValue("qaStoreFile")!!)
                 storePassword = qaSigningValues.getValue("qaStorePassword")
                 keyAlias = qaSigningValues.getValue("qaKeyAlias")
@@ -629,17 +529,13 @@ android {
 
     buildTypes {
         debug {
-            // Local development keeps today's behaviour and defaults exactly:
-            // emulator host alias plus the development identity demo password.
-            // Only debug receives a demo credential or an emulator endpoint.
+            // Only debug gets the local demo password and emulator endpoints.
             buildConfigField(
                 "String",
                 "IDENTITY_DEMO_PASSWORD",
                 "\"${project.findProperty("identityDemoPassword") ?: "ride-demo-local"}\""
             )
-            // Physical-device debug builds override these with -PgatewayBaseUrl=...
-            // and -PidentityBaseUrl=... (for example http://127.0.0.1:8080/ with
-            // `adb reverse`, or the workstation LAN address).
+            // Override with -PgatewayBaseUrl / -PidentityBaseUrl for physical devices.
             buildConfigField(
                 "String",
                 "GATEWAY_BASE_URL",
@@ -652,22 +548,12 @@ android {
             )
         }
         release {
-            // AGP 9.3+ simplified optimization DSL (AGP 9.3.0 release notes:
-            // "Introduces an updated optimization DSL ... use the new optimization
-            // block"; developer.android.com/topic/performance/app-optimization/
-            // enable-app-optimization). It enables R8 code shrinking, optimization,
-            // obfuscation and resource optimization in one surface, and supplies the
-            // Android default keep rules equivalent to proguard-android-optimize.txt.
-            // The legacy isMinifyEnabled/isShrinkResources/proguardFiles surface is
-            // deliberately not mixed in. Project keep rules are read automatically
-            // from src/main/keepRules/*.keep.
+            // AGP optimization DSL: R8 shrinking, optimization, obfuscation and resource
+            // shrinking. Project keep rules live in src/main/keepRules/*.keep.
             optimization {
                 enable = true
             }
-            // Release must never carry a demo credential or a development endpoint.
-            // Both endpoints are REQUIRED build properties; the empty fallbacks
-            // below are unreachable because validateDistributionReleaseEndpoints
-            // fails the build before any release task compiles or packages.
+            // Endpoints are required; validateDistributionReleaseEndpoints rejects blanks.
             buildConfigField("String", "IDENTITY_DEMO_PASSWORD", "\"\"")
             buildConfigField(
                 "String",
@@ -683,43 +569,17 @@ android {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
-        // -------------------------------------------------------------------
-        // qaRelease — NON-DISTRIBUTABLE secure local HTTPS verification variant.
-        // It exists so authenticated runtime verification can exercise the REAL
-        // optimized (R8-shrunk, non-debuggable) code path against a local TLS
-        // proxy, which the distributable release cannot do.
-        //
-        // Exactly what differs from the `release` distribution variant:
-        //  1. applicationId dev.ridehailing.mobile.qa  (distinct package identity,
-        //     so it can never be mistaken for, or replace, a real install)
-        //  2. versionNameSuffix "-qa-local"           (self-labelling artifact)
-        //  3. signingConfig "qaTest"                  (disposable TEST key, not
-        //     the distribution key; absent distribution credentials are irrelevant)
-        //  4. its own src/qaRelease resources: an AndroidManifest that points
-        //     networkSecurityConfig at src/qaRelease/res/xml/network_security_config.xml,
-        //     which trusts ONLY the disposable test CA in src/qaRelease/res/raw/.
-        //  5. BuildConfig endpoints are the pinned local TLS contract values
-        //     (https://10.0.2.2:8443 gateway, https://10.0.2.2:8444 identity),
-        //     overridable with -PqaGatewayBaseUrl/-PqaIdentityBaseUrl. They are
-        //     always explicit and never blank, never inherited from defaultConfig.
-        //  6. NOT subject to validateDistributionReleaseEndpoints: a local test
-        //     endpoint such as 10.0.2.2 is legitimate here and forbidden there.
-        // Everything else — R8 optimization, shrinking, obfuscation, resource
-        // optimization, non-debuggable — is inherited from `release` so the code
-        // under test is the shipped code, not a stand-in.
-        // NEVER promote, upload or publish this variant.
-        // -------------------------------------------------------------------
+        // qaRelease: non-distributable, R8-optimised build for local/demo devices.
+        // Separate package (.qa), test signing key, and a network security config that
+        // trusts only the bundled test CA. Endpoints come from -PqaGatewayBaseUrl /
+        // -PqaIdentityBaseUrl; -PqaAllowLoopbackCleartext=true enables USB (adb reverse).
         create("qaRelease") {
             initWith(getByName("release"))
             isDebuggable = false
             applicationIdSuffix = ".qa"
             versionNameSuffix = "-qa-local"
-            // :data/:presentation only declare debug/release; map this app-only
-            // variant onto their release output.
+            // Library modules only have debug/release; use their release output.
             matchingFallbacks += listOf("release")
-            // `initWith` copies the DSL state, but R8 equivalence is the whole
-            // point of this variant, so it is stated explicitly rather than
-            // inherited by accident.
             optimization {
                 enable = true
             }
@@ -781,22 +641,10 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 
-// ---------------------------------------------------------------------------
-// Durable R8 retention verification for Retrofit response types.
-//
-// Retrofit resolves a service method's response converter on first invocation,
-// BEFORE any socket exists. A `@Serializable` response type that R8 shrinks
-// away therefore makes every call throw `IllegalArgumentException` with no
-// request on the wire, while the build succeeds, every JVM test passes (they run
-// on unminified classes) and the app keeps reporting a healthy state.
-//
-// That is not hypothetical: it is why the Driver location upload produced zero
-// requests for two slices. `src/main/keepRules/location-upload-response.keep` is
-// the fix, and this gate is what keeps the fix from being silently removed.
-//
-// It reads R8's own outputs, so it asserts the SHRINKAGE DECISION rather than
-// restating the keep rule: a future equivalent mechanism keeps passing, while a
-// missing one fails the optimized build.
+// R8 retention gate: Retrofit resolves response converters on first call, so a
+// response type that R8 shrinks away makes the call fail before any request is sent
+// (JVM tests cannot catch this). The gate reads R8's mapping/usage output and fails
+// the optimised build if a listed type was removed.
 val retrofitResponseTypesRequiringRetention = listOf(
     "dev.ridehailing.mobile.data.remote.dto.LocationUploadResponseDto",
 )
@@ -807,10 +655,7 @@ fun registerRetrofitRetentionGate(variantCapitalized: String) {
         group = "verification"
         description =
             "Fails when R8 removes a Retrofit response type that no other code references."
-        // AGP names this directory after the variant (qaRelease, release), not after the
-        // capitalized form used in task names (minifyQaReleaseWithR8). Resolving the
-        // capitalized name only works on a case-insensitive filesystem and fails on
-        // Linux CI, so derive the directory from the variant name.
+        // The mapping directory uses the lower-camel variant name (case-sensitive on Linux).
         val variantDirectory = variantCapitalized.replaceFirstChar { it.lowercaseChar() }
         val mappingDirectory = layout.buildDirectory.dir("outputs/mapping/$variantDirectory")
         val requiredTypes = retrofitResponseTypesRequiringRetention
@@ -854,13 +699,8 @@ fun registerRetrofitRetentionGate(variantCapitalized: String) {
             )
         }
     }
-    // The gate verifies outputs/mapping/<variant>/mapping.txt, which AGP composes in
-    // merge<variant>ComposeMapping AFTER minify<variant>WithR8 (R8 only writes the
-    // per-task intermediates/mapping/<variant>/minify<variant>WithR8/mapping.txt).
-    // Finalizing on minify made the gate read the artifact before the compose step
-    // produced it, so it saw a missing or stale mapping.txt. Finalize on the producer;
-    // the gate still runs after R8 because the compose task depends on it, and
-    // finalizing here avoids a finalizer->finalized dependency cycle.
+    // outputs/mapping/<variant>/mapping.txt is written by merge<Variant>ComposeMapping
+    // (after R8), so the gate finalizes that task.
     tasks.matching { it.name == "merge${variantCapitalized}ComposeMapping" }.configureEach {
         finalizedBy(gate)
     }

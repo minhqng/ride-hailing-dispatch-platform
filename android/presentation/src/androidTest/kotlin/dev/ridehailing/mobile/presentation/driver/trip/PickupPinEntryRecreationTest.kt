@@ -15,13 +15,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * D-W12-08: entered PIN must not survive Activity recreation.
+ * entered PIN must not survive Activity recreation.
  *
- * This is configuration-recreation proof (a replacement Activity instance and a
- * fresh composition), not OS process-death proof. The component holds the PIN in
+ * This is configuration-recreation test (a replacement Activity instance and a
+ * fresh composition), not an OS process-death test. The component holds the PIN in
  * remember-only state with no saveable or persistence path, so no plaintext can
- * survive process destruction; an executable process-death proof of the production
- * Driver flow requires an authenticated backend session (W12 server integration).
+ * survive process destruction; a process-death test of the production
+ * Driver flow requires an authenticated backend session.
  */
 @RunWith(AndroidJUnit4::class)
 class PickupPinEntryRecreationTest {

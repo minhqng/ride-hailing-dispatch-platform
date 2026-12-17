@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Failing-first coverage for the clock-safe server deadline.
+ * Coverage for the clock-safe server deadline.
  *
  * Before this change [CurrentDriverOffer] carried `expiresAt` alone, so the only
  * client-side check available was `Instant.now() >= expiresAt` — a comparison

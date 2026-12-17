@@ -68,10 +68,10 @@ class CoreScreenAccessibilityTest(private val case: String) {
             header.performTouchInput { swipeUp() }
             compose.waitForIdle()
         }
-        val outcome = compose.executeW14AccessibilityChecks()
-        W14A11yEvidenceWriter("core").recordCheck(case, compose.currentW14DeviceProfile(), outcome)
+        val outcome = compose.executeAccessibilityChecks()
+        A11yReportWriter("core").recordCheck(case, compose.currentDeviceProfile(), outcome)
         assertEquals("Strict acceptance for $case: $outcome",
-            W14AccessibilityCheckOutcome.CheckExecutedAndPassed, outcome)
+            AccessibilityCheckOutcome.CheckExecutedAndPassed, outcome)
     }
 
     @Composable

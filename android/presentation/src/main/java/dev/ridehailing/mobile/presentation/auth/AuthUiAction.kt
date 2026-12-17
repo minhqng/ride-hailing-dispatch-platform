@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.presentation.auth
 import dev.ridehailing.mobile.domain.auth.UserRole
 
 /**
- * Screen UiAction conventions for the Auth screen shell (D-W02-04).
+ * Screen UiAction conventions for the Auth screen shell.
  * All UI events are emitted as discrete, typed actions to the ViewModel.
  */
 sealed interface AuthUiAction {

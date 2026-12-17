@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 /**
- * Jetpack DataStore implementation of [RecoveryPreferencesRepository] (D-W03-07, docs/02 §2.6).
+ * Jetpack DataStore implementation of [RecoveryPreferencesRepository].
  *
  * Invariant enforcement:
  * - [KEY_ACTIVE_TRIP_ID] is a recovery pointer only, not a substitute for authoritative server Trip state.

@@ -1,11 +1,9 @@
 namespace Matching.Domain;
 
 /// <summary>
-/// One frozen candidate entry inside a persisted matching-round snapshot
-/// (Slice 2). Evidence only: preserves the ranked order and the determinants
-/// that produced it. Carries no reservationId and no attempt status —
-/// those live in the attempt ledger (<c>matching_attempts</c>), which is the
-/// future W6 resume source. The snapshot is consulted as evidence only.
+/// One frozen candidate entry inside a persisted round snapshot. Evidence only: preserves ranked
+/// order and the determinants that produced it. The reservationId and attempt status live in
+/// <c>matching_attempts</c>.
 /// </summary>
 public sealed record CandidateSnapshotEntry(
     int Ordinal,
@@ -16,11 +14,9 @@ public sealed record CandidateSnapshotEntry(
     string? Capability);
 
 /// <summary>
-/// Frozen ranking evidence for one logical <c>(tripId, matchingRound)</c>
-/// (Slice 2). Immutable once first persisted: sequential replay never
-/// recomputes it and a concurrent loser never overwrites it.
-/// Only determinants that influenced selection are stored — no query
-/// durations, latencies, host names, trace/correlation IDs, or raw errors.
+/// Frozen ranking evidence for one <c>(tripId, matchingRound)</c>. Immutable once persisted:
+/// replay never recomputes it and a concurrent loser never overwrites it. Only determinants that
+/// influenced selection are stored (no latencies, host names, trace IDs or raw errors).
 /// </summary>
 public sealed record MatchingRoundSnapshot(
     Guid TripId,

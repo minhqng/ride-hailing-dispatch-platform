@@ -21,7 +21,7 @@ import org.junit.Test
 /**
  * `POST /rides/{tripId}/unable-to-pickup` is mapped only when the backend runs
  * with `ReplacementTransport:Enabled` on, and a default deployment leaves it off
- * (DEC-W11-REPLACEMENT-TRANSPORT, "Default deny on both sides"). A Driver who
+ *. A Driver who
  * genuinely cannot find the Rider therefore hit a terminal "Resource not found."
  * that is indistinguishable from a bug.
  *

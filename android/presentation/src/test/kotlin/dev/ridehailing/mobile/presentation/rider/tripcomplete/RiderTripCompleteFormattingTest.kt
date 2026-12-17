@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Post-trip copy proofs: the driver card reads the canonical profile, a known
+ * Post-trip copy tests: the driver card reads the canonical profile, a known
  * name never becomes "Đang cập nhật", loading is distinct from "no ratings
  * yet", and the receipt/rating visibility follows the completed server state.
  */

@@ -21,8 +21,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Map-selection integration proofs for the Rider booking state machine
- * (W14 map slice). The map is an input device only: these tests pin that a
+ * Map-selection integration tests for the Rider booking state machine.
+ * The map is an input device only: these tests pin that a
  * map selection lands in the SAME canonical string input the manual path
  * uses, that either endpoint can be re-selected, and that the map can never
  * add a second CreateRide submit path.

@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
 /**
- * Screen UiActions for the Rider active-trip experience (A-W05-M02).
+ * Screen UiActions for the Rider active-trip experience.
  * Refresh is an explicit user event delegated to the ViewModel; recomposition
  * never triggers network requests.
  */

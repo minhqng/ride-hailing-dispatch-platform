@@ -2,7 +2,6 @@
 .gitignore
 README.md
 docs/
-evidence/
 .github/
 **/bin
 **/obj

@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.presentation.rider.activetrip
 
 /**
- * Render state for the Rider-visible Pickup PIN (A-W12-M07, RHI-029).
+ * Render state for the Rider-visible Pickup PIN.
  *
  * The clear PIN lives only in this in-memory state while the current
  * assignment is rendered. It is never persisted to DataStore, logged,

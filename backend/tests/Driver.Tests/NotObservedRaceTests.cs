@@ -4,9 +4,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Outcome queries serialize with in-flight Driver mutations. A query made
-// before any reserve may still return nonterminal NOT_OBSERVED. A blocked
-// query observes the final committed ownership/release, never false absence.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class NotObservedRaceTests
 {
@@ -56,8 +53,6 @@ public sealed class NotObservedRaceTests
             Assert.IsType<QueryReservationOutcome.NotObserved>(
                 await query.QueryAsync(DriverBuilders.Query(driverId, t, r)));
 
-            // Transaction A: full W7 reserve (history INSERT + driver UPDATE)
-            // staged but NOT committed — the in-flight window.
             await using var writer = await BeginAsync(_pg.ConnectionString);
             await using (var insert = new NpgsqlCommand(
                 "INSERT INTO driver_reservation_history (reservation_id, driver_id, trip_id, " +

@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** SSE parser/wire proofs against the real OkHttp stack. */
+/** SSE parser/wire tests against the real OkHttp stack. */
 class TripEventClientTest {
 
     private lateinit var server: MockWebServer

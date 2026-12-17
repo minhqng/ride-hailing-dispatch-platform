@@ -7,9 +7,6 @@ using RideHailing.Messaging;
 
 namespace DriverMatching.Integration;
 
-// Compile-time bridge between the real B-W09 producer records and the real
-// Trip consumer DTO. Producer envelopes are serialized exactly as the outbox
-// stores them (System.Text.Json defaults); Trip reads them with Web options.
 public sealed class TripFactCompatibilityTests
 {
     private static readonly JsonSerializerOptions Wire = new();

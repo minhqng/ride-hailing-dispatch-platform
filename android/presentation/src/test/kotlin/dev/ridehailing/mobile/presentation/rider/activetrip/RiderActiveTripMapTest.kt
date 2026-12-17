@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Active-trip map proofs: a route exists only after a successful routing read,
+ * Active-trip map tests: a route exists only after a successful routing read,
  * and the driver dot exists only while a real location read succeeds for an
  * IN_PROGRESS Trip. Terminal/other states stop location reads and hide the dot.
  */

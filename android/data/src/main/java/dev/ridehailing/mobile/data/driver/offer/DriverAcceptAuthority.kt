@@ -26,13 +26,12 @@ interface DriverAcceptAuthority {
      * **What it deliberately does NOT check:** [SessionProvider.getSessionState] and the
      * credential fetch ([RequestCredentialProvider.getCredential]) are *not* repeated here.
      * They are not forgotten and must not be "restored": they re-derive the same fact over the
-     * network and cost two round trips (measured 2.06 s per resolution), which is latency, not
+     * network and cost two round trips, which is latency, not
      * additional truth.
      *
      * **Why that is still safe:** the server independently validates epoch, session,
-     * reservation, round and version inside the accept transaction
-     * (`AcceptDriverTripService.cs:31,35,36,38-40`), so a rotated grant cannot be committed
-     * even if this local fence were to pass. This is a defence-in-depth narrowing, not a
+     * reservation, round and version inside the accept transaction,
+     * so a rotated grant cannot be committed even if this local fence were to pass. This is a defence-in-depth narrowing, not a
      * weakened guard.
      *
      * The default body keeps every existing implementation and test double on the full check,
@@ -87,7 +86,7 @@ class LifecycleDriverAcceptAuthority(
      * See [DriverAcceptAuthority.revalidate] for the contract. It checks the store snapshot
      * (driverId, sessionId, epoch, generation) and [DriverLifecycleSessionStore.isCurrentGrantAuthorized];
      * it deliberately does not re-run `getSessionState()` or the credential fetch, because
-     * those re-derive the same fact over the network (two round trips, 2.06 s) and the server
+     * those re-derive the same fact over the network (two round trips) and the server
      * re-validates epoch, session, reservation, round and version inside the accept
      * transaction, so a rotated grant cannot be committed either way.
      *

@@ -10,11 +10,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * DTO/domain mapping proofs for the A-W05 wire extension
+ * DTO/domain mapping tests for the wire extension
  * (TripContracts.cs: assignedDriverId, reservationId, isPaymentAuthorized).
  *
  * The wire contract pins: explicit nulls for absent assignment on new Trips,
- * camelCase names, and backward compatibility with W04 payloads that carry no
+ * camelCase names, and backward compatibility with older payloads that carry no
  * assignment fields at all.
  */
 class TripSnapshotDtoMappingTest {

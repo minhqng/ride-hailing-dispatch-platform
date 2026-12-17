@@ -13,7 +13,7 @@ using RideHailing.Security;
 namespace Identity;
 
 /// <summary>
-/// Production identity slice endpoints. Mapped only when
+/// Production identity endpoints. Mapped only when
 /// Identity:Production:Enabled is true; the Development demo remains under
 /// /auth/demo and is untouched.
 /// </summary>
@@ -246,7 +246,7 @@ public static class IdentityEndpoints
             });
         }).RequireAuthorization();
 
-        // P1-2 profile edit (docs/09 P1-2): the authenticated account may change
+        // Profile edit: the authenticated account may change
         // its own display name and contact phone only. The body is parsed by
         // hand so an absent property never means "clear", and so any property
         // outside the editable set is rejected instead of silently ignored —

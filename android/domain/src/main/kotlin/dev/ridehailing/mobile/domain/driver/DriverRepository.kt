@@ -1,9 +1,7 @@
 package dev.ridehailing.mobile.domain.driver
 
 /**
- * Domain port for Driver operational state queries and transition intents (D-W05-01, D-W05-05, D-W05-06).
- *
- * Classification: PROPOSED_D_DOMAIN_DECISION
+ * Domain port for Driver operational state queries and transition intents.
  *
  * Invariants:
  * - Represents an authority boundary between the local Android client and server Driver aggregate.

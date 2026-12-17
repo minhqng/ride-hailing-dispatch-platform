@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.presentation.auth
 import dev.ridehailing.mobile.domain.auth.UserRole
 
 /**
- * Screen UiState conventions for the Auth screen shell (D-W02-03).
+ * Screen UiState conventions for the Auth screen shell.
  * Models distinct lifecycle phases without generic base classes:
  * - Initial: neutral starting state
  * - Loading: asynchronous verification in flight

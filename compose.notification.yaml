@@ -1,4 +1,4 @@
-# Opt-in local W11 integration. Credentials are supplied/rotated by deployment, never committed.
+# Opt-in local Notification worker. Credentials are supplied/rotated by deployment, never committed.
 services:
   notification:
     environment:

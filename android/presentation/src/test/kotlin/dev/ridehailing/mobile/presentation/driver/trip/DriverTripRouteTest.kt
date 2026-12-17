@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Driver map route proofs: the polyline exists only after a successful routing
+ * Driver map route tests: the polyline exists only after a successful routing
  * read, failure/timeout keeps markers without a fabricated straight line, and
  * a canonical Trip state change or manual refresh retries the read.
  */

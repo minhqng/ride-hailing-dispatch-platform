@@ -3,9 +3,6 @@ using Driver.Infrastructure.Persistence;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL proofs for persisted GoOffline (task §§25–29): success
-// once, RESERVED never detached, stale version rejected, replay stable,
-// and both GoOffline-vs-Reserve orderings with the final DB as oracle.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class GoOfflineServiceTests
 {

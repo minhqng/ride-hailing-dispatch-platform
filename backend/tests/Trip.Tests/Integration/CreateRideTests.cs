@@ -6,9 +6,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Sequential CreateRide proofs on real PostgreSQL (S1/S2/S4/S6/S7/S8/S9):
-// single valid create, same-key replay, same-key conflict, existing active,
-// terminal release, lost-response recovery, invalid coordinates.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class CreateRideTests
 {
@@ -155,8 +152,6 @@ public sealed class CreateRideTests
         Assert.Equal(CreateRideStatus.Created, first.Status);
         Assert.NotNull(first.Trip);
 
-        // Controlled test setup (not a W5 workflow): move the row to a
-        // terminal state directly. This tests the partial-index predicate.
         await db.Database.ExecuteSqlRawAsync(
             "UPDATE trips SET state = {0} WHERE trip_id = {1}", terminalState, first.Trip.TripId);
         db.ChangeTracker.Clear();

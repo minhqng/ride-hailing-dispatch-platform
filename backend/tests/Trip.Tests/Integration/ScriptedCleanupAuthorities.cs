@@ -2,11 +2,6 @@ using Trip.Infrastructure.Execution;
 
 namespace Trip.Tests.Integration;
 
-// Scripted test doubles for the cleanup-authority seams. They observe the
-// exact identity the executor re-dispatches (never re-keyed) and expose
-// commit counters so tests can verify an at-least-once transport still
-// produces an exactly-once downstream effect. All members are thread-safe:
-// two-executor tests pump concurrent drain cycles against one instance.
 internal sealed class ScriptedDriverAuthority : IDriverReleaseAuthority
 {
     private readonly object _gate = new();
@@ -15,11 +10,6 @@ internal sealed class ScriptedDriverAuthority : IDriverReleaseAuthority
 
     public ScriptedDriverAuthority(params DriverReleaseVerdict[] script) => _script = [.. script];
 
-    /// <summary>
-    /// 1-based: the executor transport dies on this dispatched call. Death is
-    /// injected BEFORE consuming any script slot or commit counter — a lost
-    /// response may have preceded any commit (dispatch is unobservable).
-    /// </summary>
     public int CrashOnCall { get; init; } = -1;
 
     /// <summary>Thrown as the crash fault itself (default: transport outage).</summary>

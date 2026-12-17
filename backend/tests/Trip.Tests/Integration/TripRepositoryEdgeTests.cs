@@ -5,8 +5,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// Focused Slice-1 repository edge proofs on real PostgreSQL:
-// same-instance sequential saves, missing-row contracts.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripRepositoryEdgeTests
 {
@@ -56,9 +54,6 @@ public sealed class TripRepositoryEdgeTests
 
         var repository = new TripRepository(db);
 
-        // Same aggregate instance throughout: no reload between saves. This is
-        // the direct proof for MarkPersisted: after the first save the writer's
-        // base must advance, otherwise the second save would look stale.
         var trip = NewAuthorityTrip(tripId, "rider-w4-seq");
         await repository.AddAsync(trip);
 

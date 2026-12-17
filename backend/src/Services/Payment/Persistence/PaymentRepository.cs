@@ -88,7 +88,7 @@ public sealed class PaymentRepository(NpgsqlDataSource dataSource, FaultPointPro
     {
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        // W4 simulator serializes its small operation ledger across processes. The lock,
+        // The simulator serializes its small operation ledger across processes. The lock,
         // state, and simulated provider result share one PostgreSQL transaction.
         await connection.ExecuteAsync(new CommandDefinition("SELECT pg_advisory_xact_lock(74004001)",
             transaction: transaction, cancellationToken: cancellationToken));

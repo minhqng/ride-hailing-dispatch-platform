@@ -33,7 +33,7 @@ data class LastKnownLocationFix(
 )
 
 /**
- * Concrete Android adapter implementing [DriverLocationSource] (D-W04-04).
+ * Concrete Android adapter implementing [DriverLocationSource].
  *
  * Rules:
  * - Uses single platform [LocationManager] stack; zero Google Play Services dependency.
@@ -203,7 +203,7 @@ class AndroidLocationSource(
 
         if (provider != null) {
             // The collector pins the durable lifecycle generation observed at
-            // start (D-W09-05): after a logout, account switch or a session
+            // start: after a logout, account switch or a session
             // recovery that adopts a newer grant, the store's generation
             // advances, so this collector's subsequent callbacks can no longer
             // mint identities and a RESTARTED collector for the current grant
@@ -233,10 +233,8 @@ class AndroidLocationSource(
                 onSampleRejected = onCaptureDiagnostic
             )
 
-            // Collector-start evidence. Without this a running-but-silent
-            // collector is indistinguishable from one that never subscribed,
-            // which is exactly how the dispatch failure stayed unattributable
-            // from a non-debuggable build.
+            // Report collector start: a running-but-silent collector is otherwise
+            // indistinguishable from one that never subscribed.
             val startGrant = try {
                 lifecycleSessionStore?.snapshot()
             } catch (_: Exception) {

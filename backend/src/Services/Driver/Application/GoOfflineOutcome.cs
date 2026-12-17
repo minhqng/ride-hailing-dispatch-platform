@@ -1,18 +1,16 @@
 namespace Driver.Application;
 
 /// <summary>
-/// Minimal typed outcomes for the W7 persisted GoOffline primitive. Caller
-/// cancellation propagates as <see cref="OperationCanceledException"/>.
-/// An already-OFFLINE driver is a replay-safe success with no second
-/// increment (<see cref="AlreadyOffline"/>): a retry after a lost response
-/// converges instead of failing. A RESERVED/ON_TRIP driver is never
-/// detached (<see cref="NotAvailable"/>).
+/// Typed outcomes for the persisted GoOffline command. Caller cancellation propagates as
+/// <see cref="OperationCanceledException"/>. An already-OFFLINE driver is a replay-safe
+/// success with no second increment (<see cref="AlreadyOffline"/>); a RESERVED/ON_TRIP
+/// driver is never detached (<see cref="NotAvailable"/>).
 /// </summary>
 public abstract record GoOfflineOutcome
 {
     /// <summary>
-    /// AVAILABLE → OFFLINE at exactly original version + 1. Carries the
-    /// bounded post-commit projection seam (always deferred in Slice 1).
+    /// AVAILABLE → OFFLINE at exactly original version + 1. Carries the bounded
+    /// post-commit projection seam (always deferred).
     /// </summary>
     public sealed record WentOffline(
         string DriverId,
@@ -20,9 +18,8 @@ public abstract record GoOfflineOutcome
         ReservationProjectionOutcome Projection) : GoOfflineOutcome;
 
     /// <summary>
-    /// Already OFFLINE: the desired end state holds. No write, no version
-    /// increment. No durable GoOffline command history is kept — canonical
-    /// idempotency does not require one (task §29).
+    /// Already OFFLINE: the desired end state holds. No write, no version increment, and
+    /// no durable command history is kept.
     /// </summary>
     public sealed record AlreadyOffline(
         string DriverId,

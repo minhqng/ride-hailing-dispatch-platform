@@ -113,7 +113,7 @@ internal const val DRIVER_OFFER_EXPIRE_TAG = "driver_offer_expire_button"
 private const val OFFER_ADDRESS_FALLBACK = "Đang cập nhật địa chỉ"
 
 /**
- * Production Driver Offer screen (D-W06-03 query slice; explicit W07 actions).
+ * Production Driver Offer screen.
  *
  * Rules:
  * - Collects [DriverOfferUiState], [DriverAcceptUiState], and
@@ -388,7 +388,7 @@ internal fun DriverOfferScreenContent(
                 }
                 is DriverOfferUiState.Accepting,
                 is DriverOfferUiState.Rejecting -> {
-                    // Query slice never emits lifecycle states; fail closed if observed.
+                    // The query path never emits lifecycle states; fail closed if observed.
                     OfferStandaloneState(onNavigateBack = onNavigateBack) {
                         ErrorState(
                             title = "Trạng thái ưu đãi không khả dụng",
@@ -510,9 +510,8 @@ private fun OfferCountdownPill(deadline: Instant?) {
     val urgent = live && remainingSeconds <= 10
     val accent = when {
         // Not-live is still a text colour: White at 42% over this pill's Navy
-        // #0E1220 renders #73767E and measured 4.06:1 under strict ATF. 62% is
-        // the pill's own secondary-text alpha; it renders #A3A5AA, 7.57:1, so
-        // the alpha was the defect, not the token.
+        // #0E1220 renders #73767E (4.06:1 contrast, below the accessibility minimum). 62% is
+        // the pill's own secondary-text alpha (#A3A5AA, 7.57:1).
         !live -> Color.White.copy(alpha = 0.62f)
         urgent -> ToiBrand.TealBright
         else -> ToiBrand.Amber
@@ -1349,8 +1348,8 @@ private fun OfferOutlineAction(
         ),
         colors = ButtonDefaults.outlinedButtonColors(
             contentColor = ToiBrand.Navy,
-            // A disabled label is still text: Muted at 55% measured 2.39:1 under
-            // strict ATF. The token itself is 5.0:1, so the alpha was the defect.
+            // A disabled label is still text: Muted at 55% gives only 2.39:1 contrast;
+            // the token itself is 5.0:1, so the full-alpha token is used.
             disabledContentColor = ToiBrand.Muted
         ),
         contentPadding = PaddingValues(horizontal = 8.dp)

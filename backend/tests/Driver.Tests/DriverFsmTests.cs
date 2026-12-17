@@ -2,7 +2,6 @@ using Driver.Domain;
 
 namespace Driver.Tests;
 
-// B-W04-01: legal/illegal transitions + version increments. Pure domain, no DB/OCC.
 public sealed class DriverFsmTests
 {
     [Fact]

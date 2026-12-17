@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R1-O6: the app carried more than one renderer for the same kind of money.
+ * the app carried more than one renderer for the same kind of money.
  * [formatFareAmount] rendered "131.153 ₫" while the earnings/offer/membership
  * renderers rendered "131.153đ". Every one of them formats the same value —
  * server-supplied whole-đồng minor units — so a rider or driver could see two

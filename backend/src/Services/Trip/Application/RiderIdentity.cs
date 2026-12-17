@@ -4,13 +4,13 @@ namespace Trip.Application;
 
 // Derives the authenticated Rider identity from server auth context.
 // Rider identity NEVER comes from request body/query/header chosen by the
-// client (docs/01 §2.3). The canonical claim shape consumed here:
+// client. The canonical claim shape consumed here:
 //
 //   subject : ClaimTypes.NameIdentifier or "sub"
 //   role    : ClaimTypes.Role or "role" must contain "Rider"
 //
-// Production token issuance/validation is NOT implemented in this Slice
-// (AUTH_RUNTIME_DEPENDENCY): this adapter only consumes the principal that
+// Production token issuance/validation is not implemented here:
+// This adapter only consumes the principal that
 // ASP.NET Core authentication already built. Test hosts inject that principal
 // via a test-only scheme; production registers no fake issuer.
 public static class RiderIdentity

@@ -4,10 +4,10 @@ import dev.ridehailing.mobile.domain.auth.SessionState
 import dev.ridehailing.mobile.domain.auth.UserRole
 
 /**
- * Pure root destination resolver (D-W02-02).
+ * Pure root destination resolver.
  * Maps authoritative [SessionState] to the corresponding root navigation graph destination.
  *
- * Invariant: Android never decides role authority locally (RHI-019).
+ * Invariant: Android never decides role authority locally.
  * - Unauthenticated -> AuthGraph
  * - Authenticated(RIDER) -> RiderGraph
  * - Authenticated(DRIVER) -> DriverGraph

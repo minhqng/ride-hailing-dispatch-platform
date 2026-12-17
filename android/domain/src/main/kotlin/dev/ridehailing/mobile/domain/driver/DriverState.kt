@@ -1,13 +1,11 @@
 package dev.ridehailing.mobile.domain.driver
 
 /**
- * Domain representation of authoritative Driver aggregate state (D-W05-01, D-W05-06).
+ * Domain representation of authoritative Driver aggregate state.
  *
- * Classification: FROZEN_FIXTURE_DOMAIN_SHAPE
- * Shape source: Member B DriverStateContract (DriverId, Status, Version, CurrentTripId?,
- * CurrentReservationId?) plus the W07 session-epoch wire extension (R1 chain): the server
- * grants each device session a strictly increasing [sessionEpoch] and every state response
- * carries the current one.
+ * Shape: DriverId, Status, Version, CurrentTripId?, CurrentReservationId?, plus a session epoch:
+ * the server grants each device session a strictly increasing [sessionEpoch] and every state
+ * response carries the current one.
  *
  * Invariants:
  * - [driverId] must be non-blank.

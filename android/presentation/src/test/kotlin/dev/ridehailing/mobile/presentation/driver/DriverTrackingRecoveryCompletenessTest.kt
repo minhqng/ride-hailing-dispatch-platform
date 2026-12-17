@@ -35,11 +35,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executable evidence for the D-W13-11 slice of docs/05D §14: the complete
- * background-restriction recovery chain on the REAL DriverHomeViewModel and
+ * The complete background-restriction recovery chain on the real DriverHomeViewModel and
  * real DriverTrackingCoordinator.
  *
- * Proven here against production presentation logic only (no FGS, no OS):
+ * Covered here against production presentation logic only (no FGS, no OS):
  *   restriction/rotation detection
  *     → TrackingState.RecoveryRequired (collector job cancelled, generation bumped)
  *     → user-visible interrupted tracking state with an explicit recovery action
@@ -49,8 +48,8 @@ import org.junit.Test
  *       prerequisites are re-established, on a fresh capture session.
  *
  * The foreground-service legality of the same chain (RecoveryRequired must
- * stop, never start, the service) is proven separately by ForegroundTrackingActionTest
- * against RideHailingNavHost's mapping. This is a deterministic local proof;
+ * stop, never start, the service) is covered separately by ForegroundTrackingActionTest
+ * against RideHailingNavHost's mapping. This is a deterministic local test;
  * it is not an authenticated backend E2E.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

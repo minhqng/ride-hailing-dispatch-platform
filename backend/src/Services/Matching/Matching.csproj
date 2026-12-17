@@ -9,23 +9,20 @@
   <ItemGroup>
     <ProjectReference Include="../../BuildingBlocks/Messaging/Messaging.csproj" />
     <ProjectReference Include="../../BuildingBlocks/Security/Security.csproj" />
-    <!-- B-W05-01: reuse the centrally-pinned Redis client (W4). No new client library. -->
+    <!-- Centrally pinned Redis client. -->
     <PackageReference Include="StackExchange.Redis" />
-    <!-- Slice 2: Matching-owned PostgreSQL durability (EF + Npgsql provider,
-         centrally pinned — no new version pins). Design is build-time only. -->
+    <!-- Matching-owned PostgreSQL durability (EF + Npgsql). Design is build-time only. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="All" />
-    <!-- B-W12-02/03: production Matching spans/metrics follow the existing
-         Gateway/Payment OpenTelemetry registration pattern. -->
+    <!-- Spans/metrics follow the Gateway/Payment OpenTelemetry registration pattern. -->
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
   </ItemGroup>
 
-  <!-- Test seam only: deterministic taxonomy tests read the internal failure
-       classifier. No behavior or public surface change. -->
+  <!-- Test seam only: tests read internal classifiers. -->
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
       <_Parameter1>Matching.Tests</_Parameter1>
@@ -36,7 +33,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- B-owned transport/options compiled locally; no other service database dependency. -->
+    <!-- Relay transport/options compiled locally; no other service database dependency. -->
     <Compile Include="../DriverMatchingRelay/*.cs" Link="Messaging/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

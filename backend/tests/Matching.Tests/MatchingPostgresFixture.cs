@@ -6,9 +6,6 @@ using Testcontainers.PostgreSql;
 
 namespace Matching.Tests;
 
-// Shared PostgreSQL container for all Slice-2 Matching integration tests.
-// One container per test run (not per test): tests use disjoint deterministic
-// trip ids and xUnit serializes collection members.
 [CollectionDefinition(Name)]
 public sealed class MatchingPostgresCollection : ICollectionFixture<MatchingPostgresFixture>
 {
@@ -17,9 +14,6 @@ public sealed class MatchingPostgresCollection : ICollectionFixture<MatchingPost
 
 public sealed class MatchingPostgresFixture : IAsyncLifetime
 {
-    // Tracks the project's PostgreSQL major line (compose postgres:18.6);
-    // never `latest`. Credentials are ephemeral test-only values for the
-    // throwaway container, not real secrets.
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")
         .WithDatabase("matching_db")
         .WithUsername("matching_app")
@@ -28,10 +22,6 @@ public sealed class MatchingPostgresFixture : IAsyncLifetime
 
     public string ConnectionString => _container.GetConnectionString();
 
-    // Testcontainers StartAsync blocks until the container is ready
-    // (postgres readiness probe). No sleeps or manual retry loops here.
-    // Then explicitly migrate the shared database once: production never
-    // auto-migrates, but tests own their schema (Trip W3 pattern).
     public async Task InitializeAsync()
     {
         await _container.StartAsync().ConfigureAwait(false);
@@ -45,11 +35,6 @@ public sealed class MatchingPostgresFixture : IAsyncLifetime
     public async Task DisposeAsync() => await _container.DisposeAsync().ConfigureAwait(false);
 }
 
-/// <summary>
-/// Manual <see cref="TimeProvider"/> for Slice-2 tests: no clock package,
-/// no wall-clock dependence. One frozen instant per scenario; advanced
-/// explicitly for wall-clock replay proofs.
-/// </summary>
 public sealed class ManualTimeProvider : TimeProvider
 {
     private DateTimeOffset _now;
@@ -71,12 +56,6 @@ public sealed class ManualTimeProvider : TimeProvider
     }
 }
 
-/// <summary>
-/// Deterministic <see cref="ICandidateDiscoverySource"/> stub. Counts calls
-/// (replay must not rediscover), serves scripted outcomes per call index,
-/// and optionally gates calls on a shared signal so duplicate-create races
-/// are orchestrated with a TaskCompletionSource — never Task.Delay/Sleep.
-/// </summary>
 public sealed class StubDiscoverySource : ICandidateDiscoverySource
 {
     private int _calls;
@@ -114,11 +93,7 @@ public sealed class StubDiscoverySource : ICandidateDiscoverySource
     }
 }
 
-/// <summary>
-/// Shared builders for Slice-2 tests: valid raw candidates are fresh at the
-/// frozen instant, AVAILABLE, and versioned (version 0 stays valid).
-/// </summary>
-public static class Slice2Builders
+public static class MatchingTestBuilders
 {
     public static readonly DateTimeOffset T0 = new(2026, 10, 8, 12, 0, 0, TimeSpan.Zero);
 

@@ -9,18 +9,16 @@ using Npgsql;
 namespace Driver.Application;
 
 /// <summary>
-/// Driver-owned reservation authority. Every request serializes on the stable
-/// reservation advisory lock before locking its Driver row. Exact immutable
-/// rejection evidence prevents delayed requests from committing after rejection,
-/// including when the Driver did not exist when the decision was made.
-/// Positive history is never rewritten as a never-committed decision.
+/// Driver-owned reservation authority. Every request serializes on the reservation
+/// advisory lock before locking its Driver row. Immutable rejection evidence prevents
+/// delayed requests from committing after a rejection, including when the Driver did not
+/// exist at decision time; positive history is never rewritten as never-committed.
 ///
-/// A fresh reservation atomically inserts positive history and transitions the
-/// guarded AVAILABLE row exactly once. Replays preserve identity and version;
-/// rejection writes a separate durable decision without inventing a reserve or
-/// release fact or incrementing the Driver aggregate. No Redis, HTTP, broker or
-/// other-service database operation occurs inside the transaction.
-/// Projections run only after the authoritative transaction has ended.
+/// A fresh reservation atomically inserts positive history and transitions the guarded
+/// AVAILABLE row exactly once. Replays preserve identity and version; rejection writes a
+/// separate durable decision without incrementing the aggregate. No Redis, HTTP, broker or
+/// other-service database operation occurs inside the transaction; projections run after
+/// it ends.
 /// </summary>
 public sealed class ReserveDriverService
 {
@@ -211,12 +209,10 @@ public sealed class ReserveDriverService
                     return await RejectAsync("version-conflict", new ReserveDriverOutcome.VersionConflict(row.Version));
                 }
 
-                // 6b. W7 history pre-check: R must not already be consumed
-                // historically. This SELECT is advisory only — concurrent
-                // requests can both observe history missing; the history PK
-                // remains the ultimate arbiter (see the 23505 catch below).
-                // Tokens match the post-collision classification exactly so
-                // the observable outcome never depends on race timing.
+                // 6b. History pre-check: R must not already be consumed. Advisory only:
+                // concurrent requests can both observe history missing and the history PK
+                // stays the arbiter (see the 23505 catch below). Tokens match the
+                // post-collision classification so the outcome never depends on race timing.
                 var prior = await LookupHistoryAsync(db, request.ReservationId, ct)
                     .ConfigureAwait(false);
                 if (prior is not null)
@@ -273,11 +269,9 @@ public sealed class ReserveDriverService
         }
         catch (Exception ex) when (DriverDbErrors.IsUniqueViolationOn(ex, DriverDbContext.HistoryPkName))
         {
-            // W7 history-PK collision: a concurrent transaction committed R
-            // first (the pre-check SELECT observed history missing, the PK
-            // arbitrated). This transaction rolled back — no half reservation.
-            // Classify the loser ONLY from canonical committed data; a
-            // collision is never replay success merely because the token
+            // History-PK collision: a concurrent transaction committed R first and this
+            // transaction rolled back, so no half reservation exists. Classify the loser only
+            // from canonical committed data; never replay success merely because the token
             // matches, and never a collapsed generic conflict.
             return await ClassifyHistoryCollisionAsync(request, ct).ConfigureAwait(false);
         }
@@ -665,8 +659,8 @@ public sealed class ReserveDriverService
     }
 
     /// <summary>
-    /// Explicit dependency/unavailability SQLSTATE allowlist (Matching W5
-    /// taxonomy reused for the Driver boundary). Only these server-reported
+    /// Explicit dependency/unavailability SQLSTATE allowlist (shared taxonomy
+    /// for the Driver boundary). Only these server-reported
     /// states map to <c>DependencyUnavailable</c>: connection-lifecycle
     /// failures (08000/08001/08003/08004/08006), transaction-resolution
     /// unknown (08007), server shutdown/refusal (57P01/57P02/57P03), and

@@ -3,10 +3,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Application;
 
-// Application-level proofs for the cash-collected confirmation rules. The
-// endpoint's durable write uses these same helpers, so the decision
-// vocabulary, idempotent timestamp and receipt status are exercised without
-// requiring a database container.
 public sealed class CashCollectionConfirmationTests
 {
     private static readonly DateTime Now = new(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);

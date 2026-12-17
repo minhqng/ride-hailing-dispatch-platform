@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure proofs for the Rider active-trip remaining-time estimate.
+ * Pure tests for the Rider active-trip remaining-time estimate.
  *
  * The estimator must never invent a Driver position: missing, malformed or
  * stale location input yields null, while a fresh real location yields the

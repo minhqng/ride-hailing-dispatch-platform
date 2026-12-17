@@ -270,8 +270,8 @@ class DriverLifecycleSessionStore(private val preferences: DataStore<Preferences
     }
 
     /**
-     * D1: an acknowledged GoOnline accepted with a strictly newer sequence is
-     * authoritative evidence that the older pending GoOffline is no longer the
+     * An acknowledged GoOnline accepted with a strictly newer sequence is
+     * authoritative confirmation that the older pending GoOffline is no longer the
      * operation to retry. Clear only the exact tuple under the owner,
      * generation, epoch and session CAS; a stale callback is a no-op.
      */

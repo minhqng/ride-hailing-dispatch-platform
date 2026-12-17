@@ -3,14 +3,9 @@ using Npgsql;
 namespace Driver.Application;
 
 /// <summary>
-/// Shared PostgreSQL failure taxonomy for the W7 Driver-owned application
-/// services (B-W07 Slice 1). Same contract as the W6
-/// <c>ReserveDriverService</c> classifiers: explicit SQLSTATE allowlist for
-/// <c>DependencyUnavailable</c>, caller-cancellation precedence, narrow
-/// 23505-by-constraint-name arbitration, everything else loud. New services
-/// share this unit so the taxonomy cannot drift between Reserve / Release /
-/// GoOffline / Query paths; the W6 service keeps its own identical copies
-/// untouched (zero regression surface on the frozen primitive).
+/// Shared PostgreSQL failure taxonomy for Driver application services: explicit SQLSTATE
+/// allowlist for <c>DependencyUnavailable</c>, caller-cancellation precedence, narrow
+/// 23505-by-constraint-name arbitration, everything else loud.
 /// </summary>
 internal static class DriverDbErrors
 {

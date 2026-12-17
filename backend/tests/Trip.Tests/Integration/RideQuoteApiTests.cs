@@ -8,10 +8,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// HTTP proofs for POST /quotes on the REAL Trip Program entrypoint. These
-// tests use the test-auth WAF host only: no PostgreSQL, no containers. The
-// quote path must work without a Trip database because it is read-only and
-// never creates a Trip row.
 public sealed class RideQuoteApiTests : IClassFixture<TripApiFactory>
 {
     private readonly TripApiFactory _factory;

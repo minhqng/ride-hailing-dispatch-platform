@@ -1,8 +1,7 @@
 namespace Driver.Domain;
 
 /// <summary>
-/// Location sample input (B-W04-03). Field set follows B-W02-02 contract.
-/// Validation is structural only; freshness thresholds versioned later.
+/// Location sample input. Validation is structural only.
 /// </summary>
 public sealed record LocationSample(
     string MessageId,
@@ -14,7 +13,7 @@ public sealed record LocationSample(
     double? AccuracyMeters);
 
 /// <summary>
-/// Pure structural validator (B-W04-03). No status mutation, no projection write.
+/// Pure structural validator. No status mutation, no projection write.
 /// </summary>
 public static class LocationValidator
 {
@@ -33,14 +32,12 @@ public static class LocationValidator
 }
 
 /// <summary>
-/// Duplicate message identity guard (B-W04-04). Same messageId → safe no-op.
+/// Duplicate message identity guard. Same messageId → safe no-op.
 ///
-/// PROCESS-LOCAL OPTIMIZATION ONLY, not correctness authority: this instance
-/// suppresses duplicate handling inside one process. Distributed
-/// replay/reorder authority lives in the server-side projection guard
-/// (<see cref="ProjectionGuard"/> + the atomic Redis function), which applies
-/// per-key regardless of which process delivers the packet. Thread-safe for
-/// shared/singleton lifetimes.
+/// Process-local optimization only, not correctness authority: it suppresses duplicate
+/// handling inside one process. Distributed replay/reorder authority lives in the
+/// server-side projection guard (<see cref="ProjectionGuard"/> + the atomic Redis
+/// function). Thread-safe for shared/singleton lifetimes.
 /// </summary>
 public sealed class LocationDedup
 {

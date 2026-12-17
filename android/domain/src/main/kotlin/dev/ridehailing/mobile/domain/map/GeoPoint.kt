@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.map
 
 /**
- * Domain-level geographic coordinate value object (pure Kotlin, ARCH-RH-001).
+ * Domain-level geographic coordinate value object (pure Kotlin).
  * Isolates presentation and domain logic from third-party map SDK or Android framework Location models.
  */
 data class GeoPoint(

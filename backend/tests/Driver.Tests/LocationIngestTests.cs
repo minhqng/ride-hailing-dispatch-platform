@@ -2,7 +2,6 @@ using Driver.Domain;
 
 namespace Driver.Tests;
 
-// B-W04-03/04: structural validation + messageId dedup. No status mutation here.
 public sealed class LocationIngestTests
 {
     private static LocationSample Valid() => new("m1", "s1", 1, DateTime.UtcNow, 10.76, 106.68, 5);

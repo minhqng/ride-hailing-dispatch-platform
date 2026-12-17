@@ -80,7 +80,7 @@ class RiderHomeActivityRecreationTest {
             val after = observe(scenario, fixture, trips, "recovering-after")
             assertRecreatedWithSameViewModel(before, after)
 
-            // D-W11-09 invariants:
+            // invariants:
             // 1. Same tripId preserved
             assertEquals(CANONICAL_TRIP_ID, (after.viewModel.uiState.value as RiderHomeUiState.Content).activeTripId)
             // 2. Canonical RECOVERING presentation

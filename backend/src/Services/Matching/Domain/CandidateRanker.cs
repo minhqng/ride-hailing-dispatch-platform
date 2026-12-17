@@ -1,23 +1,18 @@
 namespace Matching.Domain;
 
 /// <summary>
-/// Deterministic ranking v1 (B-W05-03): distance ascending, then driverId
-/// ascending with ordinal comparison as the total tie-break (01 §7.3).
-/// Same eligible set + same policy → same order (RHI-015).
+/// Deterministic ranking: distance ascending, then driverId ascending with ordinal comparison as
+/// the total tie-break. Same eligible set and policy give the same order.
 ///
-/// Deliberately v1-minimal: no ETA/idle/freshness-penalty weights (00 §4.5.5
-/// lists them as MAY). Those arrive as later rankingConfigVersion values
-/// with their own fixtures, never as silent v1 edits.
-///
-/// Total ordering depends on nothing ambient: not Redis enumeration, not
-/// dictionary iteration, not row order, not CurrentCulture, not scheduling.
+/// No ETA/idle/freshness weights; those would arrive as a new rankingConfigVersion, never as
+/// silent edits. The ordering depends on nothing ambient: not Redis enumeration, dictionary
+/// iteration, row order, CurrentCulture or scheduling.
 /// </summary>
 public static class CandidateRanker
 {
     /// <summary>
-    /// Orders <paramref name="eligible"/> canonically and truncates to
-    /// <paramref name="budget"/> AFTER ordering. Non-finite distances are a
-    /// programming/parse defect and stay loud (never silently ranked).
+    /// Orders <paramref name="eligible"/> canonically and truncates to <paramref name="budget"/>
+    /// after ordering. Non-finite distances are a defect and stay loud.
     /// </summary>
     public static IReadOnlyList<RankedCandidate> Rank(IReadOnlyList<DriverCandidate> eligible, int budget)
     {

@@ -1,51 +1,41 @@
 namespace Driver.Infrastructure;
 
 /// <summary>
-/// Atomic Redis projection function library (B-W04-06).
+/// Atomic Redis projection function library, loaded once with FUNCTION LOAD and invoked
+/// with FCALL. Redis executes each call atomically, but atomicity is not rollback, so all
+/// deterministic failure checks (argument shape, key types, stored-field shape, GEO
+/// indexability) run before the first write.
 ///
-/// REAL REDIS FUNCTION (not script text): loaded once with FUNCTION LOAD,
-/// invoked with FCALL. Redis executes each function call atomically — no
-/// other client observes an intermediate metadata/GEO state — but atomicity
-/// is NOT rollback: a runtime error after a write would leave a partial
-/// projection. All deterministic failure checks (argument shape, key types,
-/// stored-field shape, GEO indexability) therefore run BEFORE the first
-/// write (RHI-025).
+/// Derived-only projection (never Driver authority): PostgreSQL stays authoritative and
+/// Redis may be deleted and rebuilt. Failure here degrades discovery, never Driver truth.
 ///
-/// Derived-only projection (never Driver authority):
-/// PostgreSQL/domain state stays authoritative; Redis may be deleted and
-/// rebuilt later. Failure here degrades discovery, never Driver truth.
-///
-/// Two independent orderings (01 §10.4):
-///   A. aggregateVersion — authoritative Driver-state revision.
-///   B. location freshness — (deviceSessionId, sequenceNo, capturedAt).
-/// Newer location never authorizes a state overwrite: on an equal or older
-/// version the retained stored status wins and GEO membership follows the
-/// retained status, while location metadata may still advance when it is
-/// genuinely newer per the freshness ordering.
+/// Two independent orderings:
+///   A. aggregateVersion: authoritative Driver-state revision.
+///   B. location freshness: (deviceSessionId, sequenceNo, capturedAt).
+/// A newer location never authorizes a state overwrite: on an equal or older version the
+/// stored status wins and GEO membership follows it, while location metadata may still
+/// advance when genuinely newer.
 /// </summary>
 public static class RedisProjectionFunction
 {
-    // v4 fences delayed ON_TRIP locations after completion under a distinct
-    // library identity; existing v3 libraries are never replaced. A v1 row lacks
-    // the PostgreSQL authority-domain marker and is rejected until the
-    // coordinated deployment cutover rebuilds it; numeric versions from the
-    // former Redis lifecycle must never be compared with PostgreSQL versions.
+    // The v4 library fences delayed ON_TRIP locations after completion under a distinct
+    // library identity; existing libraries are never replaced. Rows lacking the PostgreSQL
+    // authority-domain marker are rejected until rebuilt, so versions from a different
+    // lifecycle are never compared with PostgreSQL versions.
     public const string LibraryName = "driver_projection_v4";
     public const string FunctionName = "update_driver_projection_v4";
     public const string StatusFunctionName = "update_driver_status_v4";
     public const string SessionFunctionName = "fence_driver_session_v4";
     public const string AuthorityDomain = "postgres-v1";
 
-    // Availability restore keeps the existing v4 library untouched (Redis never
-    // replaces an already-loaded library). Release/completion transitions use
-    // this function to re-index the last authoritative position at the exact
-    // new status revision; the location hash itself is not rewritten, so
-    // matching freshness still bounds eligibility by the real capturedAt.
+    // Release/completion transitions use this function to re-index the last authoritative
+    // position at the new status revision; the location hash is not rewritten, so matching
+    // freshness still bounds eligibility by the real capturedAt.
     public const string StatusLocationLibraryName = "driver_projection_status_location_v1";
     public const string StatusLocationFunctionName = "update_driver_status_with_location_v1";
 
     /// <summary>
-    /// B-owned key namespace. Only these two keys are ever touched.
+    /// Driver key namespace. Only these two keys are ever touched.
     /// No key names are generated inside the function.
     /// </summary>
     public const string MetaKeyPrefix = "driver:projection";
@@ -54,8 +44,8 @@ public static class RedisProjectionFunction
     public static string MetaKey(string driverId) => $"{MetaKeyPrefix}:{driverId}";
 
     /// <summary>
-    /// Redis GEO indexable latitude range (EPSG:900913 bounds, redis.io
-    /// GEOADD docs). Domain validity (±90) is wider and stays authoritative;
+    /// Redis GEO indexable latitude range (EPSG:900913 bounds). Domain validity (±90) is
+    /// wider and stays authoritative;
     /// out-of-Redis-range points degrade the projection instead of failing
     /// the domain or writing false GEO membership.
     /// </summary>

@@ -1,13 +1,9 @@
 namespace Driver.Domain;
 
 /// <summary>
-/// Pure Driver aggregate for W04 (B-W04-01).
-/// Domain state guards only: legal source state + version increment.
-/// No persistence, no DB/OCC, no reservation identity fencing — those
-/// arrive W06/W07. Calling these methods alone never reserves, releases,
-/// or moves a driver authoritatively; they are structural primitives the
-/// future fenced commands will reuse. Version increments on every legal
-/// transition; illegal transitions are rejected without mutation.
+/// Pure Driver aggregate. Domain state guards only (legal source state plus version
+/// increment): no persistence, OCC or reservation identity fencing. Version increments on
+/// every legal transition; illegal transitions are rejected without mutation.
 /// </summary>
 public sealed class DriverAggregate
 {
@@ -17,9 +13,7 @@ public sealed class DriverAggregate
 
     /// <summary>
     /// Current reservation identity when <see cref="Status"/> is
-    /// <see cref="DriverStatus.Reserved"/>. Null otherwise. W6 owns the
-    /// reservation path; W4 structural <see cref="TryReserve()"/> leaves
-    /// these null by construction.
+    /// <see cref="DriverStatus.Reserved"/>. Null otherwise.
     /// </summary>
     public Guid? ReservationId { get; private set; }
 
@@ -51,8 +45,8 @@ public sealed class DriverAggregate
 
     public bool TryGoOnline(bool locationValidAndFresh)
     {
-        // B-W04-02: OFFLINE → AVAILABLE only with valid/fresh location.
-        // Threshold values versioned later; caller supplies the evaluated flag.
+        // OFFLINE → AVAILABLE only with valid/fresh location; the caller supplies the
+        // evaluated flag.
         if (Status != DriverStatus.Offline) return false;
         if (!locationValidAndFresh) return false;
         Status = DriverStatus.Available;
@@ -62,8 +56,8 @@ public sealed class DriverAggregate
 
     public bool TryGoOffline()
     {
-        // Baseline W04: AVAILABLE → OFFLINE. RESERVED/ON_TRIP offline only
-        // by explicit policy path (later), never blind overwrite.
+        // AVAILABLE → OFFLINE. RESERVED/ON_TRIP go offline only through an explicit policy
+        // path, never a blind overwrite.
         if (Status != DriverStatus.Available) return false;
         Status = DriverStatus.Offline;
         Version++;
@@ -71,12 +65,10 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
-    /// W6 fenced reservation guard (AVAILABLE → RESERVED with identity).
-    /// Single coherent version source for the W6 write path: the caller
-    /// hydrates at the locked-row version v, calls this exactly once, and
-    /// persists the resulting v+1 — never a second separately computed
-    /// increment. Returns false without mutation unless status is AVAILABLE
-    /// and both identities are non-empty.
+    /// Fenced reservation guard (AVAILABLE → RESERVED with identity). Single coherent
+    /// version source: the caller hydrates at the locked-row version v, calls this exactly
+    /// once, and persists the resulting v+1. Returns false without mutation unless status is
+    /// AVAILABLE and both identities are non-empty.
     /// </summary>
     public bool TryReserve(Guid reservationId, Guid tripId)
     {
@@ -90,16 +82,13 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
-    /// W4 structural guard only (AVAILABLE → RESERVED). A production
-    /// reservation additionally requires W06 OCC (expected-version
-    /// conditional update) plus W06/W07 reservation identity
-    /// (tripId + reservationId fencing, same-R replay, conflict vs unknown).
-    /// This method provides none of that and must not be mistaken for
-    /// ReserveDriver. Prefer <see cref="TryReserve(Guid, Guid)"/>.
+    /// Structural guard only (AVAILABLE → RESERVED). It provides no OCC or reservation
+    /// identity fencing and must not be mistaken for ReserveDriver. Prefer
+    /// <see cref="TryReserve(Guid, Guid)"/>.
     /// </summary>
     public bool TryReserve()
     {
-        // Domain guard only (AVAILABLE → RESERVED). DB OCC + identity fencing arrive W06/W07.
+        // Domain guard only; DB OCC and identity fencing live in the application layer.
         if (Status != DriverStatus.Available) return false;
         Status = DriverStatus.Reserved;
         Version++;
@@ -107,11 +96,8 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
-    /// W4 structural guard only (RESERVED → AVAILABLE/OFFLINE). Production
-    /// release additionally requires the exact current
-    /// (tripId + reservationId) fence (W07): a stale release must be a
-    /// no-op, never free a newer reservation. This method carries no
-    /// reservation identity and must not be mistaken for fenced release.
+    /// Structural guard only (RESERVED → AVAILABLE/OFFLINE). It carries no reservation
+    /// identity, so a stale release must not use it to free a newer reservation.
     /// Prefer <see cref="TryReleaseExact(Guid, Guid)"/>.
     /// </summary>
     public bool TryRelease(bool goOffline = false)
@@ -123,17 +109,11 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
-    /// W7 fenced release guard (RESERVED(R,T) → AVAILABLE with exact
-    /// identity). The ONLY production release transition for Slice 1:
-    /// the caller proves the CURRENT row is RESERVED under exactly
-    /// (reservationId, tripId), then this clears the current identity and
-    /// increments once. Target state is always AVAILABLE — OFFLINE is
-    /// reachable only via explicit <see cref="TryGoOffline"/> (docs/01 §3.1
-    /// "according to policy"; Slice-1 policy freezes release → AVAILABLE
-    /// because eligibility additionally requires fresh location, so an
-    /// AVAILABLE row without a fresh sample is merely ineligible, never
-    /// unsafe). Stale identity, empty identity or non-RESERVED status
-    /// returns false without mutation.
+    /// Fenced release guard (RESERVED(R,T) → AVAILABLE with exact identity). The caller
+    /// proves the current row is RESERVED under exactly (reservationId, tripId); this then
+    /// clears the identity and increments once. The target is always AVAILABLE; OFFLINE is
+    /// reachable only via explicit <see cref="TryGoOffline"/>. Stale or empty identity, or
+    /// non-RESERVED status, returns false without mutation.
     /// </summary>
     public bool TryReleaseExact(Guid reservationId, Guid tripId)
     {
@@ -148,10 +128,8 @@ public sealed class DriverAggregate
     }
 
     /// <summary>
-    /// W4 structural guard only (RESERVED → ON_TRIP). Production trip start
-    /// additionally requires the current assignment context
-    /// (tripId + matchingRound + reservationId) plus Trip-side guards
-    /// (W07/W10). This method verifies state shape only.
+    /// Structural guard only (RESERVED → ON_TRIP); verifies state shape only. Trip start
+    /// additionally requires the current assignment context and Trip-side guards.
     /// </summary>
     public bool TryMarkOnTrip()
     {

@@ -19,9 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Same shared current-offer window as Trip. Invalid/out-of-range values fail
 // deployment instead of silently diverging from Trip's expiry projection.
 DriverOfferTtl.ValidateAtStartup(builder.Configuration);
-// B-W12-01: Driver authority spans/metrics. The Messaging source carries
-// correlation across durable Outbox transitions; HTTP instrumentation keeps
-// W3C trace context across the authenticated Driver boundary.
+// Driver authority spans/metrics. The Messaging source carries correlation across durable
+// Outbox transitions; HTTP instrumentation keeps W3C trace context across the Driver boundary.
 builder.Services.AddOpenTelemetry()
     .ConfigureResource(resource => resource.AddService("ride-hailing-driver"))
     .WithTracing(tracing =>
@@ -54,7 +53,7 @@ builder.Services.AddAuthorizationBuilder()
         .RequireAssertion(c => RuntimeAuthentication.IsService(c.User, builder.Configuration, "TripService") ||
             RuntimeAuthentication.IsService(c.User, builder.Configuration, "MatchingService")));
 builder.Services.AddAuthorityClient(builder.Configuration, builder.Environment, "TripAuthority");
-// Development proof role only; production service identity is not approved yet.
+// Development role only; production service identity is not configured here.
 if (builder.Environment.IsDevelopment())
     builder.Services.AddAuthorizationBuilder().AddPolicy("CleanupExecutor",
         policy => policy.RequireAuthenticatedUser().RequireRole(DriverIdentity.CleanupExecutorRole));

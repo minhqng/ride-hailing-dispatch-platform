@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * HTTP proofs for the Rider product-parity surface and commercial CreateRide
+ * HTTP tests for the Rider product-parity surface and commercial CreateRide
  * against the production Retrofit/OkHttp stack.
  */
 class RealTripRepositoryRideProductTest {

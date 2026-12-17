@@ -30,18 +30,18 @@ import dev.ridehailing.mobile.presentation.designsystem.components.SectionCard
 import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
 
 /**
- * Driver pickup PIN entry (D-W12-02 / D-W12-10 / D-W12-12).
+ * Driver pickup PIN entry.
  *
  * Durable invariants:
- * - The PIN is a one-time, assignment-bound challenge secret (RHI-029). The Driver
+ * - The PIN is a one-time, assignment-bound challenge secret. The Driver
  *   trip screen keeps supplied digits only in the in-memory ViewModel UiState via
  *   [value]/[onValueChange]; they are never saved state, persistence, navigation
- *   arguments, logs, or telemetry (ARCH-RH-016). Standalone callers keep them in
+ *   arguments, logs, or telemetry. Standalone callers keep them in
  *   composition state. Changing [resetKey] discards local entry; it never survives
  *   process recreation.
  * - [onSubmit] is a presentation event only. Verification is server-authoritative
- *   (ARCH-RH-016); this component never produces a verified state and never enables
- *   StartTrip (RHI-022, RHI-030). The owning layer must call VerifyPickupPin and apply the
+ *; this component never produces a verified state and never enables
+ *   StartTrip. The owning layer must call VerifyPickupPin and apply the
  *   server outcome.
  * - [expectedLength] is supplied by the owning layer from the pickup challenge contract;
  *   no PIN length policy is invented here.
@@ -50,7 +50,7 @@ import dev.ridehailing.mobile.presentation.designsystem.tokens.Spacing
  *   composition state for standalone use.
  *
  * System-bar insets are owned by the host scaffold; only IME padding is applied here so
- * the submit action stays reachable while the keyboard is visible (D-W12-10).
+ * the submit action stays reachable while the keyboard is visible.
  */
 @Composable
 fun PickupPinEntry(

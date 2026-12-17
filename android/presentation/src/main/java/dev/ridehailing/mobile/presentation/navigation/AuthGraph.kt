@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 data object Register
 
 /**
- * Type-safe Auth navigation graph (D-W02-01, D-W02-07).
+ * Type-safe Auth navigation graph.
  * Hosts Login and Register. The pending-Driver waiting state is rendered by
  * the Auth screens, so it never navigates into the Driver graph.
  */

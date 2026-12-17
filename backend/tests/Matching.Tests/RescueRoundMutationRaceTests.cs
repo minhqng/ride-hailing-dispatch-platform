@@ -23,13 +23,13 @@ public sealed class RescueRoundMutationRaceTests(MatchingPostgresFixture pg)
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var ct = deadline.Token;
         var trip = Guid.NewGuid();
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var options = Options();
         var input = Envelope(trip, 4, 9, Guid.NewGuid());
         Assert.Equal(IntakeKind.Accepted, (await new RideRequestedIntakeService(options, ProgressiveMatchingPolicy.Default, clock).AcceptAsync(input, ct)).Kind);
         var discovery = new StubDiscoverySource(call => call == 1
-            ? Slice2Builders.Discovered(null, Slice2Builders.Raw("old-race-driver", 30))
-            : Slice2Builders.Discovered(null));
+            ? MatchingTestBuilders.Discovered(null, MatchingTestBuilders.Raw("old-race-driver", 30))
+            : MatchingTestBuilders.Discovered(null));
         var stages = new ProgressiveMatchingService(options, discovery, new Permit(), clock);
         Assert.Equal("OPENED", (await stages.OpenStageAsync(trip, 4, 0, ct)).Kind);
         ClaimedAttempt old;
@@ -45,7 +45,7 @@ public sealed class RescueRoundMutationRaceTests(MatchingPostgresFixture pg)
             for (var stage = 1; stage <= 2; stage++) Assert.Equal("OPENED", (await stages.OpenStageAsync(trip, 4, stage, ct)).Kind);
         var revision = (await stages.InspectAsync(trip, 4, ct))!.WorkflowVersion;
         var request = new ReplacementRoundRequest(old, 5, Guid.NewGuid(), 10);
-        var permission = new ReplacementRoundPermission(request, new(old, Slice2Builders.T0.UtcDateTime));
+        var permission = new ReplacementRoundPermission(request, new(old, MatchingTestBuilders.T0.UtcDateTime));
         var pause = new MutationPause(replacementFirst);
         var oldStages = new ProgressiveMatchingService(Options(pause), discovery, new Permit(), clock);
         var oldWork = noDriver ? oldStages.CompleteNoDriverAsync(trip, 4, revision, ct) : oldStages.OpenStageAsync(trip, 4, 1, ct);
@@ -106,7 +106,7 @@ public sealed class RescueRoundMutationRaceTests(MatchingPostgresFixture pg)
     }
 
     private static MessageEnvelopeV1<RideRequested> Envelope(Guid trip, int round, long version, Guid source) =>
-        new(Guid.NewGuid(), "RideRequested", 1, Slice2Builders.T0, "race-correlation", source.ToString("D"), trip.ToString("D"), version, new(trip, round, 10, 106));
+        new(Guid.NewGuid(), "RideRequested", 1, MatchingTestBuilders.T0, "race-correlation", source.ToString("D"), trip.ToString("D"), version, new(trip, round, 10, 106));
 
     private sealed class MutationPause(bool beforeLock) : DbCommandInterceptor
     {
@@ -155,6 +155,6 @@ public sealed class RescueRoundMutationRaceTests(MatchingPostgresFixture pg)
         public Task<ReservationReserveReply> ReserveAsync(ClaimedAttempt id, CancellationToken ct) => Task.FromResult<ReservationReserveReply>(
             new ReservationReserveReply.DefinitivelyRejected(id.DriverId, id.TripId, id.ReservationId, id.ObservedDriverVersion, "controlled-permanent-negative"));
         public Task<ReservationQueryReply> QueryAsync(ClaimedAttempt id, CancellationToken ct) => Task.FromResult<ReservationQueryReply>(
-            new ReservationQueryReply.HistoricallyReleased(id.DriverId, id.TripId, id.ReservationId, Slice2Builders.T0.UtcDateTime));
+            new ReservationQueryReply.HistoricallyReleased(id.DriverId, id.TripId, id.ReservationId, MatchingTestBuilders.T0.UtcDateTime));
     }
 }

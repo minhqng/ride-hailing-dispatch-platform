@@ -5,9 +5,6 @@ using StackExchange.Redis;
 
 namespace Matching.Tests;
 
-// Real-Redis discovery proof (B-W05-01/02): R1–R14. Fixtures are written in
-// the exact W4 projection shape (driver:candidates GEO + driver:projection:{id}
-// hash) via direct Redis writes — no Driver assembly reference by design.
 [Collection("MatchingRedis")]
 public sealed class DiscoveryRedisTests
 {
@@ -116,8 +113,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task R5_NonAvailable_StaleProjectionMember_ExcludedByComputation()
     {
-        // A RESERVED member still GEO-indexed (stale projection view): discovery is
-        // advisory and returns it raw; eligibility excludes it. Authority stays with Driver.
         var outcome = await SeedThenDiscoverAsync(() => SeedAsync("W5-R5", MetersNorth(100), PickupLon, status: "RESERVED"));
         var ok = Assert.IsType<DiscoveryOutcome.Discovered>(outcome);
         Assert.Contains(ok.Candidates, c => c.DriverId == "W5-R5");
@@ -242,8 +237,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task Capability_RequiredButProjectionCarriesNone_ExcludedFailClosed()
     {
-        // W4 projection has no capability field: a required-capability policy
-        // excludes (fail-closed); the default policy (no constraint) passes.
         var outcome = await SeedThenDiscoverAsync(() => SeedAsync("W5-CAP", MetersNorth(100), PickupLon));
         var ok = Assert.IsType<DiscoveryOutcome.Discovered>(outcome);
         var strict = Compute(ok, Policy() with { RequiredCapability = "xl" });
@@ -267,9 +260,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task B1_DensePopulation_MetadataWorkHardBounded()
     {
-        // F1: 300 valid drivers in radius with scan cap 100 → at most 100 GEO rows
-        // materialize and at most 100 metadata reads, reported truthfully as
-        // Incomplete (radius not exhausted). Never 300 tasks.
         async Task SeedDense()
         {
             for (int i = 0; i < 300; i++)
@@ -285,8 +275,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task B2_StaleNearSaturation_FreshFartherStillDiscovered()
     {
-        // F1/§15: 30 stale-near drivers must not hide 3 fresh-farther drivers inside
-        // the scan bound. A naive COUNT-budget cap would return complete-empty here.
         async Task SeedMixed()
         {
             for (int i = 0; i < 30; i++)
@@ -307,9 +295,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task B3_ScanLimitReached_IncompleteNeverEmptyComplete()
     {
-        // F1/§13: 60 valid drivers with scan cap 10 (budget 5) → the bound hides
-        // possible members, so the outcome must be Incomplete: partial candidates,
-        // never a complete empty/partial result and never NO_DRIVER.
         async Task SeedMany()
         {
             for (int i = 0; i < 60; i++)
@@ -326,8 +311,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task B4_RadiusExhausted_CompletePartialAllowed()
     {
-        // Fewer members than the scan cap → genuinely complete; partial/empty is
-        // truthful here (contrast B3, where the cap hides possible members).
         async Task SeedFew()
         {
             for (int i = 0; i < 3; i++)
@@ -367,8 +350,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task B6_Members_FetchedAtMostOnce()
     {
-        // Single bounded pass: every GEO row yields at most one metadata read, so
-        // candidates + corrupt equals GEO rows with no duplicate driver identities.
         async Task SeedSome()
         {
             for (int i = 0; i < 15; i++)
@@ -384,8 +365,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task P1_PoisonedMemberMetadata_DroppedAloneHealthySurvive()
     {
-        // F3: one member metadata key with the wrong Redis type must drop only
-        // that member (corruptExcluded), never fail the whole radius.
         await _redis.FlushAsync();
         await SeedAsync("W5-P1-A", MetersNorth(100), PickupLon);
         await SeedAsync("W5-P1-B", MetersNorth(120), PickupLon);
@@ -404,14 +383,6 @@ public sealed class DiscoveryRedisTests
     [Fact]
     public async Task T_SlowDependency_TimeoutDegradesNeverEscapes()
     {
-        // F2: a genuinely slow dependency (server pauses past the connected
-        // client's default timeout) must surface as DependencyUnavailable --
-        // never an escaped exception, never candidates, never NO_DRIVER.
-        // CLIENT PAUSE is a deterministic Redis fault; it is not a
-        // Thread.Sleep race. Reuse the fixture connection: an additional
-        // multiplexer cannot reliably reach a Windows-host Testcontainers
-        // mapped port from the SDK container even after the fixture has done
-        // so, which tested runner topology rather than timeout handling.
         await _redis.FlushAsync();
         await SeedAsync("W5-T", MetersNorth(100), PickupLon);
         try

@@ -8,12 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Fail-closed production adapter for [DriverLocationUploader] (D-W05-02, D-W05-04).
- *
- * Classification: PROPOSED_D_FAIL_CLOSED_ADAPTER
+ * Fail-closed production adapter for [DriverLocationUploader].
  *
  * Invariants:
- * - Active in production and normal debug builds while Member B telemetry ingestion routes are unmapped.
+ * - Active in production and normal debug builds while the backend telemetry ingestion routes are unmapped.
  * - [uploadState] truthfully exposes [LocationUploadState.Unavailable].
  * - [enqueueSample] rejects telemetry samples (returns false) without unbounded memory retention.
  * - NEVER simulates remote delivery or fake HTTP transmission.

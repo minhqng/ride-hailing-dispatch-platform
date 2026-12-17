@@ -267,7 +267,6 @@ class AutoRefreshControllerTest {
         backoff: AutoRefreshBackoff = AutoRefreshBackoff()
     ): AutoRefreshController = AutoRefreshController(backoff, virtualTimeSource())
 
-    // ---- Fixed-rate cadence -----------------------------------------------------------
     // The previous wait was fixed-DELAY (block, then delay(interval)), so the achieved
     // period was run duration + interval: a 2 s interval was observed at a 5-7 s cadence.
     // The wait is now measured from the run start, so the period is

@@ -4,9 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Pure unit proofs for the synchronous quote factory used by tests/tooling.
-// Pins the shared p1-v1 fare policy, deterministic straight-line distance/ETA,
-// expiry window and validation behavior. Production HTTP uses TripPricingService.
 public sealed class RideQuotePolicyTests
 {
     private static readonly DateTime Now =

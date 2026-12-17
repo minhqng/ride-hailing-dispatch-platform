@@ -1,10 +1,8 @@
 namespace Matching.Domain;
 
 /// <summary>
-/// Bounded per-computation counters (B-W05-07 baseline). Dimensions are
-/// outcome classes only — never driverId, tripId, reservationId, or raw
-/// coordinates. Durations are measured by the caller with a stopwatch and
-/// reported here; no exporter infrastructure is added in Slice 1.
+/// Bounded per-computation counters. Dimensions are outcome classes only, never driverId, tripId,
+/// reservationId or raw coordinates. Durations are measured by the caller.
 /// </summary>
 public sealed record DiscoveryCounters(
     int Discovered,
@@ -18,15 +16,13 @@ public sealed record DiscoveryCounters(
     int CorruptExcluded);
 
 /// <summary>
-/// One pure candidate computation (B-W05-01…03): raw discovered members plus
-/// one frozen <see cref="MatchingComputationResult.EvaluatedAtUtc"/> produce
-/// the canonical ranked list, exclusion counters, and debug explanations.
+/// One pure candidate computation: raw discovered members plus one frozen
+/// <see cref="MatchingComputationResult.EvaluatedAtUtc"/> produce the canonical ranked list,
+/// exclusion counters and debug explanations.
 ///
-/// Pure: no I/O, no clock reads. The caller supplies
-/// <paramref name="evaluatedAtUtc"/> once (UTC) and reuses it for every
-/// freshness decision in the computation; Slice 2 persists it. An empty
-/// eligible list means "no eligible candidates in this computation scope" —
-/// never terminal NO_DRIVER (staged S0/S1/S2 exhaustion is future work).
+/// No I/O and no clock reads: the caller supplies <paramref name="evaluatedAtUtc"/> once (UTC)
+/// and it is reused for every freshness decision. An empty eligible list means no eligible
+/// candidates in this scope, never terminal NO_DRIVER.
 /// </summary>
 public static class MatchingComputation
 {

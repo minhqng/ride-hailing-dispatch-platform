@@ -9,10 +9,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// W11 Driver-facing Ride Rescue HTTP contract on the real Trip host + PostgreSQL:
-// actor identity comes from auth, the exact current Driver may report an
-// inability to pick up, and the canonical snapshot immediately exposes the same
-// Trip in RECOVERING with its superseded assignment retained until cleanup.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
 {
@@ -56,8 +52,6 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
         Guid tripId, int round, string driverId, Guid reservationId, long version) => new(
         Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "w11-api", "w11-api", driverId, version,
         JsonSerializer.SerializeToElement(
-            // The delivered W10 acceptance contract requires the business
-            // OperationId on DriverAccepted facts.
             new TripIntegrationFact(tripId, round, driverId, reservationId,
                 OperationId: type == "DriverAccepted" ? Guid.NewGuid() : null), Web));
 
@@ -140,9 +134,6 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
             new { expectedVersion = 3L, reservationId, matchingRound = 1 });
         Assert.Equal(HttpStatusCode.Conflict, wrongRound.StatusCode);
 
-        // Neither stale command mutated the Trip; the exact current assignment
-        // (including the original expectedVersion) is still the only one that
-        // may rescue it.
         using var exact = await driver.PostAsJsonAsync(
             $"/rides/{tripId}/unable-to-pickup",
             new { expectedVersion = 3L, reservationId, matchingRound = 0 });
@@ -201,13 +192,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
     [Fact]
     public async Task Rescue_command_is_not_mapped_without_the_replacement_transport_and_mutates_nothing()
     {
-        // DEC-W11-REPLACEMENT-TRANSPORT §6 (default deny on both sides): the
-        // rescue command may only be reachable where a replacement consumer can
-        // open the next matching round. Unmapped means the request never reaches
-        // the handler, so the Trip cannot enter RECOVERING.
         using var host = _factory.CreateHostWithDatabase(_db.ConnectionString);
-        // Control: the same host serves the ordinary Trip surface, so the 404
-        // below is the gate and not a missing route table.
         using var probe = Client(host, null, null);
         Assert.Equal(HttpStatusCode.OK, (await probe.GetAsync("/health/live")).StatusCode);
 

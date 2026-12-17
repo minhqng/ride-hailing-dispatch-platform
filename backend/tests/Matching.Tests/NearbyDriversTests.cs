@@ -3,8 +3,6 @@ using Matching.Application;
 
 namespace Matching.Tests;
 
-// Privacy/shape proof for the nearby read model (docs/MATCHING-REALTIME.md).
-// Pure aggregation only: no Redis, no Docker, no host.
 public sealed class NearbyDriversTests
 {
     private static readonly DateTime T0 = new(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc);

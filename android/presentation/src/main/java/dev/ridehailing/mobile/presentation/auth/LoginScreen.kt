@@ -38,13 +38,13 @@ import dev.ridehailing.mobile.presentation.designsystem.theme.LightColorScheme
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 
 /**
- * Auth screen shell for Member D mobile platform (D-W02-07).
+ * Login and registration entry screen.
  *
  * Rules:
- * - Collects [AuthUiState] using lifecycle-aware [collectAsStateWithLifecycle] (D-W02-05).
- * - Emits [AuthUiAction] on user interactions (D-W02-04).
+ * - Collects [AuthUiState] using lifecycle-aware [collectAsStateWithLifecycle].
+ * - Emits [AuthUiAction] on user interactions.
  * - Structurally neutral account input field; zero invented credential wire schemas.
- * - Respects the IME (D-W02-10): the form scrolls and the CTA stays with it.
+ * - Respects the IME: the form scrolls and the CTA stays with it.
  * - Keeps text semantics for tests/accessibility; no testTag-only selectors.
  */
 

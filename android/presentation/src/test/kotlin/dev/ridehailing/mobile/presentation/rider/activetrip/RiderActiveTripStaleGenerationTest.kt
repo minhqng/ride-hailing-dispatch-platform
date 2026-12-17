@@ -23,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * F-01 generation fencing proofs. Every test uses controlled deferred
+ * generation fencing tests. Every test uses controlled deferred
  * responses, never sleeps or probabilistic scheduling. Each test would fail
  * if the generation guard were absent (stale response would overwrite).
  */

@@ -5,9 +5,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// No-database membership contract proofs: auth/ownership, demo override and
-// server-owned benefits. Tier computation from real Trip stats is covered by
-// the PostgreSQL product-parity tests when Docker is available.
 public sealed class MembershipApiTests : IClassFixture<TripApiFactory>
 {
     private readonly TripApiFactory _factory;

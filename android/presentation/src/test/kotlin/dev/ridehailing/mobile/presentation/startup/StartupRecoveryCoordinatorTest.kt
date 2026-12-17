@@ -28,14 +28,14 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 /**
- * D-W09-S5 startup recovery coordinator oracle.
+ * startup recovery coordinator oracle.
  *
  * Pipeline under test: trusted session → authoritative role → recovery
  * pointer → canonical resource refetch → validated navigation destination.
  *
  * Non-negotiable invariants asserted on every path:
  * - Session state is the ONLY role authority; lastRole and activeTripId never
- *   authorize (RHI-019).
+ *   authorize.
  * - Unauthenticated startup fails closed to RequireAuthentication with zero
  *   repository interaction.
  * - UNKNOWN canonical outcomes never navigate into a resource and never clear
@@ -181,7 +181,7 @@ class StartupRecoveryCoordinatorTest {
         sessionEpoch = epoch
     )
 
-    // T-S5-01 Unauthenticated startup fails closed with zero repository interaction.
+    // Unauthenticated startup fails closed with zero repository interaction.
     @Test
     fun `S5-01 unauthenticated startup requires authentication and touches nothing`() = runTest {
         val session = FakeSessionProvider(SessionState.Unauthenticated)
@@ -201,7 +201,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-02 Trusted Rider startup with a marker validated by the canonical refetch.
+    // Trusted Rider startup with a marker validated by the canonical refetch.
     @Test
     fun `S5-02 trusted rider with validated marker navigates to the canonical active trip`() = runTest {
         val session = FakeSessionProvider(riderSession())
@@ -224,7 +224,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-03 A stale marker pointing at a different live Trip navigates to the
+    // A stale marker pointing at a different live Trip navigates to the
     // canonical Trip only; the coordinator never rewrites the marker.
     @Test
     fun `S5-03 canonical active trip wins over a stale marker without rewriting it`() = runTest {
@@ -247,7 +247,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-04 Canonical no-active outcome clears the exact observed marker and
+    // Canonical no-active outcome clears the exact observed marker and
     // lands on the Rider default destination.
     @Test
     fun `S5-04 canonical no-active clears the observed marker and lands on Rider default`() = runTest {
@@ -269,7 +269,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-05 A CAS-refused stale clear (marker replaced mid-GET) preserves the
+    // A CAS-refused stale clear (marker replaced mid-GET) preserves the
     // newer marker and still lands on the Rider default.
     @Test
     fun `S5-05 CAS refusal during startup recovery preserves the newer marker`() = runTest {
@@ -292,7 +292,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-06 Absent marker: default destination without any canonical call.
+    // Absent marker: default destination without any canonical call.
     @Test
     fun `S5-06 absent marker lands on Rider default without a canonical GET`() = runTest {
         val session = FakeSessionProvider(riderSession())
@@ -310,7 +310,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-07 Canonical GET failure is UNKNOWN: fail closed to the default,
+    // Canonical GET failure is UNKNOWN: fail closed to the default,
     // keep the marker, never navigate into a resource.
     @Test
     fun `S5-07 canonical GET failure stays on Rider default and keeps the marker`() = runTest {
@@ -334,7 +334,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-08 Wrong-role marker: a DRIVER hint never authorizes a Driver
+    // Wrong-role marker: a DRIVER hint never authorizes a Driver
     // destination for a trusted Rider session.
     @Test
     fun `S5-08 rider session with driver lastRole hint never resolves to Driver`() = runTest {
@@ -354,7 +354,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-09 Trusted Driver startup: canonical state is validated, no Driver
+    // Trusted Driver startup: canonical state is validated, no Driver
     // mutation is issued, tracking is never touched by the coordinator.
     @Test
     fun `S5-09 trusted driver startup validates state without any mutation`() = runTest {
@@ -376,7 +376,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, recovery.clearCalls)
     }
 
-    // T-S5-10 An assigned Trip identity is surfaced only when the canonical
+    // An assigned Trip identity is surfaced only when the canonical
     // Driver state actually provides it; a local marker is never a source.
     @Test
     fun `S5-10 driver assignment comes only from canonical state`() = runTest {
@@ -398,7 +398,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, drivers.recoverSessionCalls)
     }
 
-    // T-S5-11 Canonical Driver query failure: honest unvalidated default, no
+    // Canonical Driver query failure: honest unvalidated default, no
     // mutation, no fabricated authority.
     @Test
     fun `S5-11 driver state failure yields an unvalidated Driver default`() = runTest {
@@ -421,7 +421,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, recovery.clearCalls)
     }
 
-    // T-S5-12 Repeated startup events resolve independently with no duplicate
+    // Repeated startup events resolve independently with no duplicate
     // mutation and no cross-contamination.
     @Test
     fun `S5-12 repeated startup events stay independent and free of duplicate mutation`() = runTest {
@@ -451,7 +451,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, trips.createRideCalls)
     }
 
-    // T-S5-13 Logout/cancellation during a pending canonical GET: the
+    // Logout/cancellation during a pending canonical GET: the
     // resolution never completes, never mutates, never navigates.
     @Test
     fun `S5-13 cancellation during pending GET leaves state untouched`() = runTest {
@@ -475,7 +475,7 @@ class StartupRecoveryCoordinatorTest {
         assertTrue(resolver.isCancelled)
     }
 
-    // T-S5-14 Session-generation replacement on the server: the coordinator
+    // Session-generation replacement on the server: the coordinator
     // re-reads canonical state on the next startup event and still never
     // adopts, rotates, or recovers grants itself.
     @Test
@@ -506,7 +506,7 @@ class StartupRecoveryCoordinatorTest {
         assertEquals(0, recovery.clearCalls)
     }
 
-    // T-S5-15 Standalone shell (no repositories wired): trusted session still
+    // Standalone shell (no repositories wired): trusted session still
     // resolves an honest default without crashing or fabricating a resource.
     @Test
     fun `S5-15 standalone shell with trusted rider session lands on Rider default`() = runTest {

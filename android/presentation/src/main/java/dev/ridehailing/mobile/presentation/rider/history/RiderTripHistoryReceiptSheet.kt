@@ -764,7 +764,7 @@ internal data class ReceiptBreakdownLine(
  * Pure receipt line model. Ordering is
  * the reconciling chain `grossBeforeDiscount − promo − membership +
  * minFareAdjustment = fareMinor`. Omitted fields are never rendered — a
- * missing value must not appear as a fake zero line (missing-vs-zero rule).
+ * missing value must not appear as a fake zero line.
  */
 internal fun receiptBreakdownLines(receipt: RideReceipt): List<ReceiptBreakdownLine> {
     val lines = mutableListOf<ReceiptBreakdownLine>()
@@ -840,7 +840,7 @@ internal fun tipLineLabel(receipt: RideReceipt): String = when (receipt.tipStatu
     null -> "Tip đã ghi nhận"
 }
 
-/** p0-v1 receipts carry no tax/commission/net breakdown; flag, never zero-fill. */
+/** Older receipts carry no tax/commission/net breakdown; flag, never zero-fill. */
 internal fun receiptLegacyPriceNote(receipt: RideReceipt): String? =
     if (isLegacyFareVersion(receipt.priceVersion)) {
         "Chuyến dùng bảng giá cũ (${receipt.priceVersion}). Hoa hồng và thuế chưa được tách riêng."
@@ -925,7 +925,7 @@ internal fun cashCollectionAttestationText(
     currency: String
 ): String {
     // A legacy record without an amount never becomes "0 ₫": the copy states
-    // the attestation without an invented amount (missing-vs-zero rule).
+    // the attestation without an invented amount.
     val amountText = collection.collectedAmountMinor?.let {
         receiptAmountLabel(it, collection.currency.ifBlank { currency })
     }
@@ -964,7 +964,7 @@ private fun ReceiptFareBreakdown(receipt: RideReceipt) {
         )
     }
     // Transparency lines: shown only when the server discloses them, and never
-    // for a p0-v1 receipt whose breakdown was not captured (missing-vs-zero).
+    // for an older receipt whose breakdown was not captured.
     // The labels state that a driver-side figure is not what the rider paid.
     if (!isLegacyFareVersion(receipt.priceVersion)) {
         receipt.commissionMinor?.let { commission ->

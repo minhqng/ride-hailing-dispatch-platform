@@ -4,9 +4,6 @@ using Testcontainers.PostgreSql;
 
 namespace Driver.Tests;
 
-// Shared PostgreSQL container for all W6 Driver integration tests.
-// One container per test run (not per test): tests use disjoint deterministic
-// driver ids and xUnit serializes collection members.
 [CollectionDefinition(Name)]
 public sealed class DriverPostgresCollection : ICollectionFixture<DriverPostgresFixture>
 {
@@ -15,27 +12,15 @@ public sealed class DriverPostgresCollection : ICollectionFixture<DriverPostgres
 
 public sealed class DriverPostgresFixture : IAsyncLifetime
 {
-    // Tracks the project's PostgreSQL major line (compose postgres:18.6);
-    // never `latest`. Credentials are ephemeral test-only values for the
-    // throwaway container, not real secrets.
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")
         .WithDatabase("driver_db")
         .WithUsername("driver_app")
         .WithPassword("driver-test-only")
-        // N=100 contention needs 100 concurrent server sessions plus
-        // fixture/probe connections; the image default max_connections=100
-        // is a test-capacity setting, not a product claim. Same pinned
-        // image, only the session cap changes. (The image entrypoint
-        // already prepends `postgres`, so only flags are passed here.)
         .WithCommand("-c", "max_connections=300")
         .Build();
 
     public string ConnectionString => ResolveTestHost(_container.GetConnectionString());
 
-    // Environment-only Testcontainers override for runs inside the SDK
-    // container (no host SDK): the mapped port is reachable via the host
-    // gateway, while CI on the host uses the default Testcontainers
-    // connection string. Mirrors the REDIS_TEST_HOST convention.
     internal static string ResolveTestHost(string connectionString)
     {
         var host = Environment.GetEnvironmentVariable("POSTGRES_TEST_HOST");
@@ -45,11 +30,6 @@ public sealed class DriverPostgresFixture : IAsyncLifetime
         return builder.ConnectionString;
     }
 
-    // Testcontainers StartAsync blocks until the container is ready
-    // (postgres readiness probe). No sleeps or manual retry loops here.
-    // Then explicitly migrate the shared database once: production never
-    // auto-migrates, but tests own their schema (Trip W3 / Matching W5
-    // pattern).
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
@@ -65,10 +45,6 @@ public sealed class DriverPostgresFixture : IAsyncLifetime
             .Options;
 }
 
-/// <summary>
-/// Manual <see cref="TimeProvider"/> for W6 tests: no clock package, no
-/// wall-clock dependence. One frozen instant per scenario.
-/// </summary>
 public sealed class ManualTimeProvider : TimeProvider
 {
     private DateTimeOffset _now;

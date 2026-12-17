@@ -17,9 +17,9 @@ import org.junit.Test
 import java.io.IOException
 
 /**
- * Wire-level proofs for [HttpDeviceTokenRegistrar] against the production HTTP
+ * Wire-level tests for [HttpDeviceTokenRegistrar] against the production HTTP
  * stack (HttpClientFactory + Retrofit + MockWebServer). Scripted status codes
- * mirror the Notification W11 device contract.
+ * mirror the Notification device contract.
  */
 class HttpDeviceTokenRegistrarTest {
 

@@ -24,11 +24,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Black-box W12 PickupChallenge lifecycle over the real Kestrel Trip host,
-// production JWT validator, real Driver assignment authority host and
-// disposable PostgreSQL schemas. Challenge rows are seeded through the
-// production factory with the host's registered protector; every observable
-// change below travels through the authenticated public endpoints.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class PickupChallengeApiTests(TripPostgresFixture postgres) : IAsyncLifetime
 {
@@ -53,9 +48,6 @@ public sealed class PickupChallengeApiTests(TripPostgresFixture postgres) : IAsy
         ["ServiceIdentity:MatchingServiceSubject"] = "pickup-api-test-matching",
         ["DriverAuthority:BearerToken"] = Token("pickup-api-test-trip", "TripService"),
         ["TripAuthority:BearerToken"] = Token("pickup-api-test-driver", "DriverService"),
-        // The rescue command is mapped only with the replacement transport
-        // (DEC-W11-REPLACEMENT-TRANSPORT §6), so this host runs the rescue
-        // deployment mode.
         ["ReplacementTransport:Enabled"] = "true",
         ["DriverReplacementEvidence:BaseUrl"] = "http://driver:8080",
         ["DriverReplacementEvidence:BearerToken"] = Token("pickup-api-test-trip", "TripService")
@@ -153,9 +145,6 @@ public sealed class PickupChallengeApiTests(TripPostgresFixture postgres) : IAsy
     private sealed record Seed(Trip.Domain.Trip Trip, Guid Reservation, Guid ChallengeId,
         string DriverId, string RiderId);
 
-    // Mirrors DriverRuntimeHttpTests.SeedAsync(ready: true), additionally
-    // creating the W12 challenge atomically with the assignment through the
-    // production factory and the host's registered Data Protection protector.
     private async Task<Seed> SeedAsync()
     {
         var now = DateTime.UtcNow;

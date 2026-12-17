@@ -1,14 +1,12 @@
 namespace Matching.Domain;
 
 /// <summary>
-/// One advisory candidate as observed from the derived Redis projection
-/// (B-W05-01/02). Evidence only: distance orders, version/capturedAt filter.
-/// Carries no reservationId, ordinal, or attempt status (Slice 2).
+/// One advisory candidate observed from the derived Redis projection. Distance orders;
+/// version and capturedAt filter. Carries no reservationId, ordinal or attempt status.
 ///
-/// <see cref="ObservedDriverVersion"/> is null when the projection member has
-/// no parsable version; such candidates are excluded, never defaulted
-/// (versions 0/1 must never be invented). <see cref="Capability"/> is null
-/// when the projection carries none (W4 projection has no capability field).
+/// <see cref="ObservedDriverVersion"/> is null when the projection has no parsable version; such
+/// candidates are excluded, never defaulted. <see cref="Capability"/> is null when the
+/// projection carries none.
 /// </summary>
 public sealed record DriverCandidate(
     string DriverId,
@@ -36,9 +34,7 @@ public sealed record RawCandidate(
 public sealed record RankedCandidate(DriverCandidate Candidate, int Rank);
 
 /// <summary>
-/// Debug/domain-facing ranking explanation (B-W05-M03). Reconstructs why a
-/// driver was tried, in order. No secrets, no raw Redis errors, no UI or
-/// public-API commitment.
+/// Ranking explanation: why a driver was tried, in order. No secrets or raw Redis errors.
 /// </summary>
 public sealed record CandidateExplanation(
     string DriverId,

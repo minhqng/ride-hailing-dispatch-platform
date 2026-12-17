@@ -7,7 +7,7 @@ import dev.ridehailing.mobile.domain.map.GeoPoint
 import java.util.UUID
 
 /**
- * Rider CreateRide orchestration for one logical submit (A-W04-M01, docs/05A §8.3).
+ * Rider CreateRide orchestration for one logical submit.
  *
  * Owns:
  * - stable logical-submit identity: exactly one idempotency key is generated when a valid
@@ -18,7 +18,7 @@ import java.util.UUID
  * - repository CreateRide call and the ambiguous-outcome reconciliation decision.
  *
  * Does NOT own: HTTP construction, token storage, fare calculation, Trip authority, or any
- * durable persistence. The pending key is transient by design (A-W04 §27): process death drops
+ * durable persistence. The pending key is transient by design: process death drops
  * the pending submit and recovery reconciles authoritative server state instead of resuming
  * an unproven local command.
  *
@@ -122,7 +122,7 @@ class CreateRideUseCase(
             is AppError.Transient -> reconcile(submit)
             is AppError.Conflict ->
                 if (error.retryDirective == RetryDirective.REFRESH_RESOURCE) {
-                    // A different logical ride holds the Rider's active slot (RHI-031):
+                    // A different logical ride holds the Rider's active slot:
                     // load the authoritative Trip instead of creating anything new.
                     reconcile(submit)
                 } else {

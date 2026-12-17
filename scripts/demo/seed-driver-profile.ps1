@@ -19,7 +19,7 @@ param(
     [string]$PostgresContainer = '',
     # Demo stack convention: the Docker CLI lives in a WSL distro. Pass '' to
     # use a native docker CLI instead.
-    [string]$WslDistro = 'CodexDocker'
+    [string]$WslDistro = 'Ubuntu-24.04'
 )
 
 $ErrorActionPreference = 'Stop'

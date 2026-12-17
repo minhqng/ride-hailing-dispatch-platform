@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for A-W04 CreateRide against a real HTTP stack (A-W04-M01, §47).
+ * Repository tests for CreateRide against a real HTTP stack.
  * Uses MockWebServer (the established :data network test harness) with the production
  * [HttpClientFactory], Retrofit converter and [RealTripRepository]; nothing under test is
  * mocked. Scripted envelopes mirror TripContracts.cs codes and RetryDirectives verbatim.

@@ -1,9 +1,0 @@
-﻿{
-    "Name":  "MULTI_AMBIGUOUS",
-    "Expected":  "harness exit 1, no device-side call",
-    "Result":  "PASS",
-    "TestExit":  0,
-    "ObservedCommandExit":  1,
-    "Seconds":  1.42,
-    "Detail":  ""
-}

@@ -7,15 +7,15 @@ import dev.ridehailing.mobile.domain.trip.TripSnapshot
 
 /**
  * Maps remote [TripSnapshotDto] to pure domain [TripSnapshot].
- * Ensures no framework or network metadata leaks into the domain layer (ARCH-RH-001).
+ * Ensures no framework or network metadata leaks into the domain layer.
  *
- * A-W05 passes the canonical assignment reference and payment flag through
+ * passes the canonical assignment reference and payment flag through
  * verbatim: null assignment stays null (never fabricated), and the fare stays
  * server-provided (never recalculated).
  */
 object TripSnapshotMapper {
     fun toDomain(dto: TripSnapshotDto): TripSnapshot {
-        // F-09: fare is server-authoritative and required. A missing fare is a
+        // fare is server-authoritative and required. A missing fare is a
         // contract violation, never a free ride: fail honestly instead of
         // fabricating 0 VND. Callers map the throw to typed failure.
         val fare = dto.resolvedFare

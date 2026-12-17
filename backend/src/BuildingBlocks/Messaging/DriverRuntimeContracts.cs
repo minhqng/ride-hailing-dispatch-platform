@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace RideHailing.Messaging;
 
-// Narrow A/B wire. Service identity is authenticated by the host, never by these fields.
+// Trip-to-Driver wire contract. Service identity is authenticated by the host, never by these fields.
 public sealed record DriverRuntimeCommand(Guid OperationId, Guid TripId, string DriverId,
     Guid ReservationId, int MatchingRound, int ExpectedVersion, string CorrelationId, int SchemaVersion = 1,
     // Release-only lineage. Null keeps every legacy command byte-compatible:

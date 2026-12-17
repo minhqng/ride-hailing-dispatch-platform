@@ -30,12 +30,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// DEC-W10-PAYMENT-VOID: one cross-service proof over the real broker.
-// Real Trip and Payment PostgreSQL, real RabbitMQ, production Trip worker and
-// Payment worker/handler, production schema/routing, and a Production
-// (Testing-schema) Payment HTTP host with no /dev surface. The Payment worker
-// is the production class started with a Development broker environment only
-// because the local broker is plaintext; no business behavior is replaced.
 [CollectionDefinition(Name)]
 public sealed class TripPaymentVoidE2ECollection : ICollectionFixture<TripPaymentVoidE2EFixture>
 {
@@ -96,9 +90,6 @@ public sealed class TripPaymentVoidE2EFixture : IAsyncLifetime
         TripClient = TripHost.CreateClient();
         await WaitHealthyAsync(TripClient, "trip", TimeSpan.FromSeconds(60));
 
-        // Production HTTP host: the Development-only /dev surface is absent.
-        // The owned schema is applied explicitly because the production
-        // initializer intentionally skips auto-migration.
         PaymentHost = new WebApplicationFactory<PaymentSvc::Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
@@ -300,12 +291,6 @@ public sealed class TripPaymentVoidE2ETests
             ?? throw new InvalidOperationException("Trip row missing after compensation.");
         Assert.Equal("CANCELLED", cancelledTrip.State);
 
-        // Lost-confirmation/redelivery with a NEW transport id but the SAME
-        // canonical Payment operation identity. The new processed_messages row
-        // is a durable consumer-progress oracle: waiting for it proves this
-        // delivery was actually handled, so the unchanged effect count is not
-        // a race against an unprocessed replay. Same-MessageId dedup remains
-        // covered by PaymentInboxTests.
         var replayMessageId = Guid.NewGuid();
         Assert.Null(await ProcessedPaymentCommandKeyAsync(replayMessageId, cts.Token));
         var replayEnvelope = new MessageEnvelopeV1<JsonElement>(replayMessageId, "VoidPayment", 1,
@@ -326,8 +311,6 @@ public sealed class TripPaymentVoidE2ETests
         Assert.Equal("COMPENSATED", afterReplaySaga.Status);
         Assert.Single(await ReceiptsAsync(tripId, cts.Token), x => x.MessageId == voided.MessageId);
 
-        // A duplicate canonical event with a NEW transport id is still a
-        // StaleNoOp (observable receipt) and cannot re-run compensation.
         var duplicateEventId = Guid.NewGuid();
         var duplicatePayload = JsonNode.Parse(voided.Payload)!.AsObject();
         duplicatePayload["messageId"] = duplicateEventId;

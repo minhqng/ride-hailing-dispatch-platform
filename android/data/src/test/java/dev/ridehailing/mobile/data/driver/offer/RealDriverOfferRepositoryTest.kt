@@ -82,7 +82,7 @@ class RealDriverOfferRepositoryTest {
     }
 
     /**
-     * Failing-first: the reply already carried `serverTime`, and the mapper
+     * the reply already carried `serverTime`, and the mapper
      * discarded it, so no client could express the server window on its own
      * clock. Absent stays absent; present must survive the mapping.
      */

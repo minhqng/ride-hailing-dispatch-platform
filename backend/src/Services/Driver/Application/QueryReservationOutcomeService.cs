@@ -8,14 +8,12 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Driver.Application;
 
 /// <summary>
-/// Driver-owned outcome observation (docs/01 §6.4). Serializes with all
-/// Reserve calls on the reservation advisory lock, then locks the Driver row
-/// before reading positive history and permanent negative evidence. READ
-/// COMMITTED observes a decision committed while waiting for the lock.
-/// No business data is mutated by this query.
+/// Driver-owned outcome observation. Serializes with all Reserve calls on the reservation
+/// advisory lock, then locks the Driver row before reading positive history and permanent
+/// negative evidence. READ COMMITTED observes a decision committed while waiting for the
+/// lock. Mutates no business data.
 ///
-/// Observation precedence (exact-identity first, current-vs-historical
-/// never confused):
+/// Observation precedence (exact identity first; current and historical never confused):
 /// <code>
 /// exact (D,T,R) currently owned + history active   → CurrentlyOwned
 /// exact (D,T,R) historically released              → HistoricallyReleased
@@ -25,9 +23,8 @@ namespace Driver.Application;
 /// neither current nor historical evidence          → NotObserved (non-terminal)
 /// </code>
 ///
-/// A history row establishes that R WAS durably committed for its original
-/// D/T; a released_at value establishes it was subsequently released
-/// through the guarded path. Neither proves current Trip FSM state.
+/// A history row shows R was durably committed for its original D/T, and released_at shows
+/// it was later released through the guarded path. Neither proves current Trip state.
 /// </summary>
 public sealed class QueryReservationOutcomeService
 {
@@ -146,21 +143,15 @@ public sealed class QueryReservationOutcomeService
                         request.DriverId, request.TripId, request.ReservationId,
                         history.CompletedAt.Value, history.VersionAtCompletion!.Value);
 
-                // 2. Exact historical release. This is durable fact even when
-                // a newer reservation has since become current (the old R was
-                // committed, then released) — the reconciler's answer for
-                // "was my old release durable?".
+                // 2. Exact historical release: a durable fact even when a newer reservation
+                // has since become current.
                 if (historyExact && history!.ReleasedAt is not null)
                     return new QueryReservationOutcome.HistoricallyReleased(
                         request.DriverId, request.TripId, request.ReservationId,
                         history.ReleasedAt.Value);
 
-                // 3. Same R names a different durable binding → the query
-                // identity itself is wrong. Never success, and never masked
-                // as a plain other-owner: the durable binding contradiction
-                // is the sharper truth. (An exact historical release was
-                // already answered above, so this is active-or-absent
-                // history bound elsewhere.)
+                // 3. Same R names a different durable binding: the query identity is wrong.
+                // Never success, and not masked as a plain other-owner.
                 if (history is not null && !historyExact)
                     return new QueryReservationOutcome.ContradictoryIdentity(
                         "reservation-bound-elsewhere");

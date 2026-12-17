@@ -31,7 +31,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * F-03 stale refetch proofs. Controlled deferred getDriverState responses;
+ * stale refetch tests. Controlled deferred getDriverState responses;
  * no sleeps. Each test fails if generation fencing is absent.
  */
 @OptIn(ExperimentalCoroutinesApi::class)

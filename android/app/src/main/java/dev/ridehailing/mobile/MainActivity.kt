@@ -78,7 +78,7 @@ class MainActivity : ComponentActivity() {
             quoteRepository = container.quoteRepository,
             scheduledRideRepository = container.scheduledRideRepository
         )
-        // A-W05 active-trip composition: one narrow per-trip factory bound at
+        // Active-trip composition: one narrow per-trip factory bound at
         // navigation time to the canonical RiderTrip(tripId) route. No
         // container object travels through composables.
         val activeTripViewModelFactoryProvider: (String) -> RiderActiveTripViewModel.Factory =
@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                     routeRepository = container.routeRepository
                 )
             }
-        // D-W09-06: read-only trip-activity/history shell composition, same
+        // read-only trip-activity/history shell composition, same
         // narrow per-screen factory pattern; repositories arrive downward.
         val riderTripHistoryViewModelFactory = RiderTripHistoryViewModel.Factory(
             tripRepository = container.tripRepository,

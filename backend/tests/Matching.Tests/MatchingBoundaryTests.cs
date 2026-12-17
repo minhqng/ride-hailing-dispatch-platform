@@ -3,7 +3,6 @@ using Matching.Infrastructure;
 
 namespace Matching.Tests;
 
-// B-W03-02 (boundary, no Driver DB creds) + B-W03-06 + B-W03-M01.
 public sealed class MatchingBoundaryTests
 {
     [Fact]

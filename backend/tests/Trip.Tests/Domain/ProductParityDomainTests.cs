@@ -4,8 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Pure proofs for the commercial contract, canonical arrival and tier pricing.
-// No DB/web host: these pin domain invariants and deterministic policy.
 public sealed class ProductParityDomainTests
 {
     private static readonly DateTime At = new(2026, 11, 27, 8, 0, 0, DateTimeKind.Utc);

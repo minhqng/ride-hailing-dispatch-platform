@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Checks the production colors used by the strict W14 text-contrast gate. */
+/** Checks the production colors used by the strict text-contrast gate. */
 class ColorContrastTest {
     @Test
     fun outlinedFieldSupportingTextIsReadableOnLightSurfaces() {

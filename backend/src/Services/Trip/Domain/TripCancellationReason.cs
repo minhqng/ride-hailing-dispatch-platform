@@ -2,7 +2,7 @@ namespace Trip.Domain;
 
 // Persisted cause of a pre-start cancellation. The state remains CANCELLED;
 // this value distinguishes a Rider-requested cancellation from the terminal
-// Ride Rescue outcome required by docs/01 §6.9:
+// Ride Rescue outcome:
 //   no replacement according to policy -> CANCELLED(RESCUE_NO_DRIVER).
 public static class TripCancellationReason
 {

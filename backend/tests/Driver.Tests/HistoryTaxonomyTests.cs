@@ -5,9 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Deterministic SQLSTATE taxonomy proofs for the W7 classifiers (P19,
-// §37): real Npgsql PostgresException objects classified by stable
-// SqlState plus narrow constraint name only. No containers, no I/O.
 public sealed class HistoryTaxonomyTests
 {
     private static PostgresException Pg(string sqlState) =>

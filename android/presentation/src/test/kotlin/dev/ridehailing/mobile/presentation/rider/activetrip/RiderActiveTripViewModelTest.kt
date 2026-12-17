@@ -27,7 +27,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ViewModel proofs for the A-W05 active-trip flow (refetch, recovery,
+ * ViewModel tests for the active-trip flow (refetch, recovery,
  * stale-response and failure correctness). The repository fake never issues
  * CreateRide: any create call throws, so a duplicate-booking regression fails
  * loudly instead of silently.
@@ -606,7 +606,7 @@ class RiderActiveTripViewModelTest {
 
     @Test
     fun `older overlapping failure never overlays newer success`() = runTest {
-        // L-01 repair proof: the initial load gates on a slow backend while an
+        // L-01 repair test: the initial load gates on a slow backend while an
         // overlapping refresh succeeds; when the older load finally fails, its
         // stale failure must not replace the newer authoritative success.
         val gate = CompletableDeferred<Unit>()

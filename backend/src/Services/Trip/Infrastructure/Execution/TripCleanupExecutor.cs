@@ -13,7 +13,7 @@ namespace Trip.Infrastructure.Execution;
 /// ReleaseReservation/VoidAuthorization obligations into
 /// <c>trip_cleanup_intents</c>; this worker is the only consumer.
 ///
-/// Guarantees (docs/01 §6 canonical recovery semantics):
+/// Guarantees:
 /// - Claims with a Postgres lease (SKIP LOCKED), so concurrent instances
 ///   acquire distinct current claims; expired leases are safely reclaimed.
 /// - Re-dispatch never rekeys the downstream identity: Driver sees the exact

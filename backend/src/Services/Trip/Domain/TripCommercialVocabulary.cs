@@ -1,7 +1,7 @@
 namespace Trip.Domain;
 
 // Rider-selected commercial choices persisted on the Trip (product parity).
-// These are closed P0 vocabularies: unknown values fail validation instead of
+// These are closed vocabularies: unknown values fail validation instead of
 // silently falling back, so a client cannot invent a pricing tier or payment
 // method the server later misrepresents in a receipt.
 public static class TripServiceTier
@@ -11,7 +11,7 @@ public static class TripServiceTier
     public const string LargeCar = "LARGE_CAR";
 
     // Legacy/default clients omit the field; MOTORBIKE preserves the original
-    // P0 fare and keeps their idempotency fingerprint unchanged.
+    // fare and keeps their idempotency fingerprint unchanged.
     public const string Default = Motorbike;
 
     public static bool TryNormalize(string? value, out string normalized)

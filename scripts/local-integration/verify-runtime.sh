@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Honest readiness/consumer check for the LOCAL W10 + ordinary matching overlay.
-# This is not an E2E success claim and never substitutes for remote CI or a
-# deployed production smoke.
+# Readiness/consumer check for the local integration overlay (including ordinary
+# matching). It is not an end-to-end test and does not replace CI or a deployed
+# production smoke check.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

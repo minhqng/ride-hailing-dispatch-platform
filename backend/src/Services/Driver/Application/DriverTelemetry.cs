@@ -4,11 +4,9 @@ using System.Diagnostics.Metrics;
 namespace Driver.Application;
 
 /// <summary>
-/// Driver-owned observability surface (B-W12-01/B-W12-03). High-cardinality
-/// identities (driver/trip/reservation) exist only on traces and structured
-/// logs; metric tags stay a bounded outcome/reason vocabulary. Telemetry never
-/// mutates durable state, advances a transition or changes a reserve/release
-/// decision.
+/// Driver observability surface. High-cardinality identities (driver/trip/reservation)
+/// appear only on traces and structured logs; metric tags stay a bounded vocabulary.
+/// Telemetry never mutates durable state or changes a reserve/release decision.
 /// </summary>
 public static class DriverTelemetry
 {

@@ -41,10 +41,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Production implementation of [TripRepository] connecting to the backend Gateway (D-W03-05).
- * Consumes the real GET /rides/active endpoint from Member A's published API contract.
+ * Production implementation of [TripRepository] connecting to the backend Gateway.
+ * Consumes the real GET /rides/active endpoint from API contract.
  *
- * A-W04 adds the POST /rides CreateRide command (docs/05A §8.3 A-W04-M01). Both commands
+ * adds the POST /rides CreateRide command. Both commands
  * classify outcomes through [ErrorEnvelopeMapper] with mutating/read awareness, and every
  * failure carries [AppErrorException] so callers branch on typed errors, never message text.
  */
@@ -70,7 +70,7 @@ class RealTripRepository(
             throw e
         } catch (e: IOException) {
             // A reconnect failure may follow an earlier committed POST whose response
-            // was lost. Without transport phase evidence every cancel I/O failure
+            // was lost. Without transport phase information every cancel I/O failure
             // requires same-resource reconciliation, including ConnectException.
             Result.failure(AppErrorException(AppError.UnknownOutcome(
                 message = "Cancellation outcome is unknown. Refetch this ride.", resourceId = tripId), e))
@@ -184,7 +184,7 @@ class RealTripRepository(
     }
 
     /**
-     * Driver-scoped Pickup PIN verification (W12). The pre-read fences the
+     * Driver-scoped Pickup PIN verification. The pre-read fences the
      * outgoing command against the current reservation/challenge; the server
      * remains final authority. A lost response is retry-safe because the same
      * current challenge/PIN resolves as an idempotent verified replay.
@@ -579,9 +579,9 @@ class RealTripRepository(
                 // Two different 404s share this status code on this route, and the
                 // wire already tells them apart. An *unmapped* route answers with no
                 // envelope at all (the deployment has ReplacementTransport:Enabled
-                // off, DEC-W11-REPLACEMENT-TRANSPORT "Default deny on both sides"),
+                // off, default deny on both sides),
                 // while a *mapped* route answers ACTIVE_TRIP_NOT_FOUND with a JSON
-                // envelope (DriverRideEndpoints.cs:60-65) - the Trip really is gone,
+                // envelope - the Trip really is gone,
                 // which a plain re-read resolves. So only an empty or unparseable
                 // body means "this deployment has no ride rescue"; anything carrying
                 // an envelope keeps the existing generic mapping and its truthful

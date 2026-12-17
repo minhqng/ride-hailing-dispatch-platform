@@ -4,10 +4,10 @@ using Trip.Application;
 
 namespace Trip.Infrastructure.Persistence;
 
-// Minimal Trip-specific persistence adapter for Slice 1: add, reload as a
+// Minimal Trip-specific persistence adapter: add, reload as a
 // detached domain aggregate, and save one authoritative mutation with guarded
 // optimistic concurrency. No generic repository, no unit of work, no interface
-// ceremony: one concrete class is sufficient until Slice 2 proves more.
+// ceremony: one concrete class is sufficient.
 //
 // Concurrency design: SaveAsync reloads the row TRACKED in the calling
 // context and maps the domain's N+1 values onto it. EF therefore keeps
@@ -130,7 +130,7 @@ public sealed class TripRepository(TripDbContext db)
         }
     }
 
-    // Slice-2 CreateRide reads. RideCreateKey rows are Trip-owned rows in the
+    // CreateRide reads. RideCreateKey rows are Trip-owned rows in the
     // same database; these lookups decide replay vs conflict vs create.
     public async Task<RideCreateKey?> FindClaimAsync(
         string riderId, string idempotencyKey, CancellationToken cancellationToken = default)
@@ -169,7 +169,7 @@ public sealed class TripRepository(TripDbContext db)
             .ConfigureAwait(false);
     }
 
-    // Atomic Slice-2 create: idempotency claim + authoritative Trip commit in
+    // Atomic create: idempotency claim + authoritative Trip commit in
     // ONE PostgreSQL transaction (default Read Committed; unique indexes
     // arbitrate, no serializable, no in-memory locks).
     //
@@ -183,7 +183,7 @@ public sealed class TripRepository(TripDbContext db)
     //
     // Repository owns the persistence lifecycle: it is the only production
     // caller of TripMapper.CreateAuthoritative (via ToRecord) and
-    // MarkPersisted on this path, exactly as Slice 1 established.
+    // MarkPersisted on this path.
     public async Task<(bool Claimed, RideCreateKey? Winner)> TryCreateWithClaimAsync(
         Domain.Trip trip,
         string idempotencyKey,

@@ -1,10 +1,9 @@
-# TỚI v2 demo data - idempotent Driver seed for the local integration stack.
+# TỚI demo data - idempotent Driver seed for the local integration stack.
 #
 # Seeds ONLY the demo Driver row in driver_db so the existing bootstrap can
 # recover a Driver session and go online. It never mints tokens and never prints
-# secrets. The current Driver schema has no approval/vehicle/plate columns
-# (verified in DriverDbContext and driver_db), so only the columns below are
-# written; car/plate/profile stay in the app's local demo fixture.
+# secrets. Only the columns below are written; vehicle/plate/profile are filled
+# separately by seed-driver-profile.ps1.
 #
 # What it does:
 # - fails closed if driver-demo is RESERVED or ON_TRIP (run reset-demo first);
@@ -18,7 +17,7 @@
 #   pwsh -NoProfile -File scripts/demo/seed-demo.ps1
 #   pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -WhatIf
 #   pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -DriverId driver-demo -RiderSubject rider-demo
-#   pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -ProjectName ride-hailing-mobile-integration -WslDistro CodexDocker
+#   pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -ProjectName ride-hailing-mobile-integration -WslDistro Ubuntu-24.04
 #   pwsh -NoProfile -File scripts/demo/seed-demo.ps1 -PostgresContainer <container-id>
 #
 # -WhatIf prints the SQL only; it does not contact Docker or PostgreSQL.
@@ -30,7 +29,7 @@ param(
     [string]$DriverId = 'driver-demo',
     [string]$RiderSubject = 'rider-demo',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
-    [string]$WslDistro = 'CodexDocker',
+    [string]$WslDistro = 'Ubuntu-24.04',
     [string]$PostgresContainer = ''
 )
 

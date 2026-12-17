@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * "Đặt lại" consumption proofs: the failed Trip's pickup/dropoff/stop and real
+ * "Đặt lại" consumption tests: the failed Trip's pickup/dropoff/stop and real
  * labels are restored into the booking form, a fresh quote is requested for the
  * restored points, and the one-shot handoff is cleared.
  */

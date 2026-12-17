@@ -95,7 +95,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `release build NEVER binds FixtureTripRepository even if useFixtures is true`() {
-        // Enforces ARCH-RH-004 / D-W03-06: release builds must never accidentally ship with fixtures
+        // release builds must never accidentally ship with fixtures
         val config = TransportConfig(
             gatewayBaseUrl = "http://10.0.2.2:8080/",
             isDebug = false,
@@ -121,7 +121,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `logout invalidates the durable driver lifecycle generation`() = runTest {
-        // D-W09-05: logout hooks must invalidate the durable lifecycle
+        // logout hooks must invalidate the durable lifecycle
         // generation so stale account callbacks cannot mint a new command
         // identity for the next authenticated account.
         val store = createLifecycleStore()
@@ -250,7 +250,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `release build NEVER binds fixtures even if useFixtures is true`() {
-        // Enforces ARCH-RH-004: release builds must never accidentally ship with fixtures
+        // release builds must never accidentally ship with fixtures
         val config = TransportConfig(
             isDebug = false,
             useFixtures = true
@@ -312,7 +312,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `production driver repository factory without durable lifecycle store fails closed`() {
-        // D-W09-05: real-transport production wiring must never silently fall
+        // real-transport production wiring must never silently fall
         // back to an in-memory sequence counter; a missing durable store is a
         // wiring error, not a feature.
         val config = TransportConfig(gatewayBaseUrl = "http://10.0.2.2:8080/")
@@ -330,7 +330,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `production driver location source factory without durable lifecycle store fails closed`() {
-        // D-W09-05: the same durable-store requirement holds for the real
+        // the same durable-store requirement holds for the real
         // location source; a null store would mint per-sample identities in
         // memory without any invalidation boundary.
         val failure = assertThrows(IllegalStateException::class.java) {

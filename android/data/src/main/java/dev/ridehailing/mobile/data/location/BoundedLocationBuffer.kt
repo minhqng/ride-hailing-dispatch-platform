@@ -4,9 +4,8 @@ import dev.ridehailing.mobile.domain.location.LocationSample
 import java.util.ArrayDeque
 
 /**
- * In-memory finite FIFO buffer for captured driver telemetry (D-W05-03, docs/02 §7.7).
+ * In-memory finite FIFO buffer for captured driver telemetry.
  *
- * Classification: PROPOSED_D_IMPLEMENTATION_DECISION
  * Capacity decision: max 50 retained samples (tunable mobile engineering constraint, NOT a team wire contract).
  *
  * Invariants:
@@ -79,7 +78,7 @@ class BoundedLocationBuffer(
     }
 
     /**
-     * Requeues retained samples at the front preserving FIFO order (F-06).
+     * Requeues retained samples at the front preserving FIFO order.
      * Samples already in the buffer (enqueued during a flush) stay behind
      * the retained batch. If over capacity, drops from the back (newest) to
      * preserve the failed retry batch; bound is never exceeded.

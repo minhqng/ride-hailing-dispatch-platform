@@ -28,10 +28,10 @@ import org.junit.Test
  * Pre-Start assigned-Driver marker identity contract.
  *
  * Canonical requirement: the Rider sees the assigned Driver's current location
- * during live pickup (docs/02 §7.8), and assignment is read from the canonical
- * Trip snapshot rather than from marker presence (docs/05D §2.11). A marker may
- * be delayed or stale, so a stale sample must never win (docs/00 §4.4) and state
- * and location stay separate dimensions (docs/01 §10.4).
+ * during live pickup, and assignment is read from the canonical
+ * Trip snapshot rather than from marker presence. A marker may
+ * be delayed or stale, so a stale sample must never win and state
+ * and location stay separate dimensions.
  *
  * One rule governs the marker everywhere: a published point or an in-flight read
  * survives only while the refreshed snapshot still carries the same eligible

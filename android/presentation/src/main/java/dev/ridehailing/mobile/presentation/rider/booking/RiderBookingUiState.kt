@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.rider.booking.search.RiderPlaceSuggestion
 
 /**
- * Rider booking form input holder (A-W04-M02).
+ * Rider booking form input holder.
  * Raw strings: parsing and range validation happen on submit; the server remains authoritative.
  * Labels are human summaries of a real selected point (GPS reverse geocode or
  * OSM search hit); they never replace the coordinates.
@@ -116,14 +116,14 @@ sealed interface RiderDestinationSearchUiState {
 }
 
 /**
- * Screen UiState for Rider booking (A-W04-M02, docs/05A §8.3).
+ * Screen UiState for Rider booking.
  * Preserves the canonical CreateRide semantics: Submitting, Created, CheckingExistingTrip,
  * ValidationError and NetworkUnavailable, plus an initial Editing state and a fail-closed
  * Failed terminal for rejections that must never auto-retry (key conflict, auth).
  *
  * Rules:
  * - While Submitting or CheckingExistingTrip no second logical operation may start.
- * - Created is the W4 terminal state; onward RiderTrip navigation belongs to W5.
+ * - Created is the terminal state of this screen; the live Trip is a separate destination.
  * - No state ever carries a fabricated Trip; Created only wraps a server snapshot.
  * - Editing carries the real GPS pickup state and the real OSM destination search
  *   state; no curated/demo place list is ever substituted.

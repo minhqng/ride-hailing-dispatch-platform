@@ -3,9 +3,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// W05 Trip business lifecycle matrix (docs/01 §3.2; docs/05A §9 A-W05-01..03).
-// Pure domain: no Docker, no EF, no web host. Every test asserts observable
-// invariants: state, assignment snapshot, Version/no-mutation, fare freeze.
 public sealed class TripLifecycleTests
 {
     private static readonly DateTime T0 = new(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc);
@@ -95,7 +92,6 @@ public sealed class TripLifecycleTests
         Assert.Equal(TripState.Completed, t.State);
         Assert.Equal(6, t.Version);
 
-        // Assignment retained for evidence; fare frozen throughout.
         Assert.Equal(DriverA, t.AssignedDriverId);
         Assert.Equal(ResA, t.ReservationId);
         Assert.Equal(185000, t.Fare.AmountMinor);
@@ -111,7 +107,6 @@ public sealed class TripLifecycleTests
         Assert.Null(t.ReservationId);
         Assert.False(t.IsPaymentAuthorized);
 
-        // Same round, next candidate may reserve (guarded-release/rematch).
         Assert.True(t.RecordDriverReservation(DriverB, ResB, 0, At(4)));
         Assert.Equal(DriverB, t.AssignedDriverId);
         Assert.Equal(ResB, t.ReservationId);
@@ -485,8 +480,6 @@ public sealed class TripLifecycleTests
         Assert.True(t.ReturnToMatchingAfterGuardedRelease(DriverA, ResA, 0, At(3)));
         Assert.Equal(TripState.Matching, t.State);
 
-        // Old assignment evidence after release: round matches but state is
-        // MATCHING with no assignment, so accept is illegal (not a resurrection).
         Assert.Throws<InvalidOperationException>(() =>
             t.RecordDriverAccepted(DriverA, ResA, 0, At(4)));
         Assert.Null(t.AssignedDriverId);
@@ -506,8 +499,6 @@ public sealed class TripLifecycleTests
             t.StartTrip(DriverA, ResA, 0, At(6)));
         Assert.Equal(TripState.Completed, t.State);
     }
-
-    // --- Terminal monotonicity (W05 intent surface) ---
 
     public static IEnumerable<object[]> TerminalReplayCases()
     {

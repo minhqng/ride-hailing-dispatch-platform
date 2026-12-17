@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for the Driver Pickup PIN verify command
+ * Repository tests for the Driver Pickup PIN verify command
  * (`POST /driver/rides/{tripId}/pickup/verify`) against a real HTTP stack.
  * Scripted bodies mirror `PickupChallengeEndpoints.cs` verbatim.
  */

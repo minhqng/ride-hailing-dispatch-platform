@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 /**
  * Pure map-coordinate helpers between raw map input and the domain [GeoPoint]
- * (W14 map slice).
+ *.
  *
  * Rules:
  * - The map surface is an INPUT device, never a business authority: a tap only

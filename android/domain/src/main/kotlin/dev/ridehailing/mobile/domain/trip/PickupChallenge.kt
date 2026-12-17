@@ -5,7 +5,7 @@ import java.time.format.DateTimeParseException
 
 /**
  * Current-assignment PickupChallenge returned by
- * `GET /rides/{tripId}/pickup-challenge` (A-W12-M07, RHI-029).
+ * `GET /rides/{tripId}/pickup-challenge`.
  *
  * The clear [pin] exists only in memory while the Rider screen renders the
  * current assignment. It is never written to DataStore, logs, analytics or

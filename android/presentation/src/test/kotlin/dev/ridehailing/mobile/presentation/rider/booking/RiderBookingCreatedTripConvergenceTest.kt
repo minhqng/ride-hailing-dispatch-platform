@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Convergence proofs for the created-Trip confirmation (docs/01 RHI-004).
+ * Convergence tests for the created-Trip confirmation.
  *
  * The failure these tests defend against is a screen frozen on the `MATCHING`
  * label captured at creation while the backend had already settled the Trip to
@@ -114,7 +114,6 @@ class RiderBookingCreatedTripConvergenceTest {
         return viewModel.uiState.value
     }
 
-    // --- terminal-state predicate --------------------------------------------
 
     @Test
     fun `only the three settled states are terminal`() = runTest {
@@ -143,7 +142,6 @@ class RiderBookingCreatedTripConvergenceTest {
         assertFalse("in_progress must not be terminal", isTerminalTripState("in_progress"))
     }
 
-    // --- corruption of the confirmation by a late read ------------------------
 
     @Test
     fun `refresh converges a matching trip on the server match failure`() = runTest {
@@ -228,7 +226,6 @@ class RiderBookingCreatedTripConvergenceTest {
         assertEquals(3L, state.statusVersion)
     }
 
-    // --- new booking from a settled trip --------------------------------------
 
     @Test
     fun `new booking is refused while the trip is still live`() = runTest {
@@ -347,7 +344,7 @@ class RiderBookingCreatedTripConvergenceTest {
     fun `a retained quote that expired cannot re-enable the new booking submit`() = runTest {
         // Production wiring: a QuoteRepository is bound, so the submit gate
         // requires a current quote. Re-booking after a settled Trip must not
-        // show an enabled button that submitRide() would silently refuse.
+        // show an enabled button that submitRide would silently refuse.
         var now = Instant.parse("2026-11-27T08:00:00Z")
         val repo = FakeTripRepository(
             created = snapshot(state = "MATCHING"),

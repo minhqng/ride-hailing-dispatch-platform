@@ -5,11 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-/// <summary>
-/// Serialized collection so a process-wide MeterListener observes only this
-/// suite's Driver metrics. Real PostgreSQL proves the production transition;
-/// the listener proves the metric family and bounded tags emitted there.
-/// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class DriverObservabilityCollection : ICollectionFixture<DriverPostgresFixture>
 {

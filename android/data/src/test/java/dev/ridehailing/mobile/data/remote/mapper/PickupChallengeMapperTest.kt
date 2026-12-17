@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Wire-to-domain proofs for the A-W12 rider PickupChallenge
+ * Wire-to-domain tests for the rider PickupChallenge
  * (`GET /rides/{tripId}/pickup-challenge`).
  *
  * The clear PIN is an in-memory secret: this boundary must preserve it

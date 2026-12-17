@@ -22,8 +22,6 @@ public sealed class TripWorkflowRecoveryTests(TripPostgresFixture fixture)
         try
         {
             await db.Database.MigrateAsync();
-            // Remove only W10 schema/history in an isolated test schema. All
-            // delivered W09 migrations, including executor columns, stay applied.
             await db.Database.ExecuteSqlRawAsync("""
                 DROP TABLE trip_sagas;
                 ALTER TABLE trip_cleanup_intents DROP COLUMN "ConfirmedAt";

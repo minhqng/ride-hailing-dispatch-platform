@@ -32,7 +32,7 @@ public sealed record RideQuote(
     public PricingBreakdownView Pricing => Fare.BreakdownView();
 }
 
-// Synchronous, straight-line quote factory kept for pure unit proofs and
+// Synchronous, straight-line quote factory kept for pure unit tests and
 // deterministic tooling. Production HTTP uses TripPricingService, which
 // resolves Valhalla/fallback policy and deployment-owned surge/promo config.
 public static class RideQuotePolicy

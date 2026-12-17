@@ -5,7 +5,7 @@ import dev.ridehailing.mobile.domain.trip.ScheduledRide
 import dev.ridehailing.mobile.presentation.rider.booking.RiderBookingInput
 
 /**
- * Screen UiState for Rider Home shell (D-W03-M01).
+ * Screen UiState for Rider Home shell.
  * Represents distinct lifecycle states of the Rider Home screen.
  */
 sealed interface RiderHomeUiState {

@@ -213,9 +213,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         Assert.Equal("PICKUP_VERIFICATION_REQUIRED", (await response.Content.ReadFromJsonAsync<ErrorEnvelope>())!.Code);
         Assert.Equal(HttpStatusCode.Conflict, (await trip.PostAsJsonAsync(route + "/start", body with { ReservationId = Guid.NewGuid() })).StatusCode);
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId, epoch: 0));
-        // Since c3d00d0 an approved Driver may READ an assigned trip with a
-        // stale session (read-only projection); the session fence still guards
-        // every mutation, so assert the stale-session command is rejected.
         Assert.Equal(HttpStatusCode.OK, (await trip.GetAsync(route)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await trip.PostAsJsonAsync(route + "/start", body with { OperationId = Guid.NewGuid() })).StatusCode);
         var foreignDriver = "foreign-" + Guid.NewGuid().ToString("N");
@@ -275,10 +272,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
     }
 
-    // Production pickup-challenge seeding for the Start-ordering proofs: the
-    // challenge is created through the production factory + host protector
-    // exactly as RecordDriverReservationHandler issues it for a fresh
-    // assignment, then persisted with the aggregate.
     private async Task<(Guid ChallengeId, string Pin)> AttachChallengeAsync(Guid tripId)
     {
         const string pin = "417293";
@@ -293,12 +286,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         return (challenge.ChallengeId, pin);
     }
 
-    // Canonical ordering (docs/06 §7.3 #3; domain proof
-    // ProductParityDomainTests.Arrival_AfterPayment_IsAllowed_AndStartStillRequiresAuthorization):
-    // payment authorizes BEFORE arrival, arrival advances READY_TO_START ->
-    // DRIVER_ARRIVED, and an authorized DRIVER_ARRIVED trip with a verified
-    // current pickup challenge must start through the production endpoint
-    // exactly like the READY_TO_START ordering.
     [Fact]
     public async Task Start_FromAuthorizedDriverArrived_WithVerifiedPickup_AppliesStart()
     {
@@ -338,9 +325,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         var startedJson = await started.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("IN_PROGRESS", startedJson.GetProperty("state").GetString());
 
-        // Duplicate start with the same logical operation replays without a
-        // second transition; a different operation on the running trip is a
-        // conflict (no re-start of an IN_PROGRESS trip).
         using (var replay = await trip.PostAsJsonAsync(route + "/start",
             new DriverTripEndpoints.CommandBody(startOperation, reservation, 0, arrivedVersion)))
         {
@@ -632,10 +616,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(driverId));
         var authority = tripHost.Services.GetRequiredService<IDriverReleaseAuthority>();
 
-        // The Driver released this reservation through its own offer-expiry path before any
-        // Trip release was prepared, so the row no longer holds it and no Release operation
-        // exists. This is the production state that parked the obligation as UNKNOWN on every
-        // attempt until the retry budget was exhausted.
         await using (var driverDb = new DriverDb(driverOptions))
         {
             await driverDb.Database.ExecuteSqlInterpolatedAsync(
@@ -660,10 +640,6 @@ public sealed class DriverRuntimeHttpTests(TripPostgresFixture postgres) : IAsyn
     [Fact]
     public async Task Release_authority_answer_404_is_terminal_not_conclusive_and_cannot_advance_rescue()
     {
-        // A Driver authority answering HTTP 404 is also what a missing route or a version skew
-        // produces, so it must never be read as proof that the release took effect: no
-        // Completed settlement, no ConfirmedAt (the conclusive-release gate TripWorkflow reads
-        // to advance a rescue) and no Release operation may be prepared or dispatched.
         var (resource, reservation) = await SeedAsync(ready: true);
         trip.DefaultRequestHeaders.Authorization = new("Bearer", Token(resource.RiderId, "Rider"));
         Assert.Equal(HttpStatusCode.OK, (await trip.PostAsJsonAsync($"rides/{resource.TripId}/cancel",

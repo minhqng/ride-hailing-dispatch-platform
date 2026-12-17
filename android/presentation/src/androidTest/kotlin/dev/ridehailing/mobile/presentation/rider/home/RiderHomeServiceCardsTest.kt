@@ -13,10 +13,10 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Owner-reported Home defect (item 2): the service-tier cards moved a purely
- * local highlight while the authoritative tier and the fare stayed in Booking.
+ * The service-tier cards on Home must not move a purely local highlight while the
+ * authoritative tier and the fare stay in Booking.
  *
- * The decision is that the row is **information only**, so this test pins the
+ * The row is **information only**, so this test pins the
  * absence of the affordance rather than a callback: the cards must expose no
  * click action and no selected state, the tier names must still be listed, and
  * the sheet must say where the choice actually happens. Requires a

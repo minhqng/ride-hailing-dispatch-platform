@@ -19,11 +19,10 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Instrumented Compose proofs for Rider active-trip, W7 cancellation and
- * W8 progressive matching states. Renders [RiderActiveTripScreenContent] with
- * semantic/text selectors per D policy (D-W02-08); no testTag usage.
- * Requires a device/emulator; ViewModel unit tests carry the state-machine
- * proof.
+ * Instrumented Compose tests for Rider active-trip, cancellation and
+ * progressive matching states. Renders [RiderActiveTripScreenContent] with
+ * semantic/text selectors; no testTag usage.
+ * Requires a device/emulator; ViewModel unit tests cover the state machine.
  */
 class RiderActiveTripScreenTest {
 

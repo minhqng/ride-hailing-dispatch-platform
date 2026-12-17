@@ -33,13 +33,6 @@ using TripSvc::Trip.Infrastructure.Persistence;
 
 namespace DriverMatching.Integration;
 
-/// <summary>
-/// One real, end-to-end ordinary ride admission: Rider CreateRide, Trip
-/// outbox, Matching intake and executor, authenticated Trip permission,
-/// guarded Driver reservation, durable Trip assignment and Driver acceptance.
-/// Also proves the no-driver terminal path through the production Matching
-/// outbox relay. Real PostgreSQL, Redis, RabbitMQ and Kestrel hosts.
-/// </summary>
 public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
 {
     private const string Issuer = "ordinary-e2e-issuer";
@@ -235,8 +228,6 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
         var claims = new List<Claim> { new("sub", subject), new("role", role) };
         if (role == "Driver")
         {
-            // Production Identity always emits driverApproved; the Driver host's
-            // approval gate fails closed without it (DriverAuthResultHandler).
             claims.Add(new Claim("driverApproved", "true"));
         }
         if (session is not null)
@@ -541,9 +532,6 @@ public sealed class OrdinaryMatchingProductionTests(OrdinaryMatchingProductionFi
             .SingleAsync(x => x.TripId == tripId && x.MessageType == "MatchingFailed");
         Assert.Equal("SENT", outbox.DeliveryState);
         Assert.NotNull(outbox.ConfirmedAt);
-        // Every durable stage fact is published by the production relay; the
-        // terminal row above is not the only progress source. The relay claims
-        // by MessageId, so terminal delivery can precede a progress row.
         for (var attempt = 0; attempt < 120; attempt++)
         {
             if (!await matching.MatchingOutbox.AsNoTracking().AnyAsync(x =>

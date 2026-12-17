@@ -9,11 +9,8 @@ using Npgsql;
 namespace Matching.Application;
 
 /// <summary>
-/// Slice-2 application service: the first production caller of the Slice-1
-/// discovery pipeline. Converges one logical <c>(tripId, matchingRound)</c>
-/// to exactly one frozen candidate snapshot and one stable READY attempt
-/// sequence (RHI-009), without performing Driver reservation or any
-/// W6/W7/W8 behavior.
+/// Converges one logical <c>(tripId, matchingRound)</c> to exactly one frozen candidate snapshot
+/// and one stable READY attempt sequence. Performs no Driver reservation.
 /// </summary>
 public sealed class MatchingRoundService
 {
@@ -40,15 +37,10 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// Loads the existing durable round or computes, atomically persists,
-    /// and returns the canonical round. Only a complete
-    /// <see cref="DiscoveryOutcome.Discovered"/> result may become a
-    /// persisted round. <c>Incomplete</c>, pre-persistence
-    /// <c>DependencyUnavailable</c>, validation failure, and caller
-    /// cancellation write nothing on their path; a dependency failure around
-    /// commit observation or canonical reload instead leaves the durable
-    /// effect unknown (retry the SAME logical command, which converges to
-    /// the persisted winner when one exists).
+    /// Loads the existing durable round, or computes, atomically persists and returns it. Only a
+    /// complete discovery result becomes a round; Incomplete, pre-persistence dependency failure,
+    /// validation failure and cancellation write nothing. A failure around commit or reload
+    /// leaves the effect unknown: retry the same command, which converges to the persisted winner.
     /// </summary>
     public async Task<MatchingRoundOutcome> GetOrCreateAsync(
         Guid tripId,
@@ -66,14 +58,12 @@ public sealed class MatchingRoundService
 
         ct.ThrowIfCancellationRequested();
 
-        // Fast replay path: an existing round owns this identity. No Redis,
-        // no clock read, no policy read, no GUID minting before this lookup.
+        // Replay path: an existing round owns this identity; no Redis, clock or GUID minting.
         var replay = await LoadCanonicalAsync(tripId, matchingRound, ct).ConfigureAwait(false);
         if (replay is not null)
             return replay;
 
-        // First-computation flow: ONE frozen evaluatedAt, current server
-        // policy, bounded discovery (BEFORE any persistence transaction).
+        // First computation: one frozen evaluatedAt, current policy, discovery before any transaction.
         var evaluatedAt = _clock.GetUtcNow().UtcDateTime;
         DiscoveryOutcome discovery;
         try
@@ -90,8 +80,7 @@ public sealed class MatchingRoundService
         switch (discovery)
         {
             case DiscoveryOutcome.Incomplete incomplete:
-                // Conservative Slice-1 N1/N2 contract: a truncated scan must
-                // not become the canonical round. Zero durable effect.
+                // A truncated scan must not become the canonical round.
                 return new MatchingRoundOutcome.DiscoveryIncomplete(incomplete.ScannedMembers);
             case DiscoveryOutcome.DependencyUnavailable unavailable:
                 return new MatchingRoundOutcome.DependencyUnavailable(unavailable.Reason);
@@ -105,10 +94,8 @@ public sealed class MatchingRoundService
         var computed = MatchingComputation.Compute(discovered.Candidates, discovered.CorruptExcluded, _policy, evaluatedAt);
         var snapshot = MatchingRoundSnapshot.Create(tripId, matchingRound, _policy, evaluatedAt, computed.Ranked);
 
-        // Mint one reservationId per logical attempt. A GUID minted here has
-        // no system identity until commit: if this transaction rolls back it
-        // is abandoned; if commit succeeds but the response is lost, replay
-        // loads the persisted GUID.
+        // One reservationId per logical attempt. It has no identity until commit; on a lost
+        // response, replay loads the persisted GUID.
         var reservationIds = new List<Guid>(snapshot.Candidates.Count);
         for (var i = 0; i < snapshot.Candidates.Count; i++)
             reservationIds.Add(_newReservationId());
@@ -126,9 +113,7 @@ public sealed class MatchingRoundService
         }
         catch (DbUpdateException ex) when (IsRoundIdentityConflict(ex))
         {
-            // Loser convergence: the losing transaction/graph is already
-            // rolled back and discarded by PersistAtomicallyAsync (context
-            // disposed). Reload the winner with clean DB state and return it.
+            // Loser convergence: the losing graph is already rolled back; reload the winner.
             var winner = await LoadCanonicalAsync(tripId, matchingRound, ct).ConfigureAwait(false);
             if (winner is null)
                 throw new InvalidOperationException(
@@ -137,9 +122,7 @@ public sealed class MatchingRoundService
         }
         catch (DbUpdateException ex) when (IsCallerCanceledQuery(ex, ct))
         {
-            // Server observed query cancellation while the caller already
-            // canceled: caller-cancellation semantics win over any dependency
-            // mapping. Never a dependency outcome.
+            // Caller cancellation wins over a server-side query cancellation.
             ct.ThrowIfCancellationRequested();
             throw;
         }
@@ -153,8 +136,7 @@ public sealed class MatchingRoundService
         }
         catch (InvalidOperationException ex) when (IsConnectionFailure(ex, ct))
         {
-            // EF execution-strategy wrapper around a dependency-class failure
-            // (explicit allowlist only: no bug-class server error inside).
+            // EF execution-strategy wrapper around a dependency-class failure.
             return new MatchingRoundOutcome.DependencyUnavailable("degraded:matching-db-unavailable");
         }
 
@@ -190,9 +172,7 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// Explicitly ordinal-ordered load with invariant validation. Contradictory
-    /// durable state fails loudly; it is never silently reordered into
-    /// apparent validity.
+    /// Ordinal-ordered load with invariant validation. Contradictory durable state fails loudly.
     /// </summary>
     private async Task<MatchingRoundOutcome?> LoadCanonicalAsync(
         Guid tripId,
@@ -244,19 +224,14 @@ public sealed class MatchingRoundService
         }
         catch (Exception ex) when (IsCallerCanceledQuery(ex, ct))
         {
-            // Server observed query cancellation while the caller already
-            // canceled: caller-cancellation semantics win over any dependency
-            // mapping. Never a dependency outcome.
+            // Caller cancellation wins over a server-side query cancellation.
             ct.ThrowIfCancellationRequested();
             throw;
         }
         catch (Exception ex) when (IsConnectionFailure(ex, ct))
         {
-            // Explicit allowlist only: dependency-class SQLSTATEs (connection
-            // lifecycle, shutdown/refusal, server-side timeout without caller
-            // cancel) and client transport failures. Bug-class server errors
-            // stay loud below. This also covers the EF execution-strategy
-            // wrapper (InvalidOperationException) around a dependency failure.
+            // Only dependency-class SQLSTATEs and client transport failures (including the EF
+            // execution-strategy wrapper) map to a dependency outcome; bug-class errors stay loud.
             return new MatchingRoundOutcome.DependencyUnavailable("degraded:matching-db-unavailable");
         }
         catch (InvalidOperationException)
@@ -309,10 +284,8 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// One short DB-local transaction: the round row, the frozen snapshot,
-    /// and the ENTIRE initial READY attempt sequence commit atomically.
-    /// Discovery already happened before this transaction opened; the
-    /// transaction is never held across Redis/network I/O.
+    /// One short DB-local transaction: round row, frozen snapshot and the entire READY attempt
+    /// sequence commit atomically. Never held across Redis or network I/O.
     /// </summary>
     private async Task PersistAtomicallyAsync(
         MatchingRoundSnapshot snapshot,
@@ -350,9 +323,7 @@ public sealed class MatchingRoundService
                 snapshot.EvaluatedAtUtc));
         }
 
-        // A failure here rolls back the whole graph on dispose: no valid
-        // committed state ever holds a round with half-written attempts, or
-        // attempts without their canonical round/snapshot.
+        // A failure rolls back the whole graph on dispose, so no round exists with partial attempts.
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
         await RoundAdmission.SerializeAsync(db, snapshot.TripId, ct);
         if (await RoundAdmission.HasOtherRoundAsync(db, snapshot.TripId, snapshot.MatchingRound, ct))
@@ -361,12 +332,8 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// Narrow unique-violation arbitration: only the round-identity PK
-    /// conflict converges to the winner. Any other 23505 (attempt PK bug,
-    /// reservationId collision, unexpected) stays loud. A 23505 is never
-    /// broadly treated as a duplicate round, and 23505 is never a generic
-    /// dependency failure (it is excluded from the dependency allowlist).
-    /// Checked BEFORE generic dependency handling by catch order.
+    /// Only the round-identity PK conflict converges to the winner. Any other 23505 stays loud and
+    /// is never a dependency failure.
     /// </summary>
     internal static bool IsRoundIdentityConflict(DbUpdateException ex)
     {
@@ -377,17 +344,11 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// Explicit dependency/unavailability SQLSTATE allowlist (W5 Slice-2 taxonomy).
-    /// Only these server-reported states map to <c>DependencyUnavailable</c>:
-    /// connection-lifecycle failures (08000/08001/08003/08004/08006),
-    /// transaction-resolution-unknown (08007), server shutdown/refusal
-    /// (57P01/57P02/57P03), and server-side query cancellation (57014) when
-    /// the caller did NOT cancel. Every other server-reported class stays
-    /// loud: constraint/schema/data/programming states (23505/42P01/23502/
-    /// 23503/23514/22001), protocol violations (08P01), and transient-marked
-    /// driver classes such as deadlock/serialization failure (never collapsed
-    /// into this business outcome via <c>IsTransient</c>). Classification is
-    /// by stable <c>SqlState</c> only, never by message text.
+    /// Explicit dependency SQLSTATE allowlist: connection lifecycle (08000/08001/08003/08004/
+    /// 08006), unknown transaction resolution (08007), shutdown/refusal (57P01/57P02/57P03) and
+    /// server-side query cancellation (57014) when the caller did not cancel. Everything else
+    /// (constraint, schema, data, protocol, deadlock/serialization) stays loud. Classification is
+    /// by SqlState only, never message text.
     /// </summary>
     private static readonly HashSet<string> DependencySqlStates = new(StringComparer.Ordinal)
     {
@@ -404,14 +365,10 @@ public sealed class MatchingRoundService
     };
 
     /// <summary>
-    /// Narrow connection/dependency classification. A <see cref="PostgresException"/>
-    /// is a dependency outage ONLY for the explicit allowlist above; any other
-    /// server error (SQL/programming/bug class) stays loud. Client-side
-    /// transport failures (<see cref="NpgsqlException"/> without a server error
-    /// inside, exact-type <see cref="TimeoutException"/>) map to dependency.
-    /// Caller cancellation wins over server-side query cancellation: 57014
-    /// observed while the caller already canceled is NOT a dependency outcome
-    /// (call sites rethrow cancellation instead).
+    /// A <see cref="PostgresException"/> is a dependency outage only for the allowlist above.
+    /// Client transport failures (<see cref="NpgsqlException"/> without a server error,
+    /// exact-type <see cref="TimeoutException"/>) map to dependency. Caller cancellation wins over
+    /// 57014.
     /// </summary>
     internal static bool IsConnectionFailure(Exception ex) => IsConnectionFailure(ex, default);
 
@@ -441,9 +398,8 @@ public sealed class MatchingRoundService
     }
 
     /// <summary>
-    /// Server observed query cancellation (57014) while the caller already
-    /// canceled: caller-cancellation semantics win. Call sites check this
-    /// before generic dependency handling and rethrow cancellation.
+    /// Server query cancellation (57014) while the caller already canceled; call sites rethrow
+    /// cancellation instead of mapping a dependency outcome.
     /// </summary>
     internal static bool IsCallerCanceledQuery(Exception ex, CancellationToken ct) =>
         ct.IsCancellationRequested &&
@@ -462,9 +418,7 @@ public sealed class MatchingRoundService
         return null;
     }
 
-    // Snapshot JSON document shape. ReservationId deliberately absent: it
-    // lives in the ledger, and W6 must resume from the ledger, never
-    // reconstruct identities from snapshot JSON.
+    // Snapshot JSON shape. ReservationId is deliberately absent: it lives in the ledger.
     private sealed record MatchingRoundSnapshotDocument(
         Guid TripId,
         int MatchingRound,

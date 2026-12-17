@@ -10,7 +10,7 @@ import retrofit2.http.Path
 /**
  * Retrofit boundary for Notification device registration.
  *
- * Contract (backend Notification W11): PUT/DELETE
+ * Contract (backend Notification service): PUT/DELETE
  * `notifications/installations/{installationId}`, Rider/Driver bearer auth,
  * 204 on success, 400/401/403/409 on failure. [installationId] is a UUID and
  * is the caller's installation identity, never an account identity.

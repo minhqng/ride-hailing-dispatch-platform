@@ -2,31 +2,22 @@ using Trip.Domain;
 
 namespace Trip.Infrastructure.Persistence;
 
-// W3 mechanical persistence record for one logical ride lifecycle.
-//
-// This is NOT the W4 Trip aggregate: it carries identity + a canonical state
-// marker and performs no transition validation. W4 will introduce the domain
-// aggregate (transition methods, FareSnapshot, idempotency) and may add
-// columns via additive migrations; this row shape must survive that.
-//
-// Deliberately deferred to W4+: fare snapshot, assignment reference
-// (assigned driver / reservation), pickup verification, saga/outbox rows.
-// See docs/01 §3.2 for the full conceptual aggregate this row will grow into.
+// Persistence record for one logical ride lifecycle. It stores the canonical state marker and
+// the authoritative Trip facts and performs no transition validation; the Trip aggregate owns
+// transitions, fare snapshot and idempotency.
 public sealed class TripRecord
 {
     public Guid TripId { get; private set; }
 
     public string RiderId { get; private set; } = string.Empty;
 
-    // Canonical Trip state marker (e.g. MATCHING). Stored as text; the legal
-    // transition vocabulary belongs to the W4 domain aggregate, so W3 applies
-    // no CHECK constraint that would freeze that vocabulary prematurely.
+    // Canonical Trip state marker (e.g. MATCHING). Stored as text; the legal transition
+    // vocabulary belongs to the domain aggregate, so no CHECK constraint freezes it here.
     public string State { get; private set; } = string.Empty;
 
     public int MatchingRound { get; private set; }
 
-    // Optimistic-concurrency token for future guarded mutations
-    // (docs/02 §12.3). W4 owns increment discipline.
+    // Optimistic-concurrency token for guarded mutations; the aggregate owns increment discipline.
     public long Version { get; private set; }
     public string? MatchingStage { get; private set; }
     public string? MatchingStatus { get; private set; }
@@ -36,12 +27,11 @@ public sealed class TripRecord
 
     public DateTime UpdatedAt { get; private set; }
 
-    // Slice-1 authority fields (W4): validated server-side coordinates and the
-    // frozen FareSnapshot. Nullable as a migration bridge: W3 mechanical rows
-    // predate domain authority and carry no geo/fare facts. New production
-    // Trips always populate every field; the repository refuses to rehydrate
-    // a legacy row as an authoritative aggregate (fail closed) instead of
-    // inventing sentinel business values such as 0,0 or zero fare.
+    // Authority fields: validated server-side coordinates and the frozen FareSnapshot. Nullable
+    // as a migration bridge: legacy rows predate domain authority and carry no geo/fare facts.
+    // New Trips always populate every field; the repository refuses to rehydrate a legacy row as
+    // an authoritative aggregate (fail closed) instead of inventing sentinel values such as 0,0
+    // or zero fare.
     public double? PickupLatitude { get; private set; }
 
     public double? PickupLongitude { get; private set; }
@@ -110,11 +100,10 @@ public sealed class TripRecord
 
     public long? FareDriverNetMinor { get; private set; }
 
-    // W05 assignment/payment reference (docs/01 §1.4, §3.2). Both driver and
-    // reservation are null (no assignment) or both set (one active assignment,
-    // RHI-003). Retained after terminal states for exact cleanup evidence;
-    // cleared only by the guarded release path. Payment fields record the
-    // trusted authorization result, never invented locally.
+    // Assignment/payment reference. Both driver and reservation are null (no assignment) or both
+    // set (one active assignment). Retained after terminal states for exact cleanup evidence;
+    // cleared only by the guarded release path. Payment fields record the trusted authorization
+    // result, never invented locally.
     public string? AssignedDriverId { get; private set; }
 
     public Guid? ReservationId { get; private set; }
@@ -133,7 +122,7 @@ public sealed class TripRecord
 
     public DateTime? CompletedAt { get; private set; }
 
-    // Persisted cause of a pre-start cancellation (W11 RESCUE_NO_DRIVER or
+    // Persisted cause of a pre-start cancellation (RESCUE_NO_DRIVER or
     // Rider cancellation). Null for non-cancelled and legacy rows.
     public string? CancellationReason { get; private set; }
 
@@ -150,14 +139,14 @@ public sealed class TripRecord
 
     public Guid? OnlinePaymentSessionId { get; private set; }
 
-    // W11 Ride Rescue lineage. RescueCount enforces the P0 one-cycle limit
-    // across process death; PickupContextRevokedAt is the revocation hook for
-    // the W12 pickup challenge of a superseded assignment.
+    // Ride Rescue lineage. RescueCount enforces the one-cycle limit across process death;
+    // PickupContextRevokedAt is the revocation hook for the pickup challenge of a superseded
+    // assignment.
     public int RescueCount { get; private set; }
 
     public DateTime? PickupContextRevokedAt { get; private set; }
 
-    // W12 current pickup challenge pointer; null when no current challenge.
+    // Current pickup challenge pointer; null when no current challenge.
     public Guid? CurrentPickupChallengeId { get; private set; }
 
     // EF Core materialization only.
@@ -323,11 +312,10 @@ public sealed class TripRecord
         return record;
     }
 
-    // Legacy W3 mechanical factory: internal migration bridge only. It builds a
-    // Version-0 row with nullable Slice-1 authority fields, so it must never be
-    // a public production construction path: authoritative creation goes
-    // through Trip.Create + TripMapper.CreateAuthoritative. Internal visibility
-    // keeps it usable for lower-stack regression tests over pre-authority rows.
+    // Legacy mechanical factory: internal migration bridge only. It builds a Version-0 row with
+    // nullable authority fields, so it must never be a public production construction path:
+    // authoritative creation goes through Trip.Create + TripMapper.CreateAuthoritative. Internal
+    // visibility keeps it usable for regression tests over pre-authority rows.
     internal static TripRecord Create(Guid tripId, string riderId, string state, DateTime createdAtUtc)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(riderId);

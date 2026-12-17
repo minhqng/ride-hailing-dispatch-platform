@@ -107,7 +107,7 @@ class PlatformNavigationBehaviorTest {
         visible("Không thể đón khách?")
         compose.onNodeWithText("Xác nhận").performClick()
         compose.waitUntil(TIMEOUT) { f.snapshot() == mapOf("unable" to 1) }
-        // The gesture proof is the dismissal above: it removes the dialog and
+        // The gesture test is the dismissal above: it removes the dialog and
         // dispatches no command. Post-confirm the screen stays on the trip
         // destination while the report is in flight, and the dispatch counter
         // proves exactly-once semantics; back pop without duplicate dispatch
@@ -278,7 +278,7 @@ class PlatformNavigationBehaviorTest {
             }
             compose.onNodeWithTag("pickup_pin_submit").performScrollTo().assertIsDisplayed().performClick()
             assertEquals(1, PlatformPinInsetsFixture.submissions.get())
-            Log.i("PlatformProof", "pin IME measuredTop=$imeTop safeTop=$safeTop bounds=$bounds backSubmissions=0 explicitSubmissions=1")
+            Log.i("PlatformTest", "pin IME measuredTop=$imeTop safeTop=$safeTop bounds=$bounds backSubmissions=0 explicitSubmissions=1")
         }
     }
 
@@ -314,7 +314,7 @@ class PlatformNavigationBehaviorTest {
             assertTrue("$entry/$control below safe bottom: $measured/$bottom", measured.bottom <= bottom + 1f)
             assertTrue("$entry/$control horizontal safe bounds", measured.left >= left - 1f && measured.right <= right + 1f)
             assertTrue("$entry/$control must have nonempty visible bounds", measured.width > 0 && measured.height > 0)
-            Log.i("PlatformProof", "insets entry=$entry control=$control bounds=$measured safe=($left,$top,$right,$bottom)")
+            Log.i("PlatformTest", "insets entry=$entry control=$control bounds=$measured safe=($left,$top,$right,$bottom)")
         }
         assertEquals(emptyMap<String, Int>(), f.snapshot())
         assertEquals(0, f.locationCollectors.get())
@@ -326,7 +326,7 @@ class PlatformNavigationBehaviorTest {
                 val identity = when {
                     entry == PlatformEntry.RIDER_HOME -> PlatformNavigationTestActivity.TRIP_ID
                     entry == PlatformEntry.RIDER_TRIP -> "Huỷ chuyến"
-                    // The proof fixture never emits a location fix, so an available
+                    // The test fixture never emits a location fix, so an available
                     // driver stays on the waiting-for-fix dashboard label.
                     entry == PlatformEntry.DRIVER_HOME -> "Đang cập nhật vị trí"
                     pending == "complete" -> "Hoàn thành chuyến"
@@ -359,7 +359,7 @@ class PlatformNavigationBehaviorTest {
                 assertEquals(PlatformNavigationTestActivity.TRIP_ID, f.recoveryMarker.value)
                 if (pending == null) visible(identity)
                 else visible(if (pending == "cancel") "Đang kiểm tra yêu cầu huỷ." else "Đang hoàn thành chuyến…")
-                Log.i("PlatformProof", "resize entry=$entry recreated=$recreate width=${before.width}->${after.width} " +
+                Log.i("PlatformTest", "resize entry=$entry recreated=$recreate width=${before.width}->${after.width} " +
                     "sw=${after.smallest} commands=${f.snapshot()} collectors=${f.locationCollectors.get()} " +
                     "activitySame=${before.activity === after.activity} vmSame=${before.vm === after.vm}")
             }
@@ -458,8 +458,8 @@ class PlatformNavigationBehaviorTest {
         node.assertIsDisplayed()
     }
     private fun withHost(entry: PlatformEntry, state: String = "DRIVER_ACCEPTED", inPlace: Boolean = false, loading: Boolean = false,
-        block: (PlatformProofFixture, ActivityScenario<out PlatformNavigationTestActivity>) -> Unit) {
-        val fixture = PlatformProofFixture(entry, state, loading)
+        block: (PlatformTestFixture, ActivityScenario<out PlatformNavigationTestActivity>) -> Unit) {
+        val fixture = PlatformTestFixture(entry, state, loading)
         check(PlatformNavigationFixtures.current == null)
         PlatformNavigationFixtures.current = fixture.host
         try {
@@ -468,15 +468,15 @@ class PlatformNavigationBehaviorTest {
                 compose.waitUntil(TIMEOUT) { fixture.host.activityCreations.get() >= 1 }
                 scenario.onActivity {
                     assertEquals(36, it.applicationInfo.targetSdkVersion)
-                    // Behavior proof runs on the available device baseline (API 35
+                    // Behavior test runs on the available device baseline (API 35
                     // physical tablet) as well as the API 36 emulator baseline.
                     assertTrue(Build.VERSION.SDK_INT >= 35)
                     val c = it.resources.configuration
-                    Log.i("PlatformProof", "api=${Build.VERSION.SDK_INT} target=${it.applicationInfo.targetSdkVersion} entry=$entry " +
+                    Log.i("PlatformTest", "api=${Build.VERSION.SDK_INT} target=${it.applicationInfo.targetSdkVersion} entry=$entry " +
                         "w=${c.screenWidthDp} h=${c.screenHeightDp} sw=${c.smallestScreenWidthDp} density=${c.densityDpi}")
                 }
                 block(fixture, scenario)
-                Log.i("PlatformProof", "back/config entry=$entry commands=${fixture.snapshot()} collectors=${fixture.locationCollectors.get()}")
+                Log.i("PlatformTest", "back/config entry=$entry commands=${fixture.snapshot()} collectors=${fixture.locationCollectors.get()}")
             }
         } finally {
             fixture.tracking.stopTracking()

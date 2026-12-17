@@ -16,7 +16,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** D-W12-04 / D-W12-06: every canonical state renders distinctly; Start needs Verified. */
+/** every canonical state renders distinctly; Start needs Verified. */
 @RunWith(AndroidJUnit4::class)
 class PickupVerificationStatusTest {
 

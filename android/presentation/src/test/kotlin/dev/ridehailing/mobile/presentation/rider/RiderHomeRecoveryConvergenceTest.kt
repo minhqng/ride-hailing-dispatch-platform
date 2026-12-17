@@ -28,7 +28,7 @@ import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
 /**
- * D-W09-S4 Rider Home recovery convergence after mid-read marker replacement.
+ * Rider Home recovery convergence after mid-read marker replacement.
  *
  * Scenario under test: a recovery read observes marker v1, a canonical GET is
  * in flight, a newer operation replaces the marker with v2, and the older GET

@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL history-identity proofs (§§6–14): history tracks the
-// FIRST successful reserve, historical R never resurrects, same R on a
-// different driver is fenced by the history PK, and coherence contradictions
-// stay loud.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReservationHistoryTests
 {
@@ -52,9 +48,6 @@ public sealed class ReservationHistoryTests
     [Fact]
     public async Task HistoricallyReleasedReservation_NeverResurrects()
     {
-        // D RESERVED(R1,T1) → release → AVAILABLE. A fresh reserve reusing
-        // R1 — even with the CURRENT version — is already-consumed, never a
-        // new reservation. expectedVersion alone must not resurrect.
         var options = PgOptions();
         const string driverId = "W7-HIST-D2";
         var r1 = Guid.NewGuid();
@@ -162,9 +155,6 @@ public sealed class ReservationHistoryTests
     [Fact]
     public async Task ActiveHistoryWithAvailableRow_StaysLoud()
     {
-        // History R active for (D,T) while the driver row is AVAILABLE: a
-        // fresh reserve of the same (D,T,R) must fail loudly rather than
-        // double-record or silently succeed.
         var options = PgOptions();
         const string driverId = "W7-HIST-D6";
         var r = Guid.NewGuid();

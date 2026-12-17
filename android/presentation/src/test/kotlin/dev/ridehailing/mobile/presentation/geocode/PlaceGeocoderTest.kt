@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Shared reverse-geocoding proofs. All HTTP is injected: no test opens a
+ * Shared reverse-geocoding tests. All HTTP is injected: no test opens a
  * socket. The real Nominatim client is exercised only through its transport
  * seam.
  */

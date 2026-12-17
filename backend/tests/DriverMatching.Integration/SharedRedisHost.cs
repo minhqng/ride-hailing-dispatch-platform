@@ -6,10 +6,6 @@ using Testcontainers.Redis;
 
 namespace DriverMatching.Integration;
 
-// One shared real-Redis container for the Driver→Matching proof. Both the
-// Driver HTTP host (via SharedDriverApiFactory) and the production Matching
-// CandidateDiscoveryAdapter use this same multiplexer: no manually seeded
-// replacement candidate, same Driver identity/session throughout.
 public sealed class SharedRedisHost : IAsyncLifetime
 {
     private readonly RedisContainer _container = new RedisBuilder("redis:8.10.2").Build();

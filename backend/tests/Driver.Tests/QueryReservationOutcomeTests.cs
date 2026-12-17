@@ -4,10 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL proofs for the read-only reservation lookup (§§30–34):
-// current vs historical ownership, other-owner, contradictory identity,
-// outage taxonomy. NOT_OBSERVED non-terminal race proof lives in
-// NotObservedRaceTests. No lookup ever mutates.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class QueryReservationOutcomeTests
 {

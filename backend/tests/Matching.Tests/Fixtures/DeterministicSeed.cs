@@ -1,11 +1,5 @@
 namespace Matching.Tests.Fixtures;
 
-/// <summary>
-/// Deterministic seed utility (B-W03-05). Test data only, no ranking logic.
-/// Canonical: D1 near / D2 medium / D3 far + fresh/stale + status toggles.
-/// PROVISIONAL: coordinates are synthetic fixtures for tests/demo only,
-/// not product facts. Status strings follow 01 §3.1.
-/// </summary>
 public static class DeterministicSeed
 {
     public sealed record SeedDriver(

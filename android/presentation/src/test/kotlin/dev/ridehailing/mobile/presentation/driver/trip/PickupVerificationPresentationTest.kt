@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * D-W12-04: the canonical verification states map to distinct, understandable
+ * the canonical verification states map to distinct, understandable
  * presentation states without inventing transport semantics.
  */
 class PickupVerificationPresentationTest {

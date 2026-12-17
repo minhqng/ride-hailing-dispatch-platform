@@ -6,16 +6,12 @@ using StackExchange.Redis;
 namespace Matching.Infrastructure;
 
 /// <summary>
-/// Bounded nearby projection reader over the same W4 Redis GEO contract used
-/// by candidate discovery (<c>driver:candidates</c> plus
-/// <c>driver:projection:{id}</c>). Deliberately read-only and separate from
-/// <see cref="CandidateDiscoveryAdapter"/> so matching dispatch semantics and
-/// reservation behavior cannot change with this read API.
+/// Bounded nearby projection reader over the same Redis GEO contract as candidate discovery
+/// (<c>driver:candidates</c> plus <c>driver:projection:{id}</c>). Read-only and separate from
+/// <see cref="CandidateDiscoveryAdapter"/> so dispatch semantics cannot change with this API.
 ///
-/// Exact coordinates and driver ids are read server-side only to apply
-/// eligibility and grid aggregation. They never leave this class except as
-/// internal <see cref="NearbyDriverPoint"/> evidence; the API projection
-/// removes identity and quantizes position.
+/// Exact coordinates and driver ids are read server-side only; the API projection removes
+/// identity and quantizes position.
 /// </summary>
 public sealed class RedisNearbyDriverSource : INearbyDriverSource
 {

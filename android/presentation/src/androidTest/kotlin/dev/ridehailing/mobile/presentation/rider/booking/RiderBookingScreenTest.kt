@@ -12,10 +12,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 /**
- * Instrumented Compose proofs for the A-W04 Rider booking states (A-W04-M02, §49).
- * Renders [RiderBookingScreenContent] per state with semantic/text selectors per D policy
- * (D-W02-08); no testTag usage. Requires a device/emulator (same harness as
- * ResilienceComponentsTest); ViewModel unit tests carry the state-machine proof.
+ * Instrumented Compose tests for the Rider booking states.
+ * Renders [RiderBookingScreenContent] per state with semantic/text selectors; no testTag usage.
+ * Requires a device/emulator (same harness as
+ * ResilienceComponentsTest); ViewModel unit tests cover the state machine.
  */
 class RiderBookingScreenTest {
 
@@ -42,7 +42,7 @@ class RiderBookingScreenTest {
 
     @Test
     fun editing_rendersMapFirstFormAndDisabledSubmit() {
-        // W14 map slice: the Editing state is now the map-first form; the four
+        // The Editing state is the map-first form; the four
         // coordinate fields live behind the explicit manual fallback.
         var submitted = false
         setContent(

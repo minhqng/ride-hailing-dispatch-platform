@@ -7,17 +7,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Tests;
 
-/// <summary>
-/// E01 (B-W13-01): the canonical same-Driver contention curve over real
-/// PostgreSQL. N callers race one AVAILABLE row with distinct reservations and
-/// the same expected version; the Driver row lock plus the exact reservation
-/// history decide one winner, and every loser receives a typed business
-/// conflict. Not a matching-attempt experiment: the Matching ledger is not
-/// involved at this layer.
-///
-/// Serialized collection: wall-clock percentiles are only meaningful when no
-/// other test collection is competing for the same host CPU.
-/// </summary>
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class DriverPerformanceCollection : ICollectionFixture<DriverPostgresFixture>
 {

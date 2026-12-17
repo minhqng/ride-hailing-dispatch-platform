@@ -4,9 +4,6 @@ using RideHailing.Security;
 
 namespace Trip.Tests.Domain;
 
-// Mobile Identity tokens do not carry Driver session claims yet. The signed
-// grant presented in dedicated headers is accepted only when it equals the
-// server-owned assignment; claims remain authoritative when present.
 public sealed class DriverSessionHeaderTests
 {
     private static DefaultHttpContext Context(long epoch, string? session)

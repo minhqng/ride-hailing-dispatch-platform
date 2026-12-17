@@ -9,11 +9,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Dedicated PostgreSQL container for the cancellation-cleanup executor suite
-// . One container per run: executor tests write executor
-// state to trip_cleanup_intents and need the full migrated Trip schema
-// (trips rows back the FK and carry the void fare snapshot). Tests use
-// disjoint deterministic keys, and xUnit serializes collection members.
 [CollectionDefinition(Name)]
 public sealed class TripCleanupCollection : ICollectionFixture<TripCleanupFixture>
 {
@@ -22,9 +17,6 @@ public sealed class TripCleanupCollection : ICollectionFixture<TripCleanupFixtur
 
 public sealed class TripCleanupFixture : IAsyncLifetime
 {
-    // Tracks the project's PostgreSQL major line (compose postgres:18.6);
-    // never `latest`. Credentials are ephemeral test-only values for the
-    // throwaway container, not real secrets.
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")
         .WithDatabase("trip_cleanup_db")
         .WithUsername("cleanup_app")
@@ -57,10 +49,6 @@ public sealed class TripCleanupFixture : IAsyncLifetime
         return _container.DisposeAsync().AsTask();
     }
 
-    /// <summary>
-    /// Seeds a terminal CANCELLED trip row with a fare snapshot. Terminal
-    /// state keeps the one-active-Rider index uncontended across tests.
-    /// </summary>
     public async Task SeedCancelledTripRowAsync(
         Guid tripId, string riderId, long fareAmountMinor, string fareCurrency)
     {
@@ -75,10 +63,6 @@ public sealed class TripCleanupFixture : IAsyncLifetime
             ("now", DateTime.UtcNow), ("fare", fareAmountMinor), ("currency", fareCurrency));
     }
 
-    /// <summary>
-    /// Seeds a terminal CANCELLED trip row without any fare snapshot; the
-    /// void authority invocation must fail closed, never fabricate a fare.
-    /// </summary>
     public async Task SeedCancelledTripRowWithoutFareAsync(Guid tripId, string riderId)
     {
         await SQL(
@@ -90,10 +74,6 @@ public sealed class TripCleanupFixture : IAsyncLifetime
             ("id", tripId), ("riderId", riderId), ("now", DateTime.UtcNow));
     }
 
-    /// <summary>
-    /// Seeds a DRIVER_RESERVED trip row with assignment and payment reference
-    /// columns for the real-cancellation E2E and void-fare paths.
-    /// </summary>
     public async Task SeedReservedTripRowAsync(
         Guid tripId, string riderId, string driverId, Guid reservationId,
         bool paymentAuthorized, string? paymentOperationKey,
@@ -153,10 +133,6 @@ public sealed class TripCleanupFixture : IAsyncLifetime
             reader.IsDBNull(5) ? null : reader.GetDateTime(5));
     }
 
-    /// <summary>
-    /// The production worker with scripted authority transports, one
-    /// deterministic claim batch, and per-test timing knobs.
-    /// </summary>
     public TripCleanupExecutor NewExecutor(
         IDriverReleaseAuthority? driverAuthority = null,
         IPaymentVoidAuthority? paymentAuthority = null,
@@ -184,11 +160,6 @@ public sealed class TripCleanupFixture : IAsyncLifetime
             NullLogger<TripCleanupExecutor>.Instance);
     }
 
-    /// <summary>
-    /// Wipes cleanup rows for a deterministic next test: executor semantics
-    /// are cross-test invariants only when rows from one test can never be
-    /// claimed inside another test's drain cycle.
-    /// </summary>
     public async Task WipeCleanupDataAsync()
     {
         await using var connection = await DataSource.OpenConnectionAsync();

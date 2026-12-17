@@ -4,9 +4,6 @@ using Npgsql;
 
 namespace Matching.Tests;
 
-// Deterministic SQLSTATE taxonomy proofs (REPAIR-01, FINDING-01): real Npgsql
-// PostgresException objects classified by stable SqlState only — never by
-// message text, never by IsTransient alone. No containers, no I/O.
 public sealed class MatchingDbTaxonomyTests
 {
     private static PostgresException Pg(string sqlState) =>
@@ -18,15 +15,15 @@ public sealed class MatchingDbTaxonomyTests
 
     public static TheoryData<string> DependencySqlStates => new()
     {
-        PostgresErrorCodes.ConnectionException, // 08000 DBT1
-        PostgresErrorCodes.SqlClientUnableToEstablishSqlConnection, // 08001 DBT2
-        PostgresErrorCodes.ConnectionDoesNotExist, // 08003 DBT3
-        PostgresErrorCodes.SqlServerRejectedEstablishmentOfSqlConnection, // 08004 DBT4
-        PostgresErrorCodes.ConnectionFailure, // 08006 DBT5
-        PostgresErrorCodes.TransactionResolutionUnknown, // 08007 DBT6
-        PostgresErrorCodes.AdminShutdown, // 57P01 DBT7
-        PostgresErrorCodes.CrashShutdown, // 57P02 DBT8
-        PostgresErrorCodes.CannotConnectNow, // 57P03 DBT9
+        PostgresErrorCodes.ConnectionException, // 08000
+        PostgresErrorCodes.SqlClientUnableToEstablishSqlConnection, // 08001
+        PostgresErrorCodes.ConnectionDoesNotExist, // 08003
+        PostgresErrorCodes.SqlServerRejectedEstablishmentOfSqlConnection, // 08004
+        PostgresErrorCodes.ConnectionFailure, // 08006
+        PostgresErrorCodes.TransactionResolutionUnknown, // 08007
+        PostgresErrorCodes.AdminShutdown, // 57P01
+        PostgresErrorCodes.CrashShutdown, // 57P02
+        PostgresErrorCodes.CannotConnectNow, // 57P03
     };
 
     [Theory]
@@ -60,12 +57,12 @@ public sealed class MatchingDbTaxonomyTests
 
     public static TheoryData<string> LoudSqlStates => new()
     {
-        PostgresErrorCodes.UniqueViolation, // 23505 DBT10 (reservation/attempt-PK shape; round shape converges, never dependency)
-        PostgresErrorCodes.UndefinedTable, // 42P01 DBT11
-        PostgresErrorCodes.NotNullViolation, // 23502 DBT12
-        PostgresErrorCodes.ForeignKeyViolation, // 23503 DBT13
-        PostgresErrorCodes.CheckViolation, // 23514 DBT14
-        PostgresErrorCodes.StringDataRightTruncation, // 22001 DBT15
+        PostgresErrorCodes.UniqueViolation, // 23505 (reservation/attempt-PK shape; round shape converges, never dependency)
+        PostgresErrorCodes.UndefinedTable, // 42P01
+        PostgresErrorCodes.NotNullViolation, // 23502
+        PostgresErrorCodes.ForeignKeyViolation, // 23503
+        PostgresErrorCodes.CheckViolation, // 23514
+        PostgresErrorCodes.StringDataRightTruncation, // 22001
         PostgresErrorCodes.ProtocolViolation, // 08P01: deliberately NOT an ordinary outage
         PostgresErrorCodes.DeadlockDetected, // 40P01: transient-marked but never this business outcome
     };
@@ -84,9 +81,6 @@ public sealed class MatchingDbTaxonomyTests
     [Fact]
     public void DBT_RoundIdentityConflict_IsConvergenceNotDependency()
     {
-        // 23505 on the round PK converges via winner reload and must never be
-        // classified as a generic dependency failure, even though it is a
-        // PostgresException.
         var ex = new DbUpdateException("round conflict",
             PgConflict(PostgresErrorCodes.UniqueViolation,
                 Matching.Infrastructure.Persistence.MatchingDbContext.RoundPkName));

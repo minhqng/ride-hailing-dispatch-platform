@@ -16,10 +16,10 @@ namespace Matching.Tests;
 public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
 {
     private DbContextOptions<MatchingDbContext> Options => new DbContextOptionsBuilder<MatchingDbContext>().UseNpgsql(pg.ConnectionString).Options;
-    private readonly ManualTimeProvider clock = new(Slice2Builders.T0);
+    private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
 
     private MatchingRoundService Rounds() => new(Options,
-        StubDiscoverySource.Fixed(Slice2Builders.Discovered(null, Slice2Builders.Raw("rescue-driver", 30))),
+        StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(null, MatchingTestBuilders.Raw("rescue-driver", 30))),
         MatchingPolicy.Default, clock);
 
     private async Task<ClaimedAttempt> SeedAsync()
@@ -69,7 +69,7 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
         var trip = Guid.NewGuid();
         var both = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var count = 0;
-        var discovery = new StubDiscoverySource(_ => Slice2Builders.Discovered(null), async ct =>
+        var discovery = new StubDiscoverySource(_ => MatchingTestBuilders.Discovered(null), async ct =>
         {
             if (Interlocked.Increment(ref count) == 2) both.TrySetResult();
             await both.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
@@ -133,7 +133,7 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
             {
                 await using var db = new MatchingDbContext(Options);
                 var row = await db.MatchingRounds.SingleAsync(r => r.TripId == id.TripId, ct);
-                row.ObserveCancellation(12, Slice2Builders.T0.UtcDateTime);
+                row.ObserveCancellation(12, MatchingTestBuilders.T0.UtcDateTime);
                 await db.SaveChangesAsync(ct);
             }
             else
@@ -265,15 +265,13 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
         var trip = Guid.NewGuid();
         var message = Message(trip, 4, 9);
         var policy = ProgressiveMatchingPolicy.Default;
-        var now = Slice2Builders.T0.UtcDateTime;
+        var now = MatchingTestBuilders.T0.UtcDateTime;
         var initial = policy.S0;
         var legacyRound = MatchingRoundRecord.Create(trip, 4, initial.RankingConfigVersion, now, initial.RadiusMeters,
             initial.CandidateBudget, initial.FreshnessThreshold.TotalSeconds, initial.RequiredCapability, "{}", now);
         legacyRound.EnableProgressive();
         db.MatchingRounds.Add(legacyRound);
         await db.SaveChangesAsync();
-        // Seed the accepted W10 schema directly: the latest EF input model has a
-        // column that intentionally does not exist until the forward upgrade.
         static string Fingerprint<T>(T value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value))));
         var business = Fingerprint(new { Facts = message.Payload, SourceVersion = message.AggregateVersion });
         var envelope = Fingerprint(message);
@@ -297,12 +295,12 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
         Assert.Equal(IntakeKind.Replay, (await intake.AcceptAsync(message)).Kind);
 
         var stages = new ProgressiveMatchingService(options,
-            StubDiscoverySource.Fixed(Slice2Builders.Discovered(null, Slice2Builders.Raw("rescue-driver", 30))), new Gate(), clock);
+            StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(null, MatchingTestBuilders.Raw("rescue-driver", 30))), new Gate(), clock);
         Assert.Equal("OPENED", (await stages.OpenStageAsync(trip, 4, 0)).Kind);
         var attempt = await db.MatchingAttempts.AsNoTracking().SingleAsync();
         var old = new ClaimedAttempt(trip, 4, 0, attempt.DriverId, attempt.ReservationId, attempt.ObservedDriverVersion);
         var request = new ReplacementRoundRequest(old, 5, Guid.NewGuid(), 10);
-        var proof = new ExactReleaseObservation(old, Slice2Builders.T0.UtcDateTime);
+        var proof = new ExactReleaseObservation(old, MatchingTestBuilders.T0.UtcDateTime);
         var permission = new ReplacementRoundPermission(request, proof);
         var replacement = new RideRequestedIntakeService(options, ProgressiveMatchingPolicy.Default, clock,
             new ReplacementAuthority(permission), new RescueCleanupObserver(new ReleasedAuthority(proof)));
@@ -316,7 +314,7 @@ public sealed class RescueMatchingTests(MatchingPostgresFixture pg)
     }
 
     private static MessageEnvelopeV1<RideRequested> Message(Guid trip, int round, long version) =>
-        new(Guid.NewGuid(), "RideRequested", 1, Slice2Builders.T0, "rescue-correlation", "source-operation",
+        new(Guid.NewGuid(), "RideRequested", 1, MatchingTestBuilders.T0, "rescue-correlation", "source-operation",
             trip.ToString("D"), version, new(trip, round, 10, 106));
 
     private sealed class ReplacementAuthority(ReplacementRoundPermission permission) : ITripReplacementAuthority

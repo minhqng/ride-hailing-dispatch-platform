@@ -43,7 +43,7 @@ import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 
 /**
- * The real native MapLibre map (W14 map slice) rendering OpenFreeMap vector
+ * The real native MapLibre map rendering OpenFreeMap vector
  * tiles, wrapped so the rest of the app never imports MapLibre types.
  *
  * Responsibilities (visualization + coordinate INPUT only — never trip

@@ -6,7 +6,7 @@ import dev.ridehailing.mobile.domain.trip.RideReceipt
 import dev.ridehailing.mobile.presentation.geocode.PlaceLabelUiState
 
 /**
- * Screen UiState for the Rider trip-activity/history shell (D-W09-06).
+ * Screen UiState for the Rider trip-activity/history shell.
  *
  * Canonical server sources: `GET /rides?limit&cursor` when the backend mode is
  * on, otherwise the v1 recovery-marker/per-Trip readback shell is preserved.
@@ -80,7 +80,7 @@ data class TripHistoryItem(
 )
 
 /**
- * Honest receipt/payment presentation states (D-W09-07). The C/A payment
+ * Honest receipt/payment presentation states. The C/A payment
  * contract is not available, so no state here represents payment success.
  */
 enum class ReceiptPresentation {

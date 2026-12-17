@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Fixture adapter proofs for the A-W04 CreateRide extension (debug-only seam).
+ * Fixture adapter tests for the CreateRide extension (debug-only seam).
  */
 class FixtureTripRepositoryCreateRideTest {
 

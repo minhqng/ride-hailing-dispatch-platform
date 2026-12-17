@@ -13,7 +13,7 @@ namespace Trip.Api;
 // same 404 as the canonical snapshot endpoints (no existence leak), and the
 // Driver policy rejects the wrong role with 403. The event payload is the
 // existing TripSnapshotDto projection; no internal keys, PIN, or secrets are
-// added. See docs/TRIP-REALTIME.md for the wire contract.
+// added.
 public static class TripRealtimeEndpoints
 {
     public static void MapTripRealtimeEndpoints(this WebApplication app)

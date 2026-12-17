@@ -32,20 +32,6 @@ using TripSvc::Trip.Messaging;
 
 namespace DriverMatching.Integration;
 
-/// <summary>
-/// One real Ride Rescue round trip: Rider CreateRide, ordinary Matching round 0,
-/// the authenticated Driver rescue command, the Trip cleanup executor's exact
-/// release dispatch over the real Driver authority, conclusive
-/// DriverReservationReleased evidence, the Trip replacement admission and
-/// outbox command, Matching's replacement consumer and Trip precheck, the new
-/// pickup challenge, and the replacement Driver's acceptance.
-///
-/// Every dependency is the production implementation over real PostgreSQL,
-/// Redis and RabbitMQ. The only non-produced input is the Payment authorization
-/// result, which is delivered through the production Trip message handler as the
-/// exact C wire contract (the Payment service is outside this fixture's scope and
-/// is verified separately by the Payment test project).
-/// </summary>
 public sealed partial class RescueReplacementProductionFixture : IAsyncLifetime
 {
     private const string Issuer = "rescue-e2e-issuer";
@@ -148,10 +134,6 @@ public sealed partial class RescueReplacementProductionFixture : IAsyncLifetime
     private string BrokerHost => Environment.GetEnvironmentVariable("RABBIT_TEST_HOST") ?? broker.Hostname;
     private int BrokerPort => broker.GetMappedPublicPort(5672);
 
-    // The rescue deployment mode: the rescue command and the replacement
-    // authority endpoint are mapped, the cleanup executor dispatches the exact
-    // release with the authenticated Trip identity, and Matching's precheck is
-    // answered with Driver's exact historical release evidence.
     private WebApplicationFactory<TripSvc::Program> CreateTripHost(Dictionary<string, string?> common)
     {
         var settings = new Dictionary<string, string?>(common)
@@ -370,12 +352,6 @@ public sealed partial class RescueReplacementProductionFixture : IAsyncLifetime
         throw new Xunit.Sdk.XunitException($"{name} did not become ready: {last}");
     }
 
-    /// <summary>
-    /// Delivers the authoritative Payment authorization result for one Trip
-    /// logical effect through the production Trip consumer. Identity is the
-    /// documented C wire contract: messageId == envelope id, operationId ==
-    /// aggregate id, exact operation key, exact fare.
-    /// </summary>
     public async Task<string> PaymentAuthorizedAsync(WebApplicationFactory<TripSvc::Program> host,
         Guid tripId, long amountMinor, string currency)
     {
@@ -440,11 +416,6 @@ public sealed partial class RescueReplacementProductionFixture : IAsyncLifetime
     }
 }
 
-/// <summary>
-/// One rescue cycle, observed through the production hosts. Built lazily once
-/// per fixture so each test can name a single property without re-running the
-/// whole workflow, and each test stays independent of execution order.
-/// </summary>
 public sealed record RescueScenario(
     string RiderId,
     string RiderToken,
@@ -482,12 +453,6 @@ public sealed partial class RescueReplacementProductionFixture
 
     public Task<RescueScenario> ScenarioAsync() => scenario.Value;
 
-    /// <summary>
-    /// A second, independent rescue cycle carried one step further: the
-    /// replacement Driver accepts through the existing Driver command. Kept
-    /// separate so the read-only properties of the first cycle are never
-    /// disturbed by this mutation, whatever order the tests run in.
-    /// </summary>
     public Task<AcceptedReplacement> AcceptedReplacementAsync() => acceptedReplacement.Value;
 
     private async Task<AcceptedReplacement> AcceptReplacementCoreAsync()
@@ -593,8 +558,6 @@ public sealed partial class RescueReplacementProductionFixture
 public sealed class RescueReplacementProductionTests(RescueReplacementProductionFixture fixture)
     : IClassFixture<RescueReplacementProductionFixture>
 {
-    // Proof 1 + 10: the authorized current Driver rescues a legal pre-start
-    // assignment; the same Trip keeps its frozen fare and moves to RECOVERING.
     [Fact]
     public async Task Authorized_current_driver_rescue_keeps_one_trip_and_fare_in_recovering()
     {
@@ -614,7 +577,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
             scenario.ReplacementSnapshot.GetProperty("fare").GetProperty("currency").GetString());
     }
 
-    // Proof 2: a superseded or unauthorized Driver cannot request a rescue.
     [Fact]
     public async Task Superseded_and_foreign_drivers_cannot_request_rescue()
     {
@@ -658,8 +620,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.Equal(scenario.ReservationB, body.GetProperty("reservationId").GetGuid());
     }
 
-    // Proof 3 + 4: the old pickup context is revoked and the old Driver has no
-    // command authority left — neither the old PIN verifies nor StartTrip runs.
     [Fact]
     public async Task Old_pickup_pin_and_old_driver_commands_are_dead_after_rescue()
     {
@@ -673,9 +633,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.NotEqual(HttpStatusCode.OK, verify.StatusCode);
         Assert.Contains(verify.StatusCode,
             new[] { HttpStatusCode.Conflict, HttpStatusCode.Gone, HttpStatusCode.Forbidden });
-        // ...and the original PIN cannot be verified by the NEW assignment
-        // either: the challenge itself is dead, not merely out of the old
-        // Driver's authority.
         using var foreignVerify = await RescueReplacementProductionFixture.Send(fixture.Trip,
             HttpMethod.Post, $"/driver/rides/{scenario.TripId}/pickup/verify", new
             {
@@ -706,9 +663,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
             new[] { HttpStatusCode.Conflict, HttpStatusCode.NotFound, HttpStatusCode.PreconditionFailed });
     }
 
-    // Proof 5: while the exact release is UNKNOWN the Trip stays RECOVERING,
-    // stages no replacement admission and publishes no new round. The Driver
-    // authority is genuinely unreachable, so the outcome is an honest UNKNOWN.
     [Fact]
     public async Task Unresolved_exact_release_keeps_recovering_and_opens_no_round()
     {
@@ -776,9 +730,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
             x.Headers.Contains("matching.ride-requested"));
     }
 
-    // Proof 6 + 7 + 12: conclusive release opens exactly one new round which
-    // assigns a new Driver, while the superseded Driver is fully released and
-    // the Trip keeps one current assignment.
     [Fact]
     public async Task Conclusive_release_opens_one_replacement_round_and_releases_the_old_driver()
     {
@@ -795,8 +746,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.Equal(scenario.ReservationA, rounds[0].WinningReservationId);
         Assert.Equal(1, rounds[1].MatchingRound);
         Assert.Equal(scenario.ReservationB, rounds[1].WinningReservationId);
-        // Exactly one attempt per round won a reservation: the old lineage is
-        // kept for evidence, never re-used for the replacement assignment.
         var attempts = await matching.MatchingAttempts.AsNoTracking()
             .Where(x => x.TripId == scenario.TripId).ToListAsync();
         Assert.Single(attempts, x => x.MatchingRound == 0 && x.ReservationId == scenario.ReservationA);
@@ -821,9 +770,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.Equal(scenario.ReservationB, row.ReservationId);
         Assert.Equal(1, row.MatchingRound);
         Assert.Equal(1, row.RescueCount);
-        // One durable admission. It was live for the precheck and is revoked
-        // with the exact reason as soon as the replacement reservation exists
-        // (the admission authorises one round-opening, never a live grant).
         var admission = await trip.ReplacementAdmissions.AsNoTracking()
             .SingleAsync(x => x.TripId == scenario.TripId);
         Assert.Equal(0, admission.SupersededMatchingRound);
@@ -838,9 +784,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.NotNull(release.ConfirmedAt);
     }
 
-    // Proof 8 + 9 + 13: the replacement accepts through the existing Driver
-    // command path, the new pickup context belongs to that assignment, and the
-    // canonical single rescue cycle is already spent.
     [Fact]
     public async Task Replacement_accepts_and_the_second_rescue_cycle_is_rejected()
     {
@@ -860,8 +803,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
         Assert.Equal(scenario.ReservationB, acceptedTrip.GetProperty("reservationId").GetGuid());
         Assert.True(acceptedTrip.GetProperty("isPaymentAuthorized").GetBoolean());
 
-        // Proof 9: the current pickup context belongs to the new assignment and
-        // the old challenge stays dead.
         using var pin = await RescueReplacementProductionFixture.Send(fixture.Trip,
             HttpMethod.Get, $"/rides/{scenario.TripId}/pickup-challenge", null, scenario.RiderToken);
         Assert.Equal(HttpStatusCode.OK, pin.StatusCode);
@@ -892,7 +833,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
                     x.MessageType == "AuthorizePayment").ToListAsync());
         }
 
-        // Proof 13: the Trip already used its single canonical rescue cycle.
         using var second = await RescueReplacementProductionFixture.Send(fixture.Trip,
             HttpMethod.Post, $"/rides/{scenario.TripId}/unable-to-pickup", new
             {
@@ -916,7 +856,6 @@ public sealed class RescueReplacementProductionTests(RescueReplacementProduction
     }
 
 
-    // Proof 11: the rescue never creates a second payment authorization effect.
     [Fact]
     public async Task Rescue_reuses_one_payment_authorization_effect()
     {

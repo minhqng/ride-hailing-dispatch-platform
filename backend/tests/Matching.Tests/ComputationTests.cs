@@ -40,7 +40,6 @@ public sealed class ComputationTests
         Assert.Equal(1, result.Counters.InvalidVersionExcluded);
         Assert.Equal(1, result.Counters.CorruptExcluded);
 
-        // Explanations mirror the canonical order with evidence, no secrets.
         Assert.Equal(result.Ranked.Select(r => r.Candidate.DriverId), result.Explanations.Select(e => e.DriverId));
         Assert.Equal(new[] { 0, 1 }, result.Explanations.Select(e => e.Rank).ToArray());
         Assert.Equal(100, result.Explanations[0].DistanceMeters);
@@ -49,8 +48,6 @@ public sealed class ComputationTests
     [Fact]
     public void Compute_EmptyValidSet_IsNotTerminal()
     {
-        // No eligible candidates in scope is a diagnostic empty result.
-        // Terminal NO_DRIVER requires staged S0/S1/S2 exhaustion (future work).
         var result = MatchingComputation.Compute(Array.Empty<RawCandidate>(), 0, Policy, T0);
         Assert.Empty(result.Ranked);
         Assert.Empty(result.Explanations);

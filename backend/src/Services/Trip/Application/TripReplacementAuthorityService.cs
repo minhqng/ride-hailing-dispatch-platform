@@ -4,7 +4,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Application;
 
-// A-owned wire contract for the W11 replacement precheck. Property names are
+// Wire contract for the replacement precheck. Property names are
 // serialized with the web defaults used by both hosts; Matching posts exactly
 // its ReplacementRoundRequest shape and expects the same request echoed back.
 public sealed record TripReplacementAttempt(Guid TripId, int MatchingRound, int Ordinal,

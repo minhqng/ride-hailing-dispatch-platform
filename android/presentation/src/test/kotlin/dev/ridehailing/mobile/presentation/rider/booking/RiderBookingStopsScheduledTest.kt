@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** Multi-stop and scheduled-ride proofs for the production booking state holder. */
+/** Multi-stop and scheduled-ride tests for the production booking state holder. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RiderBookingStopsScheduledTest {
 

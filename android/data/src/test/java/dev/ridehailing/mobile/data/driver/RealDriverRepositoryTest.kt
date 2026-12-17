@@ -22,7 +22,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for the W05 Driver online/location seam against a real HTTP
+ * Repository tests for the Driver online/location seam against a real HTTP
  * stack. Uses MockWebServer with the production [HttpClientFactory], Retrofit
  * converter and [RealDriverRepository]; nothing under test is mocked. Scripted
  * envelopes mirror DriverEndpoints.cs codes verbatim.

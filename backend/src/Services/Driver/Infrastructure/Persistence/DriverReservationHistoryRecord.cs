@@ -1,10 +1,9 @@
 namespace Driver.Infrastructure.Persistence;
 
 /// <summary>
-/// Bounded release-reason vocabulary shared by the W7 history table CHECK
-/// and the <c>ReleaseDriverService</c> validation gate. The two must agree:
-/// any reason persisted here passed the service gate first, and the CHECK
-/// is defense-in-depth against out-of-band writers.
+/// Bounded release-reason vocabulary shared by the history table CHECK and the
+/// <c>ReleaseDriverService</c> validation gate. The two must agree; the CHECK is
+/// defense in depth against out-of-band writers.
 /// </summary>
 public static class DriverHistoryReasons
 {
@@ -25,34 +24,24 @@ public static class DriverHistoryReasons
     };
 
     /// <summary>
-    /// CHECK predicate fragment. Must enumerate <see cref="IsAllowed"/>
-    /// exactly; reviewed together with it.
+    /// CHECK predicate fragment. Must enumerate <see cref="IsAllowed"/> exactly.
     /// </summary>
     public const string CheckPredicate =
         "release_reason IS NULL OR release_reason IN ('released', 'rejected', 'expired', 'cancelled', 'rescue')";
 }
 
 /// <summary>
-/// One durable reservation identity record (B-W07 Slice 1).
+/// One durable reservation identity record.
 ///
-/// The FIRST successful <c>ReserveDriver</c> for a reservationId R inserts
-/// this row in the SAME Driver-local transaction that flips the driver to
-/// <c>RESERVED(R,T)</c>. The <c>reservation_id</c> primary key is the
-/// cross-generation defense: after <c>ReleaseDriver</c> clears the current
-/// row identity, R can never become a NEW reservation again — not on the
-/// same driver, not on another driver — because the PK still names its
-/// original <c>(driver_id, trip_id)</c> binding.
+/// The first successful <c>ReserveDriver</c> for a reservationId R inserts this row in the
+/// same Driver-local transaction that flips the driver to <c>RESERVED(R,T)</c>. The
+/// <c>reservation_id</c> primary key keeps R bound to its original <c>(driver_id, trip_id)</c>
+/// after <c>ReleaseDriver</c> clears the current row identity, so R can never become a new
+/// reservation again on any driver. D/T are never updated for an existing R; a release sets
+/// <c>released_at / release_reason</c> once and replays change nothing.
 ///
-/// Identity rule: <c>reservationId → exactly one original (D, T)</c>.
-/// D/T are never updated for an existing R. A release sets
-/// <c>released_at / release_reason</c> once; replayed releases change
-/// nothing.
-///
-/// No FK to <c>drivers</c> by design: this table is the immutable identity
-/// authority and must survive independently of driver-row lifecycle
-/// (drivers are never deleted, but history ordering must never depend on
-/// that). Referential shape is enforced by the owning services plus
-/// targeted PK lookups — never by a full scan.
+/// No FK to <c>drivers</c> by design: this table is the immutable identity authority and
+/// must not depend on driver-row lifecycle. Lookups are targeted PK reads, never scans.
 /// </summary>
 public sealed class DriverReservationHistoryRecord
 {

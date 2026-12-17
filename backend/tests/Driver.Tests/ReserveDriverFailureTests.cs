@@ -5,10 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Failure-semantics proofs (W6 §20, §22, §23): real DB outage degrades
-// without fabricating conflicts, ambiguous-commit recovery converges via
-// same-R replay, and post-commit projection failure never undoes an
-// authoritative success.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReserveDriverFailureTests
 {
@@ -52,11 +48,6 @@ public sealed class ReserveDriverFailureTests
     [Fact]
     public async Task AmbiguousCommit_ThenSameRetry_ConvergesToReplay()
     {
-        // Simulates the ambiguous window "Driver committed but the caller
-        // never observed success": a reservation is durable outside the
-        // caller's view. Retry of the SAME (D,T,R,expectedVersion) must
-        // inspect the authoritative row and converge to ReplaySuccess with
-        // no second increment — never a new reservation or a conflict.
         var options = _pg.PgOptions();
         const string driverId = "W6-FAIL-AMBIG";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
@@ -64,9 +55,6 @@ public sealed class ReserveDriverFailureTests
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
 
-        // The "lost" commit, applied out-of-band (what the caller could not
-        // observe). Same writes the service would have performed: driver row
-        // plus the REQUIRED W7 history row (valid migrated state).
         await using (var db = new DriverDbContext(options))
         {
             await db.Database.ExecuteSqlRawAsync(
@@ -95,9 +83,6 @@ public sealed class ReserveDriverFailureTests
     [Fact]
     public async Task ProjectionFailure_AfterCommit_KeepsAuthoritativeSuccess()
     {
-        // Redis/projection failure after a confirmed DB commit must NEVER
-        // undo the reservation, convert Reserved to conflict, or claim the
-        // driver remains AVAILABLE.
         var options = _pg.PgOptions();
         const string driverId = "W6-FAIL-PROJ";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);

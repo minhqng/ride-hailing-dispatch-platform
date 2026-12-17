@@ -6,7 +6,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 
 /**
- * Presentation proofs for the Rider-visible Pickup PIN (A-W12-M07, RHI-029).
+ * Presentation tests for the Rider-visible Pickup PIN.
  * No device, network or ViewModel dependency: the grouping/content-description
  * contract and the state gate are pure functions.
  */

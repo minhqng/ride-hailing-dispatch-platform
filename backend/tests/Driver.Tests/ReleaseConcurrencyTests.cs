@@ -4,11 +4,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL release-concurrency proofs (§§20, 22, 23): ABA
-// stale-release fencing, Release-vs-Reserve both orderings, dual-release
-// exactly-once, and cross-driver same-trip with history. Every scenario
-// repeats 3 controlled times with fresh identities; the final DB
-// (driver row + history row) is the oracle. No sleeps, no blind retries.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class ReleaseConcurrencyTests
 {
@@ -63,10 +58,6 @@ public sealed class ReleaseConcurrencyTests
     [Fact]
     public async Task AbaStaleRelease_NeverFreesNewerReservation()
     {
-        // D RESERVED(R1,T1) at v → release R1 → reserve R2/T2 → late
-        // Release(R1,T1). Final: RESERVED(R2,T2) at R2's version, R2 history
-        // active, R1 history released. No resurrection, no compensation via
-        // driverId alone.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -109,10 +100,6 @@ public sealed class ReleaseConcurrencyTests
     [Fact]
     public async Task ReleaseVsReserve_BothOrders_LegalFinalState()
     {
-        // From D RESERVED(R1) at v: A=Release(R1), B=Reserve(R2, expected v).
-        // Reserve-first → B conflicts on R1, A releases. Release-first → B
-        // sees AVAILABLE v+1 and version-conflicts. No double owner, no lost
-        // increment, no stale release of R2.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -174,10 +161,6 @@ public sealed class ReleaseConcurrencyTests
     [Fact]
     public async Task DualRelease_SingleTransition_BothObserveCompatibleOutcome()
     {
-        // Two concurrent Release(D,T1,R1) against current R1: one state
-        // transition, one increment, one history completion; the pair is
-        // exactly {Released, ReplayAlreadyReleased} — never two mutations,
-        // never a 23505 converted into false success.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -220,9 +203,6 @@ public sealed class ReleaseConcurrencyTests
     [Fact]
     public async Task TwoDrivers_SameTrip_ExactlyOneOwner_WithHistory()
     {
-        // W6 active-trip uniqueness preserved with the history write in the
-        // path: exactly one winner, one history row for the trip, the loser
-        // row clean and history-free (loser tx rolled back whole).
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -278,9 +258,6 @@ public sealed class ReleaseConcurrencyTests
     [Fact]
     public async Task TwoDrivers_SameReservation_HistoryArbiter_ExactlyOneOwner()
     {
-        // P12 race form: concurrent same-R on distinct drivers. The history
-        // PK arbitrates; the loser rolls back whole (driver row untouched,
-        // no history for its attempt) with the stable unique token.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();

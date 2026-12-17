@@ -3,17 +3,15 @@ using Trip.Domain.Pricing;
 
 namespace Trip.Domain;
 
-// Frozen fare attached to a Trip by Trip policy (docs/00 §2.2, §4.3; docs/01 §1.1).
+// Frozen fare attached to a Trip by Trip policy.
 //
 // Canonical facts: the snapshot is owned/frozen by Trip policy, becomes the
 // canonical fare basis for the Trip after freeze, never mutates afterwards,
 // and Ride Rescue later preserves the same snapshot. Pricing is deterministic
 // for the same price version/table, route metrics and commercial inputs.
 //
-// Representation is an IMPLEMENTATION DECISION (canonical docs freeze no final
-// formula or currency system): integer minor units avoid float/double money
-// error and map exactly to PostgreSQL bigint. The VND baseline follows the
-// existing executable TripSnapshot fixtures, not a canonical currency freeze.
+// Money is stored as integer minor units to avoid float/double error and map exactly to
+// PostgreSQL bigint. VND is the baseline currency.
 //
 // Legacy rows created before p1-v1 carry only AmountMinor/Currency/
 // PriceVersion/FrozenAt. All breakdown fields default to zero and

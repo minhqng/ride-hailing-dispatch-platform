@@ -3,11 +3,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// W11 Ride Rescue domain contract (docs/01 §4.5 RHI-026/027/028, §6.9;
-// docs/05A §15.4 A-W11-M01..M08). Pure domain: no Docker, no EF, no web host.
-// Every assertion covers observable authority: same Trip/fare, superseded
-// assignment retained, round advance only on conclusive cleanup, one rescue
-// cycle, and no mutation on rejection.
 public sealed class TripRescueDomainTests
 {
     private static readonly DateTime T0 = new(2026, 10, 25, 8, 0, 0, DateTimeKind.Utc);
@@ -202,7 +197,6 @@ public sealed class TripRescueDomainTests
         Assert.Equal(fareVersion, t.Fare.PriceVersion);
         Assert.Equal(fareFrozenAt, t.Fare.FrozenAt);
 
-        // Duplicate conclusive evidence is a safe no-op.
         var version = t.Version;
         Assert.False(t.ConcludeRescueRelease(DriverA, ResA, 0, At(6)));
         Assert.Equal(version, t.Version);

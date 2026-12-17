@@ -8,10 +8,8 @@ public enum MatchingPassKind { NoWork, Progressed, Waiting, Terminal, Faulted }
 public sealed record MatchingPassOutcome(MatchingPassKind Kind, string Reason, int Starts = 0);
 
 /// <summary>
-/// One bounded, explicitly invoked pass over a durable progressive round.
-/// Every step is an existing Matching-local operation or authority call; the
-/// runner adds no state and can be re-entered after a crash. Claims, round
-/// revision checks and Trip/Driver fences remain the safety authorities.
+/// One bounded pass over a durable progressive round. Every step is an existing Matching-local
+/// operation or authority call; the runner adds no state and can be re-entered after a crash.
 /// </summary>
 public sealed class MatchingWorkflowRunner(
     ProgressiveMatchingService workflow,
@@ -124,8 +122,7 @@ public sealed class MatchingWorkflowRunner(
                     case AttemptExecutionKind.Reserved:
                         return new(MatchingPassKind.Progressed, "reserved", starts);
                     case AttemptExecutionKind.LocalState:
-                        // A concurrent worker owns the claim; re-read and let
-                        // the durable ledger decide, but never spin a pass.
+                        // A concurrent worker owns the claim; re-read the ledger, never spin.
                         if (++localStateChurn > 3)
                             return new(MatchingPassKind.Waiting, "local-state-churn", starts);
                         continue;

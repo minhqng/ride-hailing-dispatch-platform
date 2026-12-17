@@ -6,7 +6,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Application;
 
-// W11 Ride Rescue command. The authenticated Driver reports that they cannot
+// Ride Rescue command. The authenticated Driver reports that they cannot
 // pick up the current Rider. The Trip stays the SAME Trip and keeps its frozen
 // FareSnapshot; only the current assignment becomes superseded.
 //
@@ -21,7 +21,7 @@ namespace Trip.Application;
 // command identity: (tripId, authenticated driverId, reservationId,
 // matchingRound, optional expected trip version). The canonical current
 // assignment is always read from the locked Trip row and must match every
-// supplied identity (docs/01 §1.4: a bare driverId is not sufficient).
+// supplied identity (a bare driverId is not sufficient).
 public enum RescueTripStatus
 {
     Applied, Replay, NotFound, Invalid, Rejected, LimitReached, VersionConflict, Unknown

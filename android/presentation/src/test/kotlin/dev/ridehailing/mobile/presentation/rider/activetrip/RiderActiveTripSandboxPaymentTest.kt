@@ -21,7 +21,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ViewModel proofs for the internal mock PSP flow: start → poll → PAID
+ * ViewModel tests for the internal mock PSP flow: start → poll → PAID
  * refreshes the canonical Trip, while CANCELLED/EXPIRED and the 5-minute local
  * window stop polling without ever claiming money moved.
  */

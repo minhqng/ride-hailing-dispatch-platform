@@ -10,7 +10,7 @@ public interface IIsolatedRelayPublisher : IAsyncDisposable
     Task<PublishOutcome> PublishAsync(MessageEnvelopeV1<JsonElement> message, CancellationToken ct);
 }
 
-/// <summary>Serialized B-only transport; no topology declarations or default credentials.</summary>
+/// <summary>Serialized relay transport; no topology declarations or default credentials.</summary>
 public sealed class IsolatedRelayPublisher : IIsolatedRelayPublisher
 {
     private readonly IsolatedRelayOptions options;

@@ -26,11 +26,6 @@ using TripSvc::Trip.Infrastructure.Persistence;
 
 namespace DriverMatching.Integration;
 
-/// <summary>
-/// Real Trip outbox -> RabbitMQ -> Matching cancellation consumer -> PostgreSQL
-/// proof for a round admitted before the executor was disabled. It is the
-/// exact #95 scenario: the round is PROCESSING with no attempts.
-/// </summary>
 public sealed class MatchingCancellationProductionFixture : IAsyncLifetime
 {
     private const string Issuer = "cancel-e2e-issuer";

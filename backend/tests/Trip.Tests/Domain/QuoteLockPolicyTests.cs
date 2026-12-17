@@ -4,8 +4,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Domain;
 
-// Quote-lock redemption proofs: owner/expiry/tier/payment/promo/route/version
-// and amount consistency. No DB/web is required.
 public sealed class QuoteLockPolicyTests
 {
     private static readonly DateTime Now = PricingTestData.At.AddMinutes(1);

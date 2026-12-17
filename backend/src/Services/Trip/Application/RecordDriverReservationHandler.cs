@@ -57,7 +57,7 @@ public sealed class RecordDriverReservationHandler(DbContextOptions<TripDbContex
 
             trip!.RecordDriverReservation(command.DriverId, command.ReservationId,
                 command.MatchingRound, nowUtc);
-            // W12 challenge is created atomically with the assignment: the row
+            // The pickup challenge is created atomically with the assignment: the row
             // and the Trip pointer are staged in the same SaveChanges.
             var challenge = PickupChallengeFactory.Create(trip, nowUtc, _protector);
             trip.AttachPickupChallenge(challenge.ChallengeId);

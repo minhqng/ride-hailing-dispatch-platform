@@ -1,4 +1,4 @@
-# TỚI v2 demo data - scoped reset for the local integration stack.
+# TỚI demo data - scoped reset for the local integration stack.
 #
 # Resets ONLY the demo subjects rider-demo and driver-demo. It never touches
 # other riders/drivers and never changes schema. Scope:
@@ -22,7 +22,7 @@
 #   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -Confirm
 #   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -Force
 #   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -DriverId driver-demo -RiderSubject rider-demo -Confirm
-#   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -ProjectName ride-hailing-mobile-integration -WslDistro CodexDocker -Force
+#   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -ProjectName ride-hailing-mobile-integration -WslDistro Ubuntu-24.04 -Force
 #   pwsh -NoProfile -File scripts/demo/reset-demo.ps1 -PostgresContainer <container-id> -Confirm
 #
 # Requires Docker (preferably through WSL, like the bootstrap) and psql in the
@@ -33,7 +33,7 @@ param(
     [string]$DriverId = 'driver-demo',
     [string]$RiderSubject = 'rider-demo',
     [string]$ProjectName = 'ride-hailing-mobile-integration',
-    [string]$WslDistro = 'CodexDocker',
+    [string]$WslDistro = 'Ubuntu-24.04',
     [string]$PostgresContainer = '',
     [switch]$Force
 )

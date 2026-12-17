@@ -3,7 +3,7 @@ package dev.ridehailing.mobile.presentation.driver.trip
 import dev.ridehailing.mobile.domain.trip.PickupVerificationState
 
 /**
- * Presentation mapping for the canonical pickup verification states (D-W12-04).
+ * Presentation mapping for the canonical pickup verification states.
  *
  * These labels are reachable only from typed server outcomes produced by the
  * authenticated verify transport. The screen never invents a verified state.

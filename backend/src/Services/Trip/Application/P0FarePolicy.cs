@@ -6,11 +6,10 @@ namespace Trip.Application;
 // PricingEngine/PricingTable p1-v1; this class remains only so old fixtures
 // and persisted p0-v1 snapshots keep a frozen, testable definition.
 //
-// Deterministic P0 fare policy for CreateRide (IMPLEMENTATION DECISION).
+// Deterministic P0 fare policy for CreateRide.
 //
-// Canonical constraints (docs/00 §3.6, docs/01 §1.1): server-owned,
-// deterministic/simple, no surge, frozen into Trip. The exact formula is NOT
-// frozen by canonical docs, so this file freezes the implementation baseline:
+// Constraints: server-owned, deterministic/simple, no surge, frozen into Trip.
+// The formula below is the implementation baseline:
 //
 //   policy  = "p0-v1" (MOTORBIKE), "p0-v1-car", "p0-v1-large-car"
 //   currency = "VND" (matches existing TripSnapshot fixtures; not canonical)

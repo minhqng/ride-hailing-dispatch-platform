@@ -24,7 +24,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * A-W12 PIN lifecycle proofs for [RiderActiveTripViewModel]:
+ * PIN lifecycle tests for [RiderActiveTripViewModel]:
  * read only for the current assignment, clear on assignment/round/state
  * changes, fail closed to Unavailable, and refetch only on explicit refresh.
  */

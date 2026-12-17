@@ -8,11 +8,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Production composition proofs against the REAL Driver host: with a valid
-// DriverDatabase connection string the reservation graph resolves
-// (service + clock + status-only projection), readiness is healthy, and startup
-// performs no auto-migration. Configuration only via factory settings — no
-// process-global environment mutation.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverHostTests
 {
@@ -54,9 +49,6 @@ public sealed class DriverHostTests
     [Fact]
     public async Task HostBoot_PerformsNoAutoMigration()
     {
-        // Fresh database the host never migrates: boot the REAL host against
-        // it, then prove the schema is still absent. Production schema
-        // application stays a deployment/test responsibility.
         var dbName = "w6noautomig" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
@@ -85,9 +77,6 @@ public sealed class DriverHostTests
     [Fact]
     public async Task HostResolvedService_ReservesEndToEnd()
     {
-        // The host-resolved service (not a manually constructed one) drives
-        // a real reservation: proves the W5 failure mode (service only
-        // tests can instantiate) is not repeated.
         var options = new DbContextOptionsBuilder<DriverDbContext>()
             .UseNpgsql(_pg.ConnectionString)
             .Options;

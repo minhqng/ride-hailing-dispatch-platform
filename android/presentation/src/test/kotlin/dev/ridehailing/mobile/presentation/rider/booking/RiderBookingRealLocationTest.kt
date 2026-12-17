@@ -25,7 +25,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Production rider flow proofs with fake location and geocoder seams:
+ * Production rider flow tests with fake location and geocoder seams:
  * real GPS coordinates reach CreateRide, permission/provider failures are
  * explicit, and destination search renders results/empty/error/retry without
  * any curated fallback.

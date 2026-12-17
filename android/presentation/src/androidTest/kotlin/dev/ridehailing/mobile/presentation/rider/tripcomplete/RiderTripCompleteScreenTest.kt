@@ -15,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Post-trip rating surface proofs:
+ * Post-trip rating surface tests:
  * - the Driver card shows the canonical profile name, never the placeholder;
  * - a loaded receipt with zero ratings says "Chưa có đánh giá";
  * - a receipt still loading says "Đang cập nhật" instead;

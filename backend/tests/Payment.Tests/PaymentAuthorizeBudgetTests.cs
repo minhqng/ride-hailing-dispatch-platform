@@ -5,11 +5,6 @@ using Testcontainers.PostgreSql;
 
 namespace Payment.Tests;
 
-/// <summary>
-/// Leader-owned proof for C-W06 F-02: Authorize explicit RetryAsync must be bounded.
-/// Mirrors Capture_retry_budget_survives_restart_and_concurrent_retries.
-/// RED on pre-repair code (Authorizing loops forever), GREEN after fix.
-/// </summary>
 public sealed class PaymentAuthorizeBudgetTests(PaymentFixture fixture) : IClassFixture<PaymentFixture>
 {
     [Theory]

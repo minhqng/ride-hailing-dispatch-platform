@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure-JVM proofs for the driver guidance math: remaining distance along the
+ * Pure-JVM tests for the driver guidance math: remaining distance along the
  * routed polyline, ETA (duration share + 20 km/h fallback), and maneuver
  * detection. No Android types are involved, so these run on the local JVM.
  */

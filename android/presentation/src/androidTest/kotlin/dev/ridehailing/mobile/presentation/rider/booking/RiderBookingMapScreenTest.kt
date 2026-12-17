@@ -19,20 +19,19 @@ import org.junit.Test
 import org.junit.Assert.assertTrue
 
 /**
- * Instrumented Compose proofs for the deterministic parts of the W14 map-first
+ * Instrumented Compose tests for the deterministic parts of the map-first
  * Rider Booking surface.
  *
- * Deliberate split (docs/03 verification discipline):
- *
+ * Deliberate split:
  * 1. Screen-level contracts (this class) run with the map region in its
  *    unavailable state — fully deterministic, no network, no tile dependency.
- *    They prove header copy, selection chips, journey summary, CTA gating and
+ *    They verify header copy, selection chips, journey summary, CTA gating and
  *    the manual-entry fallback.
  *
  * 2. The REAL map (native MapLibre rendering actual OpenFreeMap tiles, tap →
- *    GeoPoint) is proven on-device through [RiderBookingMapHarnessActivity]
+ *    GeoPoint) is verified on-device through [RiderBookingMapHarnessActivity]
  *    (debug source set) with captured screenshots; public tile services are
- *    never a required dependency of the automated suite (docs/03; W14 §10.3).
+ *    never a required dependency of the automated suite.
  *
  * The [RideMapReadiness] override is the documented test seam of
  * [MapFirstBookingForm]; production callers never pass it.
@@ -237,8 +236,8 @@ class RiderBookingMapScreenTest {
 
     @Test
     fun mapFirst_errorAndNetworkStates_keepCanonicalSemantics_withoutMapCrash() {
-        // The other canonical states keep their rendering; this documents the
-        // W13 handoff boundary: map integration is Editing-only and must not
+        // The other canonical states keep their rendering; this documents that
+        // map integration is Editing-only and must not
         // alter submit/recovery semantics.
         composeTestRule.setContent {
             RideHailingTheme {

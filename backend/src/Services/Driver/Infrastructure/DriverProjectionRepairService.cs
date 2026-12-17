@@ -6,20 +6,15 @@ using StackExchange.Redis;
 namespace Driver.Infrastructure;
 
 /// <summary>
-/// Rebuilds the derived Redis projection from PostgreSQL truth (B-W04-06).
+/// Rebuilds the derived Redis projection from PostgreSQL truth.
 ///
-/// PostgreSQL is authoritative; Redis is a rebuildable projection. A Redis
-/// restart, flush or a degraded live write can leave the candidate GEO set
-/// (`driver:candidates`) or a driver metadata hash missing while the Driver
-/// row still says AVAILABLE, which makes matching silently see no candidates.
-///
-/// This service runs once shortly after startup and then periodically. It
-/// compares each dispatchable row with its projection and rebuilds only the
-/// rows that disagree with PostgreSQL. It never invents state: status,
-/// version, coordinates and session epoch all come from the authoritative row,
-/// and a location older than <see cref="LocationFreshness"/> is never indexed
-/// as a candidate (fail-closed: no false candidate). The live location path
-/// keeps ownership of every row whose projection already agrees.
+/// A Redis restart, flush or degraded live write can leave the candidate GEO set
+/// (`driver:candidates`) or a driver metadata hash missing while the Driver row still says
+/// AVAILABLE, so matching would silently see no candidates. This service runs shortly after
+/// startup and then periodically, rebuilding only rows that disagree with PostgreSQL. It
+/// never invents state: status, version, coordinates and session epoch come from the
+/// authoritative row, and a location older than <see cref="LocationFreshness"/> is never
+/// indexed (fail-closed). The live location path keeps every row whose projection agrees.
 /// </summary>
 public sealed class DriverProjectionRepairService(
     IServiceScopeFactory scopes,

@@ -5,11 +5,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-/// <summary>
-/// A PostgreSQL backend loss while COMMIT is executing is intentionally
-/// non-conclusive. The deferred trigger supplies a database-visible commit
-/// gate; no timer is used to guess where the application is in its command.
-/// </summary>
 [Collection(DriverPostgresCollection.Name)]
 public sealed class CommitOutcomeAmbiguityTests
 {

@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Trip.Infrastructure.Persistence;
 
 // Trip-specific committed-state reader for exception-path CreateRide
-// reconciliation (RHI-006 Ghost Replay repair).
+// reconciliation.
 //
 // Every read runs on a FRESH TripDbContext built from the same configured
 // DbContextOptions, never on the failed request context. Under the default

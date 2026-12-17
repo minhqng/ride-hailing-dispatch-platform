@@ -21,11 +21,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// Integration proof using real Trip cancellation, durable PostgreSQL claims,
-// and Development-only Driver/Payment HTTP adapters. Tests verify owned
-// database effects and replay safety. Production service identity and
-// transport contracts remain external dependencies; the test-only bearer
-// scheme does not supply production authorization evidence.
 [Collection(TripCleanupE2ECollection.Name)]
 public sealed class TripCleanupE2ETests : IAsyncLifetime
 {
@@ -103,11 +98,6 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
         var cancel = await CancelRideAsync(cleanup.Client, tripId, previewRider(tripId), expectedVersion: 2);
         Assert.Equal(HttpStatusCode.OK, cancel);
 
-        // Tamper the identity: the obligation now points at a reservation
-        // this driver never held, while the cancellation's legitimate release
-        // obligation (drained exactly once by the first E2E test) is removed
-        // so this pump isolates exactly the tampered row. The Driver fence
-        // must reject it loudly.
         var wrongReservation = Guid.NewGuid();
         await InsertReleaseIntentAsync(cleanup, tripId, wrongReservation, driverId);
         await DeleteIntentAsync(cleanup, tripId, reservationId);
@@ -177,9 +167,6 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
         var cancel = await CancelRideAsync(cleanup.Client, tripId, previewRider(tripId), expectedVersion: 4);
         Assert.Equal(HttpStatusCode.OK, cancel);
 
-        // The real cancellation persisted BOTH obligations; one pump drains
-        // them through the real Driver release fence AND the real Payment
-        // simulator and settles both obligations terminally.
         var summary = await PumpCleanupAsync(
             cleanup, driverAuthority: RealDriverAuthority(), paymentAuthority: RealPaymentAuthority());
         Assert.Equal(new TripCleanupDrainSummary(2, 2, 0, 0), summary);
@@ -237,9 +224,6 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
         // No payment operation minted, no driver release performed.
         Assert.Equal(0, await CountPaymentOperationsAsync(ghostKey, VoidKeyFor(ghostKey)));
         Assert.Equal(DriverRowStatuses.Reserved, (await DriverRowAsync(driverId))!.Status);
-        // The paired ReleaseReservation obligation stays pending (this pump
-        // has no driver transport): visible pending work, never silently
-        // skipped, never fabricated into completion.
         Assert.Equal((int)TripCleanupExecutionState.Pending,
             (await LoadIntentRowAsync(cleanup, tripId, ReleaseKind, reservationId))!.ExecutorState);
     }
@@ -517,12 +501,6 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
         return response.StatusCode;
     }
 
-    // Per-test disposable Trip production entrypoint with the cleanup
-    // section enabled. Host settings travel via UseSetting: Program's
-    // startup-time branching (Cleanup:Enabled, the owned connection string)
-    // evaluates the HostConfiguration, not later web-level config sources.
-    // Disable the scheduled instance and explicitly pump the real executor:
-    // BackgroundService's asynchronous startup otherwise races cancellation.
     private async Task<HostedCleanup> StartCleanupConfiguredTripHostAsync(Guid tripId, bool enableScheduler = false)
     {
         var baseFactory = new TripApiFactory();
@@ -605,11 +583,6 @@ public sealed class TripCleanupE2ETests : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    /// <summary>
-    /// Seeds a reserved trip through the REAL domain aggregate and repository
-    /// (public production path), including full authority columns for the
-    /// cancellation mapper.
-    /// </summary>
     private async Task SeedReservedTripAsync(
         Guid tripId, string driverId, Guid reservationId,
         bool paymentAuthorized, string? paymentOperationKey)

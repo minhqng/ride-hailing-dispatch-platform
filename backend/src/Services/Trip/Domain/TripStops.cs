@@ -1,6 +1,6 @@
 namespace Trip.Domain;
 
-// Ordered intermediate stops for one ride. P0 permits at most two; the route
+// Ordered intermediate stops for one ride. At most two are permitted; the route
 // is always pickup -> stops (in request order) -> dropoff. Stops are
 // coordinates only: names/place ids/geocoding belong to a later contract.
 public static class TripStops

@@ -8,8 +8,6 @@ using StackExchange.Redis;
 
 namespace Driver.Tests.Integration;
 
-// HTTP proofs for the Trip-only Driver profile read. Only configured columns
-// are returned; unknown drivers and empty profiles stay 404 envelopes.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverProfileApiTests : IAsyncLifetime
 {

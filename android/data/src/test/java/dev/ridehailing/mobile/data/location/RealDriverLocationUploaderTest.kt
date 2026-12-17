@@ -22,7 +22,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Uploader proofs for the W05 telemetry seam against a real HTTP stack.
+ * Uploader tests for the telemetry seam against a real HTTP stack.
  * Uses MockWebServer with the production converter and [RealDriverLocationUploader];
  * only the coroutine scope is test-controlled. Samples are never claimed delivered
  * without a 2xx response, and failures retain the sample for retry.

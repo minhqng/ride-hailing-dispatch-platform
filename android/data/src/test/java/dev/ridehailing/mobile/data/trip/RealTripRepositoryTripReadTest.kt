@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Repository proofs for the A-W05 canonical read path
+ * Repository tests for the canonical read path
  * (GET /rides/{tripId}) against a real HTTP stack.
  *
  * Uses MockWebServer with the production [HttpClientFactory], Retrofit

@@ -3,11 +3,11 @@ package dev.ridehailing.mobile.presentation.navigation
 import kotlinx.serialization.Serializable
 
 /**
- * Type-safe navigation routes for Member D mobile platform (D-W02-01, docs/05D §6.3).
+ * Type-safe navigation routes for the mobile app.
  *
  * Rules:
  * - Graph roots and argumentless destinations are modeled as @Serializable data objects.
- * - Destinations with identity carry primitive stable IDs only (ARCH-RH-006).
+ * - Destinations with identity carry primitive stable IDs only.
  * - Never pass mutable aggregate domain entities (Trip, Driver, authoritative snapshots).
  */
 
@@ -21,7 +21,7 @@ data object RiderGraph
 @Serializable
 data object DriverGraph
 
-// Screen Destinations (docs/05D §6.3 D-W02-01)
+// Screen Destinations
 @Serializable
 data object Login
 

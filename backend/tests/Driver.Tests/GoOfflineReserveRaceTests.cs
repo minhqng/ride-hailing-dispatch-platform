@@ -4,9 +4,6 @@ using Npgsql;
 
 namespace Driver.Tests;
 
-// Real-PostgreSQL GoOffline-vs-Reserve arbitration (B-W07-01, docs/01
-// §6.5): both orders via deterministic lock gates plus true races ×3. One
-// legal transition wins; the other conflicts. Final DB is the oracle.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class GoOfflineReserveRaceTests
 {
@@ -79,9 +76,6 @@ public sealed class GoOfflineReserveRaceTests
     [Fact]
     public async Task GoOfflineWinsFirst_ReserveConflicts_NoHistoryNoOwnership()
     {
-        // Deterministic gate: holder commits OFFLINE v+1 while the production
-        // Reserve path waits in FOR UPDATE. Reserve must observe the
-        // post-commit row and conflict — never steal, never write history.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -123,10 +117,6 @@ public sealed class GoOfflineReserveRaceTests
     [Fact]
     public async Task ReserveWinsFirst_GoOfflineConflicts_NoDetach()
     {
-        // Mirror gate: holder commits RESERVED(R,T) + REQUIRED history while
-        // the production GoOffline path waits. GoOffline must observe the
-        // post-commit row and refuse — no detachment, no release, no second
-        // increment.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
@@ -181,9 +171,6 @@ public sealed class GoOfflineReserveRaceTests
     [Fact]
     public async Task TrueRace_ExactlyOneWinner_LegalLoser()
     {
-        // Undetermined timing, determined legality: one winner at v+1, the
-        // loser a canonical conflict with no side write. Independent service
-        // instances (independent DbContexts/connections) per actor.
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();

@@ -2,7 +2,7 @@ package dev.ridehailing.mobile.presentation.platform.notification
 
 /**
  * Minimal routing hint parsed from an untrusted notification data payload
- * (D-W08-03, docs/05D §2.9, docs/02 §9.1).
+ *.
  *
  * The hint carries routing identity only. It never carries business authority,
  * current Trip/Driver state, assignment, payment outcome or Pickup PIN.

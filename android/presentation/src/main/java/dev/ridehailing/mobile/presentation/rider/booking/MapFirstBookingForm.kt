@@ -123,7 +123,7 @@ import dev.ridehailing.mobile.presentation.toi.rememberToiSheetState
  * - Promo copy is neutral unless a real promo code has been applied; a discount
  *   amount is shown only from the server pricing snapshot.
  *
- * Behaviour preserved from the production CreateRide slice:
+ * Behaviour carried over from the CreateRide form:
  * - Real GPS pickup, permission handling, real OSM destination search.
  * - Map tap selection of pickup/dropoff and manual coordinate fallback.
  * - Quote loading/error/expiry/refresh, tier/payment/promo actions and the

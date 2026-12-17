@@ -8,7 +8,7 @@ public enum CancellationActor
 }
 
 // Pure cancellation-fee policy. Trip has no persisted cancellation timestamp
-// or driver-entered fee in this slice, so the policy is implemented and
+// or driver-entered fee yet, so the policy is implemented and
 // tested but deliberately NOT wired to the cancel endpoint. Future lifecycle
 // work supplies the wait duration and actor; no current endpoint fabricates
 // them.

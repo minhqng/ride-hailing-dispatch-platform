@@ -3,7 +3,6 @@ using Xunit;
 
 namespace Trip.Tests.Domain;
 
-// Pure unit proofs for logical request identity (no DB, no web).
 public sealed class FingerprintTests
 {
     [Fact]

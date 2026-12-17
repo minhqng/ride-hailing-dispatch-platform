@@ -8,9 +8,6 @@ using StackExchange.Redis;
 
 namespace Driver.Tests.Integration;
 
-// HTTP proofs for the Trip-only current-location read. The Driver row is the
-// only oracle; the endpoint is read-only and every missing location is a 404
-// envelope, never a default coordinate.
 [Collection(DriverPostgresCollection.Name)]
 public sealed class DriverLocationApiTests : IAsyncLifetime
 {

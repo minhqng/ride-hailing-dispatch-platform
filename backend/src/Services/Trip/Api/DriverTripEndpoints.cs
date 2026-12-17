@@ -84,7 +84,7 @@ public static class DriverTripEndpoints
             var now = DateTime.UtcNow;
             if (start)
             {
-                // Canonical Start guard (docs/06 §7.3 #3): the domain accepts
+                // Canonical Start guard: the domain accepts
                 // READY_TO_START or a payment-authorized DRIVER_ARRIVED (the
                 // authorize-before-arrival ordering), so the endpoint guard
                 // must accept both. Payment authorization, assignment and
@@ -92,7 +92,7 @@ public static class DriverTripEndpoints
                 if (trip.State is not (TripState.ReadyToStart or TripState.DriverArrived) ||
                     !trip.IsPaymentAuthorized || assignment.Status != "RESERVED")
                     return Error(h, 409, "START_CONFLICT", RetryDirectives.RefreshResource);
-                // W12 server guard: the current challenge must be VERIFIED and
+                // Server guard: the current challenge must be VERIFIED and
                 // still bound to this exact assignment. No request field or
                 // client claim can substitute for the durable row.
                 if (!await pickup.IsCurrentVerifiedAsync(row, now, ct))

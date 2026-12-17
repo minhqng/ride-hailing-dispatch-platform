@@ -36,7 +36,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Production-facing GoOnline gate proofs.
+ * Production-facing GoOnline gate tests.
  *
  * The device failure was a dead orange button: permission/location-service
  * state had never been synced, so [DriverHomeUiState.Content.canGoOnline] was
@@ -132,7 +132,7 @@ class DriverHomeGoOnlineGateTest {
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
-    // 1. Blocker projection names every missing prerequisite distinctly.
+    // Blocker projection names every missing prerequisite distinctly.
     @Test
     fun `gate reports the exact missing prerequisite`() {
         val offline = offlineState()

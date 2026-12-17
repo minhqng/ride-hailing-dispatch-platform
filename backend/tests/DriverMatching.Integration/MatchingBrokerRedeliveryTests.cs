@@ -15,12 +15,6 @@ using Testcontainers.PostgreSql;
 
 namespace DriverMatching.Integration;
 
-/// <summary>
-/// W14 broker-failure identity evidence: the production ordinary-intake
-/// handler commits to real PostgreSQL, its transport dies before ACK, and the
-/// real broker redelivers the same message. The replay must keep exactly one
-/// receipt/input/round and must not mint reservation identity.
-/// </summary>
 public sealed class MatchingBrokerRedeliveryTests : IAsyncLifetime
 {
     private const string BrokerUser = "w14_redelivery";

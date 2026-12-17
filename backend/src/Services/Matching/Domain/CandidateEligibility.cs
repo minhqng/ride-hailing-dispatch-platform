@@ -1,8 +1,8 @@
 namespace Matching.Domain;
 
 /// <summary>
-/// Eligibility verdict for one candidate (B-W05-02). Ranking may only score
-/// <see cref="Eligible"/> candidates (01 §7.1; RHI-016).
+/// Eligibility verdict for one candidate. Ranking only scores <see cref="Eligible"/>
+/// candidates.
 /// </summary>
 public enum EligibilityOutcome
 {
@@ -16,14 +16,12 @@ public enum EligibilityOutcome
 }
 
 /// <summary>
-/// Pure eligibility predicates (B-W05-02). Filter BEFORE ranking; a high
-/// score can never make an ineligible driver reservable.
+/// Pure eligibility predicates. Filter before ranking; a high score never makes an ineligible
+/// driver reservable.
 ///
-/// Fail-closed rules: missing/invalid version is excluded (versions are never
-/// invented); a location timestamp after <paramref name="evaluatedAtUtc"/>
-/// is excluded (no clock-skew subsystem exists — a device-ahead sample costs
-/// efficiency only, never freshness trust); unknown capability fails against
-/// a required capability.
+/// Fail-closed: a missing/invalid version is excluded (never invented); a location timestamp
+/// after <paramref name="evaluatedAtUtc"/> is excluded; unknown capability fails against a
+/// required capability.
 /// </summary>
 public static class CandidateEligibility
 {

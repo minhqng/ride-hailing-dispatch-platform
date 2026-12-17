@@ -7,58 +7,25 @@ using Npgsql;
 namespace Matching.Application;
 
 /// <summary>
-/// W7 U1 Matching-local durable attempt-state foundation (B-W07-04/05/08
-/// local prerequisites). Driver-independent: no Driver HTTP, no Trip DB, no
-/// transport, no scheduler, no reconciler, no broker. Owns ONLY the
-/// Matching-local claim and uncertainty primitives inside the Matching
-/// database.
+/// Matching-local durable attempt claim and uncertainty primitives. Touches only the Matching
+/// database: no Driver HTTP, no Trip DB, no broker.
 ///
-/// Algorithm (docs/01 §6.3 local half, §3.6):
-/// <code>
-/// BEGIN READ COMMITTED
-/// SELECT matching_rounds row WHERE trip_id = T AND matching_round = M FOR UPDATE
-/// verify round exists and status = 'PROCESSING'
-/// load all attempts for (T, M) ORDER BY ordinal (dense 0..N-1, else loud)
-/// verify target ordinal exists and is READY (else AlreadyClaimed/InvalidTransition)
-/// verify no IN_FLIGHT attempt exists (else BlockedByActiveAttempt)
-/// verify no UNKNOWN attempt exists (else BlockedByUncertainAttempt)
-/// verify no RESERVED attempt exists (else BlockedByConfirmedWinner)
-/// verify every earlier ordinal is REJECTED (else PredecessorNotConclusivelyRejected)
-/// UPDATE matching_attempts SET status='IN_FLIGHT', updated_at=now
-///   WHERE trip_id=T AND matching_round=M AND ordinal=N AND status='READY'
-/// require affected == 1 (else loud)
-/// COMMIT
-/// </code>
+/// Claim (<c>READY → IN_FLIGHT</c>), all in one READ COMMITTED transaction:
+/// lock the round row (<c>FOR UPDATE</c>) and require status PROCESSING; load the attempts
+/// ordered by ordinal; require the target to be READY; require no IN_FLIGHT, UNKNOWN or RESERVED
+/// attempt in the round; require every earlier ordinal to be REJECTED; then a fenced UPDATE
+/// that must affect exactly one row.
 ///
-/// Uncertainty (<c>MarkUnknownAsync</c>) uses the SAME round-row lock ordering:
-/// <code>
-/// BEGIN READ COMMITTED
-/// SELECT round FOR UPDATE; verify PROCESSING
-/// load target attempt; verify reservation identity
-/// IN_FLIGHT + same R → UPDATE to UNKNOWN (exactly once)
-/// UNKNOWN + same R → idempotent no-op (no write)
-/// wrong R → ReservationMismatch (no mutation)
-/// READY → InvalidTransition (never direct READY→UNKNOWN)
-/// RESERVED/REJECTED → InvalidTransition (never downgraded)
-/// COMMIT/ROLLBACK accordingly
-/// </code>
+/// Uncertainty (<c>MarkUnknownAsync</c>) uses the same lock order: IN_FLIGHT with the same
+/// reservation becomes UNKNOWN; UNKNOWN with the same reservation is an idempotent no-op; a
+/// different reservation is a mismatch; READY, RESERVED and REJECTED never transition.
 ///
-/// No external network I/O while holding the transaction. No Redis, no
-/// Driver I/O, no process-local semaphore as authority: the round-row lock
-/// plus the fenced UPDATE predicate plus the partial-unique defense
-/// (<c>UX_matching_attempts_round_claim</c>) are the only contention controls.
-/// Each call uses its own DbContext/connection; the service holds no mutable
-/// state and is safe to share across concurrent workers.
+/// No network I/O happens inside the transaction. The round-row lock, the fenced UPDATE
+/// predicate and the partial-unique index (<c>UX_matching_attempts_round_claim</c>) are the only
+/// contention controls. Each call uses its own DbContext, so the service is safe to share.
 ///
-/// Identity freeze: claim and uncertainty never mint a reservationId, never
-/// change driverId/version/ordinal, never mutate the snapshot. W5 minting
-/// occurs only when first creating the entire ledger.
-///
-/// Terminal states (RESERVED/REJECTED) are schema-recognized but NEVER
-/// written by this U1 production service: there is no authenticated Driver
-/// outcome source in U1. Tests seed them via explicitly labeled fixtures to
-/// prove gating; future integrated slices will own conclusive finalization
-/// with verified evidence.
+/// Claim and uncertainty never mint a reservationId and never change driverId, version, ordinal
+/// or the snapshot. RESERVED/REJECTED are never written here.
 /// </summary>
 public sealed class MatchingAttemptClaimService
 {
@@ -73,9 +40,7 @@ public sealed class MatchingAttemptClaimService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
-    // Exact production SQL (evidence §F). Parameterized, no composition.
-    // Internal for test inspection (production execution path uses these
-    // exact strings via parameterized NpgsqlCommand in the claim transaction).
+    // Parameterized SQL, internal so tests can inspect the exact strings.
     internal const string RoundLockSql =
         "SELECT status FROM matching_rounds WHERE trip_id = $1 AND matching_round = $2 FOR UPDATE";
 
@@ -109,9 +74,8 @@ public sealed class MatchingAttemptClaimService
         string Status);
 
     /// <summary>
-    /// Attempts the durable <c>READY → IN_FLIGHT</c> claim for one explicit
-    /// ordinal. Ordered progression and dual gating are enforced inside one
-    /// round-locked transaction. No network I/O inside.
+    /// Attempts the durable <c>READY → IN_FLIGHT</c> claim for one ordinal inside a single
+    /// round-locked transaction.
     /// </summary>
     public async Task<MatchingAttemptClaimOutcome> TryClaimAsync(
         Guid tripId,
@@ -169,9 +133,8 @@ public sealed class MatchingAttemptClaimService
                 return new MatchingAttemptClaimOutcome.AttemptNotFound(tripId, matchingRound, ordinal);
             }
 
-            // Target must be READY. A non-READY target is never claimed here:
-            // IN_FLIGHT/UNKNOWN/RESERVED is a duplicate follower outcome,
-            // REJECTED (or anything else) is an invalid transition.
+            // Only a READY target can be claimed: IN_FLIGHT/UNKNOWN/RESERVED is a duplicate
+            // follower, anything else (REJECTED) is an invalid transition.
             if (!string.Equals(target.Status, MatchingAttemptStatuses.Ready, StringComparison.Ordinal))
             {
                 await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
@@ -184,11 +147,8 @@ public sealed class MatchingAttemptClaimService
                     tripId, matchingRound, ordinal, target.Status);
             }
 
-            // Dual gate (docs/01 RHI-008): any unresolved or winning owner
-            // blocks every other READY attempt in this round. Checked before
-            // predecessor ordering so UNKNOWN/IN_FLIGHT/RESERVED produce
-            // their specific block outcome even when they are also an
-            // earlier ordinal.
+            // Dual gate: any unresolved or winning owner blocks every other READY attempt.
+            // Checked before predecessor ordering so the specific block outcome is reported.
             var inFlight = attempts.FirstOrDefault(a =>
                 string.Equals(a.Status, MatchingAttemptStatuses.InFlight, StringComparison.Ordinal));
             if (inFlight is not null)
@@ -216,10 +176,7 @@ public sealed class MatchingAttemptClaimService
                     tripId, matchingRound, ordinal, reserved.Ordinal);
             }
 
-            // Ordered ordinal progression: every earlier ordinal must be
-            // conclusively REJECTED. Earlier READY (or any non-REJECTED that
-            // survived the dual gate, which can only be READY or REJECTED)
-            // blocks skipping.
+            // Every earlier ordinal must be REJECTED; an earlier READY blocks skipping.
             foreach (var earlier in attempts.Where(a => a.Ordinal < ordinal).OrderBy(a => a.Ordinal))
             {
                 if (!string.Equals(earlier.Status, MatchingAttemptStatuses.Rejected, StringComparison.Ordinal))
@@ -230,7 +187,7 @@ public sealed class MatchingAttemptClaimService
                 }
             }
 
-            // Fenced write: only READY→IN_FLIGHT, identities untouched.
+            // Fenced write: only READY to IN_FLIGHT, identities untouched.
             var now = _clock.GetUtcNow().UtcDateTime;
             var affected = await ExecuteClaimUpdateAsync(db, now, tripId, matchingRound, ordinal, ct)
                 .ConfigureAwait(false);
@@ -252,9 +209,8 @@ public sealed class MatchingAttemptClaimService
         }
         catch (Exception ex) when (IsRoundClaimConflict(ex))
         {
-            // Partial-unique defense fired: another writer committed an
-            // IN_FLIGHT/UNKNOWN/RESERVED owner first (this transaction rolled
-            // back). Classify the loser ONLY from canonical committed data.
+            // Partial-unique index fired: another writer committed an owner first. Classify
+            // the loser from committed data only.
             return await ClassifyClaimCollisionAsync(tripId, matchingRound, ordinal, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (IsConnectionFailure(ex, ct))
@@ -264,9 +220,8 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// Records durable uncertainty (<c>IN_FLIGHT → UNKNOWN</c>) for the exact
-    /// reservation owner. Idempotent replay of the same reservation is a
-    /// no-op; wrong reservation, READY, or terminal states never transition.
+    /// Records durable uncertainty (<c>IN_FLIGHT → UNKNOWN</c>) for the exact reservation owner.
+    /// Replaying the same reservation is a no-op; other states never transition.
     /// </summary>
     public async Task<MatchingAttemptUnknownOutcome> MarkUnknownAsync(
         Guid tripId,
@@ -325,15 +280,14 @@ public sealed class MatchingAttemptClaimService
 
             if (string.Equals(target.Status, MatchingAttemptStatuses.Unknown, StringComparison.Ordinal))
             {
-                // Idempotent replay: already UNKNOWN for the same R. No write.
+                // Idempotent replay: already UNKNOWN for the same reservation.
                 await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                 return new MatchingAttemptUnknownOutcome.AlreadyUnknown(tripId, matchingRound, ordinal);
             }
 
             if (!string.Equals(target.Status, MatchingAttemptStatuses.InFlight, StringComparison.Ordinal))
             {
-                // READY must not become UNKNOWN directly; RESERVED/REJECTED
-                // are never downgraded to UNKNOWN.
+                // READY never becomes UNKNOWN directly; RESERVED/REJECTED are never downgraded.
                 await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
                 return new MatchingAttemptUnknownOutcome.InvalidTransition(
                     tripId, matchingRound, ordinal, target.Status);
@@ -365,11 +319,8 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// Bounded local recovery inspection: returns the persisted identity and
-    /// durable state for one explicit attempt, plus a truthful reason. Never
-    /// mutates, never sends HTTP, never mints identities, never advances the
-    /// ordinal. Intended for future recovery orchestration after process
-    /// restart (new service instance reads the same durable row).
+    /// Read-only recovery inspection of one attempt: persisted identity and durable state plus a
+    /// reason. Never mutates or advances the ordinal.
     /// </summary>
     public async Task<MatchingAttemptInspectOutcome> InspectAttemptAsync(
         Guid tripId,
@@ -421,10 +372,8 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// Bounded round-level inspection: all persisted attempts for one
-    /// <c>(tripId, matchingRound)</c> in ordinal order. Single indexed query,
-    /// no scan loop, no mutation. For restart-recovery evidence and
-    /// W5-replay inspection.
+    /// Read-only view of all persisted attempts for one <c>(tripId, matchingRound)</c>, in
+    /// ordinal order.
     /// </summary>
     public async Task<IReadOnlyList<MatchingAttemptRecoveryView>> ListRoundAttemptsAsync(
         Guid tripId,
@@ -477,9 +426,7 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// The production locking read. A dedicated parameterized command
-    /// participates in the same EF transaction. Exact tested SQL; no dynamic
-    /// composition.
+    /// The round locking read, run as a parameterized command inside the EF transaction.
     /// </summary>
     internal static async Task<string?> LockRoundAsync(
         MatchingDbContext db,
@@ -618,11 +565,8 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// Post-collision classification from canonical committed data (fresh
-    /// read, outside the rolled-back transaction). Only the expected partial
-    /// unique index ever reaches here; anything else stays loud at the
-    /// call site. Re-reads the round and attempts to return the truthful
-    /// follower/blocked outcome for the requested ordinal.
+    /// Classifies a collision from freshly committed data (outside the rolled-back transaction)
+    /// and returns the follower/blocked outcome for the requested ordinal.
     /// </summary>
     private async Task<MatchingAttemptClaimOutcome> ClassifyClaimCollisionAsync(
         Guid tripId,
@@ -679,10 +623,8 @@ public sealed class MatchingAttemptClaimService
     }
 
     /// <summary>
-    /// Narrow round-claim arbitration: only the
-    /// <c>UX_matching_attempts_round_claim</c> partial-unique violation maps
-    /// here. Any other 23505 (attempt PK, reservation UNIQUE, unexpected)
-    /// stays loud. Never a generic dependency failure.
+    /// Maps only the <c>UX_matching_attempts_round_claim</c> unique violation; any other 23505
+    /// stays loud.
     /// </summary>
     internal static bool IsRoundClaimConflict(Exception ex)
     {

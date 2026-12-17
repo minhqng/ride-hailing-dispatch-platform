@@ -6,19 +6,6 @@ using Microsoft.Extensions.Options;
 
 namespace Driver.Tests.TestAuth;
 
-// Test-only authentication scheme for WebApplicationFactory tests. Injects
-// the canonical claims shape the production DriverIdentity adapter consumes:
-//
-//   subject : NameIdentifier + "sub"
-//   role    : Role + "role" (e.g. "Driver")
-//
-// The client selects the principal per request via headers:
-//
-//   X-Test-Sub  : driver subject (absent -> unauthenticated)
-//   X-Test-Role : role value (absent -> authenticated without role)
-//
-// Lives under tests/ and is registered ONLY via WithWebHostBuilder in test
-// hosts. Production Program never references this type.
 public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public new const string Scheme = "TestRide";

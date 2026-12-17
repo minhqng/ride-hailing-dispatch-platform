@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Pure-JVM proof for the production TỚI v2 shell contract: five unique slots,
+ * Pure-JVM test for the production TỚI v2 shell contract: five unique slots,
  * one raised center action, stable type-safe tab routes and a focus-only
  * Driver "Tìm khách" signal.
  */

@@ -4,18 +4,6 @@ using Xunit;
 
 namespace Trip.Tests.Integration;
 
-// A-W05-04 cross-service seam compatibility (docs/01 §1.4; docs/05A §9 A-W05-06).
-//
-// These are CONTRACT FIXTURE tests, not live cross-service E2E: B/C W05
-// implementations are not on main, so no real Matching/Payment service is
-// called. Each fixture mirrors the already-frozen shapes observed read-only:
-//   B-W05 shadow: Matching attempt ledger (tripId, matchingRound, driverId
-//     string, reservationId Guid, READY) — Trip must accept exactly that
-//     fencing context and reject stale/different identities.
-//   C Payment: operationKey string + trusted authorize result — Trip records
-//     the trusted result without inventing Payment truth.
-// A disposable combined candidate is NOT merged; these fixtures only prove
-// Trip-side shape compatibility for the later team integration review.
 public sealed class TripCrossServiceContractTests
 {
     private static readonly DateTime T0 = new(2026, 10, 1, 8, 0, 0, DateTimeKind.Utc);
@@ -29,8 +17,6 @@ public sealed class TripCrossServiceContractTests
     [Fact]
     public void MatchingAttemptLedgerShape_IsCompatibleWithTripFencingContext()
     {
-        // Mirrors B-W05 MatchingAttemptRecord fields (read-only reference):
-        // TripId Guid, MatchingRound int, DriverId string, ReservationId Guid.
         var ledgerJson = """
             {
               "tripId": "11111111-1111-1111-1111-111111111111",
@@ -68,10 +54,6 @@ public sealed class TripCrossServiceContractTests
     [Fact]
     public void DriverReservedV1Concept_RequiresMatchingRound_TripEnforcesIt()
     {
-        // Agreed ownership (task §8): DriverReservedV1 is issued by the
-        // authoritative Driver Service Outbox and must carry matchingRound.
-        // Trip never trusts Matching to invent reservation success; it records
-        // the authoritative outcome only when the round matches current.
         var trip = NewTrip();
 
         var currentRound = trip.MatchingRound;
@@ -81,9 +63,6 @@ public sealed class TripCrossServiceContractTests
         // Current round: accepted.
         Assert.True(trip.RecordDriverReservation(driverId, reservationId, currentRound, T0.AddMinutes(1)));
 
-        // Stale round evidence (round + 1 fabricated, or old round after
-        // advance) cannot overwrite: here a future round is stale because the
-        // Trip is still in round 0.
         Assert.Throws<InvalidOperationException>(() =>
             trip.RecordDriverAccepted(driverId, reservationId, currentRound + 1, T0.AddMinutes(2)));
         Assert.Equal(TripState.DriverReserved, trip.State);
@@ -92,9 +71,6 @@ public sealed class TripCrossServiceContractTests
     [Fact]
     public void MatchingFailedV1Concept_OnlyFromMatchingWithoutAssignment()
     {
-        // Agreed ownership: MatchingFailedV1 is issued by the MatchingRound
-        // Outbox with matchingRound. Trip accepts it only from MATCHING with
-        // no assignment; after reservation it is rejected (no regression).
         var fresh = NewTrip();
         Assert.True(fresh.MarkMatchingFailed(T0.AddMinutes(1)));
         Assert.Equal(TripState.MatchFailed, fresh.State);
@@ -107,9 +83,6 @@ public sealed class TripCrossServiceContractTests
     [Fact]
     public void PaymentAuthorizeConcept_OperationKeyShape_Compatible()
     {
-        // Mirrors C Payment OperationKey: non-empty string (<=128), reused for
-        // the same logical effect. Trip stores the trusted key without
-        // implementing Payment transitions.
         var trip = NewTrip();
         var driverId = "driver-pay-01";
         var reservationId = Guid.NewGuid();
@@ -129,9 +102,6 @@ public sealed class TripCrossServiceContractTests
     [Fact]
     public void CorrelationPropagation_TripIdStableAcrossSeam()
     {
-        // The same tripId travels end-to-end (Create -> Matching round ->
-        // assignment -> snapshot). A new matching stage or rescue round is
-        // never a new Trip (docs/00 §5.1).
         var tripId = Guid.NewGuid();
         var trip = Trip.Domain.Trip.Create(
             tripId, "rider-corr",

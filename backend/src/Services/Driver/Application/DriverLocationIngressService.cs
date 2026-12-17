@@ -32,13 +32,11 @@ public sealed class DriverLocationIngressService(DbContextOptions<DriverDbContex
             var rows = await db.Drivers.FromSqlInterpolated($"SELECT * FROM drivers WHERE driver_id = {driverId} FOR UPDATE").ToListAsync(ct);
             var row = rows.SingleOrDefault();
             if (row is null) return new(DriverLocationIngressStatus.NotFound);
-            // docs/01 §10.4: state and location are separate dimensions. A
-            // RESERVED Driver may advance location metadata only — the derived
-            // status stays RESERVED, GEO membership stays removed (the
-            // projection function owns that), and the reservation, assignment
-            // and version are untouched — so the position stays fresh for the
-            // release re-index (§6.14). OFFLINE stays rejected: §11.2 forbids
-            // silent offline background tracking.
+            // State and location are separate dimensions. A RESERVED Driver may advance
+            // location metadata only: status stays RESERVED, GEO membership stays removed,
+            // and reservation, assignment and version are untouched, so the position stays
+            // fresh for the release re-index. OFFLINE stays rejected (no silent background
+            // tracking).
             if (row.Status is not (DriverRowStatuses.Available or DriverRowStatuses.OnTrip
                 or DriverRowStatuses.Reserved))
                 return new(DriverLocationIngressStatus.StateConflict);

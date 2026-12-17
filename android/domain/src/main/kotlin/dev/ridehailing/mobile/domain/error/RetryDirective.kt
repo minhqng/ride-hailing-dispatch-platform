@@ -1,7 +1,7 @@
 package dev.ridehailing.mobile.domain.error
 
 /**
- * Canonical retry directives defined by docs/01 §8.2 and docs/05D §3.5.
+ * Canonical retry directives used by the data and presentation layers.
  * Guides client recovery behavior without inventing arbitrary retry semantics.
  */
 enum class RetryDirective {

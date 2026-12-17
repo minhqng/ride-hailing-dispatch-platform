@@ -6,7 +6,6 @@ using Testcontainers.PostgreSql;
 
 namespace DriverMatching.Integration;
 
-/// <summary>Test-only Driver authority for the shared Driver→Matching proof.</summary>
 public sealed class SharedPostgresHost : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18.6")

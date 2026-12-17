@@ -4,8 +4,8 @@ using RideHailing.Messaging;
 
 namespace Driver.Messaging;
 
-// Reuses B's existing lease/eligibility/settlement protocol. This relay is
-// limited to facts understood by the canonical Trip consumer.
+// Reuses the shared lease/eligibility/settlement protocol. Limited to facts understood by
+// the canonical Trip consumer.
 public sealed class DriverFactRelay(DriverOutboxStore store)
 {
     private static readonly IReadOnlySet<string> Approved = new HashSet<string>(StringComparer.Ordinal)

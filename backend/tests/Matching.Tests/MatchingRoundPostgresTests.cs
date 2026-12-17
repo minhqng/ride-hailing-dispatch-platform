@@ -10,11 +10,6 @@ using Testcontainers.Redis;
 
 namespace Matching.Tests;
 
-// Slice-2 PostgreSQL proofs P1–P9 + P12–P14 against real PostgreSQL
-// (Testcontainers): fresh migration, persist/reload, sequential replay,
-// mutation/policy/clock stability, empty/incomplete/dependency semantics,
-// narrow unique-violation handling, atomicity, explicit ordinal ordering.
-// Concurrency convergence lives in MatchingRoundConcurrencyTests.
 [Collection(MatchingPostgresCollection.Name)]
 public sealed class MatchingRoundPostgresTests
 {
@@ -43,8 +38,8 @@ public sealed class MatchingRoundPostgresTests
         Func<Guid>? reservationIds = null) => new(
             options,
             discovery,
-            policy ?? Slice2Builders.Policy(),
-            clock ?? new ManualTimeProvider(Slice2Builders.T0),
+            policy ?? MatchingTestBuilders.Policy(),
+            clock ?? new ManualTimeProvider(MatchingTestBuilders.T0),
             reservationIds);
 
     private async Task<(int Rounds, int Attempts)> CountsAsync(Guid tripId, int round)
@@ -77,9 +72,6 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P1_FreshMigration_FromPreSlice2EmptyState_AppliesAndRoundtrips()
     {
-        // Pre-Slice2 Matching schema is "no tables" (Slice 1 had no
-        // persistence): prove the empty state, apply all Matching migrations,
-        // then persist + reload in a NEW DbContext.
         var dbName = "slice2fresh" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
@@ -126,9 +118,9 @@ public sealed class MatchingRoundPostgresTests
         }
 
         var tripId = Guid.NewGuid();
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var svc = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates: Slice2Builders.Raw("W5-P1-D1", 100))), clock);
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P1-D1", 100))), clock);
         var created = RequireCanonical(await svc.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Single(created.Attempts);
 
@@ -153,11 +145,11 @@ public sealed class MatchingRoundPostgresTests
     public async Task P2_PersistRoundAndAttempts_AtomicGraphWithStableIdentities()
     {
         var tripId = Guid.NewGuid();
-        var stub = StubDiscoverySource.Fixed(Slice2Builders.Discovered(
+        var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
             candidates:
             [
-                Slice2Builders.Raw("W5-P2-D2", 200),
-                Slice2Builders.Raw("W5-P2-D1", 100),
+                MatchingTestBuilders.Raw("W5-P2-D2", 200),
+                MatchingTestBuilders.Raw("W5-P2-D1", 100),
             ]));
         var svc = Service(PgOptions(), stub);
 
@@ -166,7 +158,7 @@ public sealed class MatchingRoundPostgresTests
         // Distance ASC, then driverId ordinal: D1 before D2.
         Assert.Equal("PROCESSING", canonical.Status);
         Assert.Equal(MatchingPolicy.SupportedVersion, canonical.RankingConfigVersion);
-        Assert.Equal(Slice2Builders.T0.UtcDateTime, canonical.EvaluatedAtUtc);
+        Assert.Equal(MatchingTestBuilders.T0.UtcDateTime, canonical.EvaluatedAtUtc);
         Assert.Equal(new[] { "W5-P2-D1", "W5-P2-D2" }, canonical.Attempts.Select(a => a.DriverId).ToArray());
         Assert.Equal(new[] { 0, 1 }, canonical.Attempts.Select(a => a.Ordinal).ToArray());
         Assert.Equal(2, canonical.Attempts.Select(a => a.ReservationId).Distinct().Count());
@@ -181,9 +173,9 @@ public sealed class MatchingRoundPostgresTests
     public async Task P4_SequentialReplay_DoesZeroRediscoveryAndKeepsIdentities()
     {
         var tripId = Guid.NewGuid();
-        var stub = StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-            candidates: Slice2Builders.Raw("W5-P4-D1", 100)));
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
+        var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+            candidates: MatchingTestBuilders.Raw("W5-P4-D1", 100)));
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var svc = Service(PgOptions(), stub, clock);
 
         var first = RequireCanonical(await svc.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
@@ -202,12 +194,12 @@ public sealed class MatchingRoundPostgresTests
     public async Task P6_PolicyAndClockChanged_ReplayLoadsFrozenResult()
     {
         var tripId = Guid.NewGuid();
-        var policyX = Slice2Builders.Policy() with { RadiusMeters = 2000, CandidateBudget = 20 };
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
+        var policyX = MatchingTestBuilders.Policy() with { RadiusMeters = 2000, CandidateBudget = 20 };
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var svcX = Service(
             PgOptions(),
-            StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-                candidates: Slice2Builders.Raw("W5-P6-D1", 100))),
+            StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+                candidates: MatchingTestBuilders.Raw("W5-P6-D1", 100))),
             clock,
             policyX);
 
@@ -216,15 +208,15 @@ public sealed class MatchingRoundPostgresTests
         // Policy Y + advanced clock: replay must still load the X-derived
         // persisted result without rediscovery.
         clock.Advance(TimeSpan.FromHours(1));
-        var policyY = Slice2Builders.Policy() with { RadiusMeters = 5000, CandidateBudget = 5 };
-        var stubY = StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-            candidates: Slice2Builders.Raw("W5-P6-D9", 50)));
+        var policyY = MatchingTestBuilders.Policy() with { RadiusMeters = 5000, CandidateBudget = 5 };
+        var stubY = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+            candidates: MatchingTestBuilders.Raw("W5-P6-D9", 50)));
         var svcY = Service(PgOptions(), stubY, clock, policyY);
 
         var replay = RequireCanonical(await svcY.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
         AssertCanonicalEqual(first, replay);
-        Assert.Equal(Slice2Builders.T0.UtcDateTime, replay.EvaluatedAtUtc);
+        Assert.Equal(MatchingTestBuilders.T0.UtcDateTime, replay.EvaluatedAtUtc);
         Assert.Equal(2000, replay.RadiusMeters);
         Assert.Equal(0, stubY.CallCount);
     }
@@ -246,7 +238,7 @@ public sealed class MatchingRoundPostgresTests
             {
                 new("derivedStatus", "AVAILABLE"),
                 new("aggregateVersion", "7"),
-                new("capturedAt", Slice2Builders.T0.UtcDateTime.AddSeconds(-10).ToString("o", CultureInfo.InvariantCulture)),
+                new("capturedAt", MatchingTestBuilders.T0.UtcDateTime.AddSeconds(-10).ToString("o", CultureInfo.InvariantCulture)),
                 new("deviceSessionId", "sess-1"),
                 new("sequenceNo", "3"),
                 new("lastLocationMessageId", "m-1"),
@@ -254,7 +246,7 @@ public sealed class MatchingRoundPostgresTests
         }
 
         var options = PgOptions();
-        var clock = new ManualTimeProvider(Slice2Builders.T0);
+        var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var adapter = new CandidateDiscoveryAdapter(mux);
 
         await SeedAsync("W5-P5-A1", MetersNorth(100), PickupLon);
@@ -263,7 +255,6 @@ public sealed class MatchingRoundPostgresTests
         var first = RequireCanonical(await svcA.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Equal(new[] { "W5-P5-A1", "W5-P5-A2" }, first.Attempts.Select(a => a.DriverId).ToArray());
 
-        // Mutate Redis heavily: remove A, add B, move candidates.
         await db.ExecuteAsync("FLUSHALL");
         await SeedAsync("W5-P5-B1", MetersNorth(50), PickupLon);
         await SeedAsync("W5-P5-B2", MetersNorth(120), PickupLon);
@@ -274,7 +265,7 @@ public sealed class MatchingRoundPostgresTests
         var replay = RequireCanonical(await svcB.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
         AssertCanonicalEqual(first, replay);
-        Assert.Equal(Slice2Builders.T0.UtcDateTime, replay.EvaluatedAtUtc);
+        Assert.Equal(MatchingTestBuilders.T0.UtcDateTime, replay.EvaluatedAtUtc);
         var counts = await CountsAsync(tripId, 0);
         Assert.Equal((1, 2), counts);
     }
@@ -283,7 +274,7 @@ public sealed class MatchingRoundPostgresTests
     public async Task P7_EmptyCompleteDiscovery_PersistsNonTerminalRoundWithZeroAttempts()
     {
         var tripId = Guid.NewGuid();
-        var stub = StubDiscoverySource.Fixed(Slice2Builders.Discovered());
+        var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered());
         var svc = Service(PgOptions(), stub);
 
         var canonical = RequireCanonical(await svc.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
@@ -307,7 +298,7 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var incomplete = new DiscoveryOutcome.Incomplete(
-            [Slice2Builders.Raw("W5-P8-D1", 100)], CorruptExcluded: 0,
+            [MatchingTestBuilders.Raw("W5-P8-D1", 100)], CorruptExcluded: 0,
             QueryDuration: TimeSpan.FromMilliseconds(2), ScannedMembers: 10);
         var svc = Service(options, StubDiscoverySource.Fixed(incomplete));
 
@@ -317,7 +308,7 @@ public sealed class MatchingRoundPostgresTests
 
         // Retry with a complete discovery succeeds: nothing terminal was recorded.
         var retry = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates: Slice2Builders.Raw("W5-P8-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P8-D1", 100))));
         var canonical = RequireCanonical(await retry.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Single(canonical.Attempts);
     }
@@ -325,11 +316,6 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P9_PreEffectRedisDependencyFailure_WritesNothing()
     {
-        // PRE_EFFECT scope: discovery fails before any computation or
-        // persistence begins, so zero rows is proven for THIS path only.
-        // This is not evidence for commit-boundary ambiguity (covered by
-        // post-commit/commit-boundary retry tests): a dependency failure
-        // around commit observation leaves the durable effect unknown.
         var tripId = Guid.NewGuid();
         var svc = Service(
             PgOptions(),
@@ -345,16 +331,11 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P9_PreEffectPostgresOutage_IsDependencyUnavailableWithoutFabricatedIdentity()
     {
-        // PRE_EFFECT scope: the FIRST database touch (pre-discovery replay
-        // load) fails with a connection refusal, so discovery never runs
-        // (CallCount == 0 proves ordering) and zero rows follow because
-        // persistence never starts. This is not evidence for ambiguous
-        // commit boundaries: see the post-commit/commit-boundary tests.
         var badOptions = new DbContextOptionsBuilder<MatchingDbContext>()
             .UseNpgsql("Host=127.0.0.1;Port=1;Database=matching_db;Username=matching_app;Password=matching-test-only;Timeout=5;Command Timeout=5")
             .Options;
-        var stub = StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-            candidates: Slice2Builders.Raw("W5-P9-D1", 100)));
+        var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+            candidates: MatchingTestBuilders.Raw("W5-P9-D1", 100)));
         var svc = Service(badOptions, stub);
 
         var outcome = await svc.GetOrCreateAsync(Guid.NewGuid(), 0, PickupLat, PickupLon);
@@ -370,8 +351,8 @@ public sealed class MatchingRoundPostgresTests
     public async Task ValidationFailures_WriteNothing()
     {
         var options = PgOptions();
-        var stub = StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-            candidates: Slice2Builders.Raw("W5-V-D1", 100)));
+        var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+            candidates: MatchingTestBuilders.Raw("W5-V-D1", 100)));
         var svc = Service(options, stub);
 
         Assert.IsType<MatchingRoundOutcome.ValidationFailure>(
@@ -394,8 +375,8 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var svc = Service(
             PgOptions(),
-            StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-                candidates: Slice2Builders.Raw("W5-C-D1", 100))));
+            StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+                candidates: MatchingTestBuilders.Raw("W5-C-D1", 100))));
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -408,21 +389,18 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P12_ReservationIdCollision_StaysLoudAndWritesNothing()
     {
-        // Seed a canonical round, then force a deterministic duplicate
-        // reservationId WITHOUT a round-identity conflict: convergence must
-        // NOT trigger, and no unrelated row may be reloaded.
         var tripA = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates: Slice2Builders.Raw("W5-P12-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P12-D1", 100))));
         var canonicalA = RequireCanonical(await seed.GetOrCreateAsync(tripA, 0, PickupLat, PickupLon));
         var existingReservation = canonicalA.Attempts[0].ReservationId;
 
         var tripB = Guid.NewGuid();
         var colliding = Service(
             options,
-            StubDiscoverySource.Fixed(Slice2Builders.Discovered(
-                candidates: Slice2Builders.Raw("W5-P12-D9", 100))),
+            StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
+                candidates: MatchingTestBuilders.Raw("W5-P12-D9", 100))),
             reservationIds: () => existingReservation);
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() =>
@@ -439,17 +417,14 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P13_MidTransactionFailure_LeavesNoPartialGraph()
     {
-        // driver_id is varchar(128): a 200-char id passes service validation
-        // but fails at PostgreSQL inside the transaction. The whole
-        // round+snapshot+attempts graph must roll back: no partial state.
         var tripId = Guid.NewGuid();
         var overlong = new string('D', 200);
         var svc = Service(PgOptions(), StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(
+            MatchingTestBuilders.Discovered(
                 candidates:
                 [
-                    Slice2Builders.Raw(overlong, 100),
-                    Slice2Builders.Raw("W5-P13-D2", 200),
+                    MatchingTestBuilders.Raw(overlong, 100),
+                    MatchingTestBuilders.Raw("W5-P13-D2", 200),
                 ])));
 
         await Assert.ThrowsAsync<DbUpdateException>(() =>
@@ -460,17 +435,14 @@ public sealed class MatchingRoundPostgresTests
     [Fact]
     public async Task P14_LoadOrdersByOrdinalRegardlessOfRowOrder()
     {
-        // Persist canonically, then re-insert the same attempt rows in reverse
-        // add-order. Replay must still return dense 0..N-1 order: proof the
-        // load uses explicit ORDER BY ordinal, not database row order.
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates:
+            MatchingTestBuilders.Discovered(candidates:
             [
-                Slice2Builders.Raw("W5-P14-D1", 100),
-                Slice2Builders.Raw("W5-P14-D2", 200),
-                Slice2Builders.Raw("W5-P14-D3", 300),
+                MatchingTestBuilders.Raw("W5-P14-D1", 100),
+                MatchingTestBuilders.Raw("W5-P14-D2", 200),
+                MatchingTestBuilders.Raw("W5-P14-D3", 300),
             ])));
         var canonical = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
@@ -509,7 +481,7 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates: Slice2Builders.Raw("W5-P14X-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P14X-D1", 100))));
         _ = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
         await using (var db = new MatchingDbContext(options))
@@ -519,7 +491,7 @@ public sealed class MatchingRoundPostgresTests
             db.MatchingAttempts.Remove(attempt);
             await db.SaveChangesAsync();
             db.MatchingAttempts.Add(MatchingAttemptRecord.Create(
-                tripId, 0, 0, "W5-P14X-D-OTHER", Guid.NewGuid(), 7, Slice2Builders.T0.UtcDateTime));
+                tripId, 0, 0, "W5-P14X-D-OTHER", Guid.NewGuid(), 7, MatchingTestBuilders.T0.UtcDateTime));
             await db.SaveChangesAsync();
         }
 
@@ -533,10 +505,10 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            Slice2Builders.Discovered(candidates:
+            MatchingTestBuilders.Discovered(candidates:
             [
-                Slice2Builders.Raw("W5-P14G-D1", 100),
-                Slice2Builders.Raw("W5-P14G-D2", 200),
+                MatchingTestBuilders.Raw("W5-P14G-D1", 100),
+                MatchingTestBuilders.Raw("W5-P14G-D2", 200),
             ])));
         _ = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 

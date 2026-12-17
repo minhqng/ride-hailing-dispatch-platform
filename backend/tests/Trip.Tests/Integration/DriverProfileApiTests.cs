@@ -8,9 +8,6 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Tests.Integration;
 
-// HTTP + PostgreSQL proofs for the Rider active-trip Driver profile. Trip
-// ownership and assignment are the only gates; profile fields come from the
-// scripted Driver authority and ratings only from Trip-owned rows.
 [Collection(TripDatabaseCollection.Name)]
 public sealed class DriverProfileApiTests : IAsyncLifetime
 {

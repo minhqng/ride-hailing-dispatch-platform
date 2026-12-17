@@ -4,12 +4,6 @@ using Trip.Domain;
 
 namespace Trip.Tests.Domain;
 
-// Test-only access to the private Trip.TransitionTo structural core.
-//
-// Lives ONLY in Trip.Tests: no reflection helper exists in production code,
-// and no production test-hook API was introduced. The helper fails loudly if
-// the private core's signature changes, and it freezes the encapsulation
-// repair by requiring the core to stay private.
 internal static class TripTestTransitions
 {
     private static readonly MethodInfo TransitionMethod = Resolve();

@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Home location-pill proofs. Every reverse call is served by a fake transport;
+ * Home location-pill tests. Every reverse call is served by a fake transport;
  * no Nominatim socket is opened and no label is invented locally.
  */
 class RiderHomePlaceLabelTest {

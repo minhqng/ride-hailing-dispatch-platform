@@ -3,7 +3,7 @@
 # Reuses the local `toi-valhalla` container and its existing tile directory. It
 # never rebuilds tiles and never deletes containers, images or volumes. If the
 # container does not exist it reproduces the documented `docker run` against
-# /opt/valhalla inside the CodexDocker WSL distro.
+# /opt/valhalla inside the WSL distro.
 #
 # LOCAL DEMO ONLY. Production must go through the authenticated Gateway; do not
 # publish Valhalla directly.
@@ -17,7 +17,7 @@
 param(
     [switch]$Status,
     [switch]$Stop,
-    [string]$WslDistro = 'CodexDocker',
+    [string]$WslDistro = 'Ubuntu-24.04',
     [string]$ContainerName = 'toi-valhalla',
     [string]$Image = 'ghcr.io/valhalla/valhalla-scripted:latest',
     [string]$DataPath = '/opt/valhalla',
@@ -382,8 +382,8 @@ function Test-ValhallaEndpoints {
         $failures += 'matrix'
     }
 
-    # Sampled along the verified Hoan Kiem -> Lotte route. Sparse hand-picked
-    # points can return 442 "No path could be found for input" on this extract.
+    # Sampled along the Hoan Kiem -> Lotte route. Sparse hand-picked points can
+    # return 442 "No path could be found for input" on this extract.
     $tracePayload = [ordered]@{
         shape = @(
             [ordered]@{ lat = 21.028785; lon = 105.851395 },

@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-// Slice-1 domain seams: Trip.Rehydrate is intentionally internal so
+// Domain seams: Trip.Rehydrate is intentionally internal so
 // production HTTP/application callers must go through intent operations while
 // Trip.Tests verifies the aggregate directly. Trip.TransitionTo is private:
 // the generic transition core must not be callable by arbitrary production
