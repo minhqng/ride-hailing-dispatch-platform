@@ -42,6 +42,13 @@ public static class SandboxPaymentEndpoints
         app.MapPost("/sandbox/checkout/{sessionId:guid}/cancel", CancelAsync).AllowAnonymous();
     }
 
+    // Both cash endpoints and the IPN take the Trip row lock before deciding
+    // who settled the fare. Include the older collection fact before backfill.
+    private static async Task<bool> CanPayAsync(TripDbContext db, TripRecord? row, CancellationToken ct) =>
+        row is not null && SandboxPaymentPolicy.IsPayableState(row.State) &&
+        row.CashCollectedAt is null && row.OnlinePaidAt is null &&
+        !await db.CurrentCashCollections().AnyAsync(x => x.TripId == row.TripId, ct);
+
     private static async Task<IResult> StartAsync(
         Guid tripId, HttpContext http, TripDbContext db, SandboxPaymentOptions options,
         CancellationToken ct)
@@ -94,6 +101,10 @@ public static class SandboxPaymentEndpoints
                     return Results.Ok(ToDto(paid, BuildCheckoutUrl(http, options, paid.SessionId)));
                 }
             }
+
+            if (!await CanPayAsync(db, row, ct))
+                return Error(http, 409, SandboxPaymentPolicy.PaymentNotApplicable,
+                    RetryDirectives.DoNotRetry, tripId);
 
             var now = DateTime.UtcNow;
             var open = await db.SandboxPaymentSessions
@@ -171,6 +182,8 @@ public static class SandboxPaymentEndpoints
 
             var status = SandboxPaymentPolicy.EffectiveStatus(
                 session.Status, session.ExpiresAt, DateTime.UtcNow);
+            if (status == SandboxPaymentStatus.Pending && !await CanPayAsync(db, row, ct))
+                status = SandboxPaymentStatus.Cancelled;
             return Results.Ok(ToDto(session,
                 BuildCheckoutUrl(http, options, session.SessionId), status));
         }
@@ -201,6 +214,13 @@ public static class SandboxPaymentEndpoints
             var now = DateTime.UtcNow;
             var status = SandboxPaymentPolicy.EffectiveStatus(
                 session.Status, session.ExpiresAt, now);
+            if (status == SandboxPaymentStatus.Pending)
+            {
+                var trip = await db.Trips.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.TripId == session.TripId, ct);
+                if (!await CanPayAsync(db, trip, ct))
+                    return Page(ClosedPage("Chuyến đi này không còn cần thanh toán."));
+            }
             return status switch
             {
                 SandboxPaymentStatus.Paid => Page(PaidPage(session)),
@@ -321,20 +341,12 @@ public static class SandboxPaymentEndpoints
                     : ExpiredPage());
             }
 
-            if (tripRow is null ||
-                string.Equals(tripRow.State, "CANCELLED", StringComparison.Ordinal))
+            if (tripRow is null || !await CanPayAsync(db, tripRow, ct))
             {
+                session.MarkCancelled();
+                await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
-                return Page(ClosedPage("Chuyến đi đã bị huỷ nên không thể thanh toán."));
-            }
-
-            // A different session must never charge a Trip that already owns an
-            // online-payment fact. The same-session PAID replay is handled above.
-            if (tripRow.OnlinePaidAt is not null &&
-                tripRow.OnlinePaymentSessionId != session.SessionId)
-            {
-                await tx.CommitAsync(ct);
-                return Page(ClosedPage("Chuyến đi đã được thanh toán online."));
+                return Page(ClosedPage("Chuyến đi này không còn cần thanh toán."));
             }
 
             var paidAt = SandboxPaymentPolicy.TruncateToMicrosecond(now);

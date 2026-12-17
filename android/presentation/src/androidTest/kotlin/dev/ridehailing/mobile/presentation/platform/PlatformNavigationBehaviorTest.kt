@@ -189,7 +189,7 @@ class PlatformNavigationBehaviorTest {
 
     @Test fun riderHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_HOME, "Xem chuyến đi", "Dịch vụ")
     @Test fun riderTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.RIDER_TRIP, "Huỷ chuyến", "Mã PIN đón khách")
-    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Đang nhận chuyến", "Làm mới")
+    @Test fun driverHomeControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_HOME, "Đang cập nhật vị trí", "Làm mới")
     @Test fun driverTripControlsFitMeasuredSystemSafeBounds() = insets(PlatformEntry.DRIVER_TRIP, "Đang đến điểm đón", "Không thể đón khách")
 
     @Test fun pinSubmitRemainsAboveRealImeAndBackOnlyHidesKeyboard() {
@@ -326,7 +326,9 @@ class PlatformNavigationBehaviorTest {
                 val identity = when {
                     entry == PlatformEntry.RIDER_HOME -> PlatformNavigationTestActivity.TRIP_ID
                     entry == PlatformEntry.RIDER_TRIP -> "Huỷ chuyến"
-                    entry == PlatformEntry.DRIVER_HOME -> "Đang nhận chuyến"
+                    // The proof fixture never emits a location fix, so an available
+                    // driver stays on the waiting-for-fix dashboard label.
+                    entry == PlatformEntry.DRIVER_HOME -> "Đang cập nhật vị trí"
                     pending == "complete" -> "Hoàn thành chuyến"
                     else -> "Đang đến điểm đón"
                 }

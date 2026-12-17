@@ -63,10 +63,12 @@ public static class SandboxPaymentPolicy
     {
         if (!enabled) return SandboxStartDecision.Disabled;
         if (!tripExists || !ownedByCaller) return SandboxStartDecision.NotFound;
-        if (string.Equals(tripState, "CANCELLED", StringComparison.Ordinal))
+        if (!IsPayableState(tripState))
             return SandboxStartDecision.PaymentNotApplicable;
         return SandboxStartDecision.Start;
     }
+
+    public static bool IsPayableState(string? state) => state is "IN_PROGRESS" or "COMPLETED";
 
     // Read-side truth for a session whose EXPIRED transition may not have been
     // persisted yet (the sweeper is intentionally absent in the demo).

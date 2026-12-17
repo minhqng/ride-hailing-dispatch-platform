@@ -91,7 +91,7 @@ public static class DriverCashCollectionEndpoints
 
             if (row.State != "COMPLETED")
                 return Error(h, 409, "CASH_CONFIRMATION_CONFLICT", RetryDirectives.RefreshResource, tripId);
-            if (!string.Equals(row.PaymentMethod, "CASH", StringComparison.Ordinal))
+            if (row.OnlinePaidAt is not null || !string.Equals(row.PaymentMethod, "CASH", StringComparison.Ordinal))
                 return Error(h, 409, "CASH_CONFIRMATION_CONFLICT", RetryDirectives.DoNotRetry, tripId);
 
             // Cash tips are outside the app and do not alter the frozen fare.

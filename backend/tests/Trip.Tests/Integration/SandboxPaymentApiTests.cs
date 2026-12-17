@@ -178,6 +178,63 @@ public sealed class SandboxPaymentApiTests(TripPostgresFixture postgres) : IAsyn
     }
 
     [Fact]
+    public async Task Matching_trip_cannot_open_a_checkout()
+    {
+        var at = DateTime.UtcNow.AddMinutes(-1);
+        var trip = Trip.Domain.Trip.Create(
+            Guid.NewGuid(), "rider-" + Guid.NewGuid().ToString("N"),
+            PricingTestData.Pickup, PricingTestData.Dropoff,
+            PricingTestData.Fare(TripServiceTier.Car, at), at, TripServiceTier.Car, TripPaymentMethod.Cash);
+        await using var db = new TripDbContext(TripOptions);
+        await new TripRepository(db).AddAsync(trip);
+        using var rider = RiderClient(enabledHost, trip.RiderId);
+        using var response = await rider.PostAsync($"rides/{trip.TripId}/sandbox-payment", null);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.False(await db.SandboxPaymentSessions.AnyAsync(x => x.TripId == trip.TripId));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task First_settlement_blocks_the_other_channel_even_with_an_open_checkout(bool cashFirst)
+    {
+        var seed = await SeedCompletedAsync();
+        using var rider = RiderClient(enabledHost, seed.RiderId);
+        using var driver = enabledHost.CreateClient();
+        driver.DefaultRequestHeaders.Add("X-Test-Sub", seed.DriverId);
+        driver.DefaultRequestHeaders.Add("X-Test-Role", "Driver");
+        using var browser = enabledHost.CreateClient();
+        var id = seed.Trip.TripId;
+        var session = await StartSessionAsync(rider, id);
+        var sessionId = session.GetProperty("sessionId").GetGuid();
+        var cashUrl = $"rides/{id}/cash-collected";
+        if (cashFirst)
+        {
+            using var cash = await driver.PostAsync(cashUrl, null);
+            Assert.Equal(HttpStatusCode.OK, cash.StatusCode);
+            using var restart = await rider.PostAsync($"rides/{id}/sandbox-payment", null);
+            Assert.Equal(HttpStatusCode.Conflict, restart.StatusCode);
+            var html = await browser.GetStringAsync($"sandbox/checkout/{sessionId}");
+            Assert.DoesNotContain("action=\"/sandbox/ipn\"", html);
+        }
+        using var signed = SignedForm(sessionId, "PAID");
+        using var callback = await browser.PostAsync("sandbox/ipn", signed);
+        Assert.Equal(HttpStatusCode.OK, callback.StatusCode);
+        if (!cashFirst)
+        {
+            using var cash = await driver.PostAsync(cashUrl, null);
+            Assert.Equal(HttpStatusCode.Conflict, cash.StatusCode);
+        }
+        await using var db = new TripDbContext(TripOptions);
+        var row = await db.Trips.SingleAsync(t => t.TripId == id);
+        Assert.Equal(cashFirst, row.CashCollectedAt.HasValue);
+        Assert.Equal(cashFirst, await db.CashCollections.AnyAsync(c => c.TripId == id));
+        Assert.Equal(!cashFirst, row.OnlinePaidAt.HasValue);
+        var saved = await db.SandboxPaymentSessions.SingleAsync(x => x.SessionId == sessionId);
+        Assert.Equal(cashFirst ? "CANCELLED" : "PAID", saved.Status);
+    }
+
+    [Fact]
     public async Task Start_checkout_ipn_status_and_receipt_show_online_paid()
     {
         var seed = await SeedCompletedAsync();

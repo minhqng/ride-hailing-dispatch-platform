@@ -56,8 +56,11 @@ public static class CashCollectedEndpoints
                         RetryDirectives.DoNotRetry, tripId);
             }
 
+            if (row!.OnlinePaidAt is not null)
+                return Error(http, 409, ErrorCodes.CashNotApplicable,
+                    RetryDirectives.DoNotRetry, tripId);
             var collectedAt = CashCollectionConfirmation.ResolveCollectedAt(
-                row!.CashCollectedAt, DateTime.UtcNow);
+                row.CashCollectedAt, DateTime.UtcNow);
 
             if (decision == CashCollectionDecision.Confirm)
             {
