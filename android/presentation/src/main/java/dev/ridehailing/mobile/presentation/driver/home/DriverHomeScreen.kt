@@ -1394,8 +1394,20 @@ private fun DriverGoOnlineCard(
     val fenced = uiState.isReconciling || uiState.isMutationOutcomeUnconfirmed ||
         uiState.isDriverStateStale || uiState.isSessionActionRequired ||
         uiState.isAccountPermissionRequired
+    val capturedAt = uiState.lastSample?.capturedAt
+    val expiresAt = capturedAt?.plus(60_000L)
+    var stale by remember(expiresAt) { mutableStateOf(expiresAt == null || expiresAt <= System.currentTimeMillis()) }
+    LaunchedEffect(expiresAt, online) {
+        if (online && expiresAt != null) {
+            kotlinx.coroutines.delay((expiresAt - System.currentTimeMillis()).coerceAtLeast(0L))
+            stale = true
+        }
+    }
+    val waitingForFix = online && !fenced &&
+        (stale || uiState.uploadState is dev.ridehailing.mobile.domain.location.LocationUploadState.Failed)
     val statusLabel = when {
         fenced -> status.headline
+        waitingForFix -> "Đang cập nhật vị trí"
         online -> "Đang nhận chuyến"
         offline -> "Đang tắt nhận chuyến"
         openingTrip -> "Đang mở chuyến…"
@@ -1403,6 +1415,7 @@ private fun DriverGoOnlineCard(
     }
     val statusTint = when {
         fenced -> status.tint
+        waitingForFix -> ToiBrand.Amber
         online -> ToiBrand.Online
         offline -> ToiBrand.Muted
         else -> status.tint
@@ -1419,6 +1432,7 @@ private fun DriverGoOnlineCard(
     val secondaryText = when {
         openingTrip -> "Đang xác định chuyến hiện tại từ máy chủ."
         activeTripId != null && !online -> "Chuyến đã được giữ. Mở chuyến để tiếp tục."
+        waitingForFix && reason == null -> "Cần vị trí mới để nhận chuyến. Hãy kiểm tra GPS và kết nối mạng."
         else -> reason ?: status.headline
     }
 

@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -1102,6 +1103,7 @@ private fun PickupVerificationCard(
     modifier: Modifier = Modifier
 ) {
     val verification = state.toPresentation()
+    val focusManager = LocalFocusManager.current
     val style = when (verification.status) {
         PickupVerificationUiStatus.VERIFIED -> StatusStyle.SUCCESS
         PickupVerificationUiStatus.WRONG,
@@ -1221,7 +1223,15 @@ private fun PickupVerificationCard(
                     errorMessage = pinErrorText,
                     supportingText = pinSupportingText,
                     value = pin.digits,
-                    onValueChange = onPinChanged,
+                    onValueChange = { digits ->
+                        // The last digit triggers verification and removes the field.
+                        // Release focus first so a trailing Enter cannot activate
+                        // the next focusable control (the hotline).
+                        if (digits.length == PickupChallenge.PIN_DIGITS) {
+                            focusManager.clearFocus(force = true)
+                        }
+                        onPinChanged(digits)
+                    },
                     isSubmitting = pin.isSubmitting
                 )
             }

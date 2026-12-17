@@ -120,6 +120,24 @@ class RealDriverLocationUploaderTest {
     }
 
     @Test
+    fun `stale fix is discarded without retiring the session and the next fix is delivered`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(409).setBody("""{"code":"STALE_FIX"}"""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"code":"APPLIED"}"""))
+        val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        assertTrue(uploader.enqueueSample(sample(1)))
+        assertEquals("/driver/location", server.takeRequest(10, TimeUnit.SECONDS)?.path)
+        awaitSettled(uploader)
+        assertEquals(0, uploader.buffer.size)
+        assertFalse((uploader.uploadState.value as LocationUploadState.Failed).terminal)
+        assertTrue(uploader.enqueueSample(sample(2)))
+        val next = requireNotNull(server.takeRequest(10, TimeUnit.SECONDS))
+        assertTrue(next.body.readUtf8().contains("m-2"))
+        awaitSettled(uploader)
+        assertEquals(LocationUploadState.Idle, uploader.uploadState.value)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
     fun `transient 500 retains sample for retry`() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(500).setBody("""{"code":"TRANSIENT"}"""))
         val uploader = uploader(CoroutineScope(SupervisorJob() + Dispatchers.IO))

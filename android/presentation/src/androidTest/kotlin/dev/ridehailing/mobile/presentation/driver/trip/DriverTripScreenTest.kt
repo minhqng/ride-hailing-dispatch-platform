@@ -1,17 +1,23 @@
 package dev.ridehailing.mobile.presentation.driver.trip
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
 import dev.ridehailing.mobile.domain.driver.TrackingState
 import dev.ridehailing.mobile.domain.map.GeoPoint
 import dev.ridehailing.mobile.domain.trip.PaymentReceiptState
@@ -250,6 +256,47 @@ class DriverTripScreenTest {
             .assertIsEnabled()
             .performClick()
         assertEquals(listOf(DriverTripUiAction.ReconcileUnknown), actions)
+    }
+
+    @Test
+    fun trailingEnterAfterAutomaticPinVerificationDoesNotActivateAnotherControl() {
+        val pin = mutableStateOf(DriverTripUiState.PickupPinUiState())
+        val verified = mutableStateOf(false)
+        val unexpected = mutableListOf<DriverTripUiAction>()
+        composeTestRule.setContent {
+            RideHailingTheme {
+                DriverTripScreenContent(
+                    uiState = DriverTripUiState.ReadyToStart(
+                        trip = sampleTrip,
+                        hasArrived = true,
+                        pickupVerificationState = if (verified.value) {
+                            PickupVerificationState.Verified("verified", "")
+                        } else PickupVerificationState.Unverified,
+                        pickupPin = pin.value
+                    ),
+                    canStart = verified.value,
+                    onAction = { action ->
+                        if (action is DriverTripUiAction.PinChanged) {
+                            pin.value = pin.value.copy(digits = action.digits)
+                        } else unexpected.add(action)
+                    }
+                )
+            }
+        }
+        val field = composeTestRule.onNodeWithTag("pickup_pin_input")
+        field.performScrollTo().performClick().performTextInput("12345")
+        field.assertIsFocused()
+        field.performTextInput("6")
+        field.assertIsNotFocused()
+        composeTestRule.runOnIdle {
+            assertEquals("123456", pin.value.digits)
+            verified.value = true
+        }
+        field.assertDoesNotExist()
+        composeTestRule.onNodeWithText("Gọi tổng đài TỚI").assertIsNotFocused()
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.onNodeWithTag("driver_trip_primary_button").assertIsEnabled()
+        composeTestRule.runOnIdle { assertTrue(unexpected.isEmpty()) }
     }
 
     @Test
