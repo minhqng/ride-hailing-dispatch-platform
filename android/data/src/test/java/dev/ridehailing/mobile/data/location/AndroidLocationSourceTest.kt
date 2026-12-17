@@ -63,6 +63,18 @@ class AndroidLocationSourceTest {
         )
     }
 
+    @Test
+    fun updates_listensForNetworkFixesWhileGpsIsEnabledButSilent() = runTest {
+        val requests = mutableMapOf<String, LocationListener>()
+        val source = createSource(onRegister = { name, listener -> requests[name] = listener })
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            source.updates(LocationCaptureConfig()).collect { }
+        }
+        testScheduler.runCurrent()
+        assertEquals(setOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER), requests.keys)
+        assertTrue(requests[LocationManager.GPS_PROVIDER] === requests[LocationManager.NETWORK_PROVIDER])
+    }
+
     // 1. Fine permission, GPS + network enabled -> expected provider = GPS
     @Test
     fun selectBestProvider_finePermission_gpsAndNetworkEnabled_selectsGps() {

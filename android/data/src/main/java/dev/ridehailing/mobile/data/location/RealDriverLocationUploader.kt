@@ -11,6 +11,9 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Job
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.currentCoroutineContext
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -169,6 +172,7 @@ class RealDriverLocationUploader(
             // Upload oldest-first. Terminal rejections drop only the rejected
             // sample and continue with the in-memory batch; transient failures
             // retain failed + unattempted at the front and stop (no retry storm).
+            var staleFix = false
             var sawTerminal = false
             var terminalCode = 0
             var grantSuppressed = 0
@@ -222,9 +226,17 @@ class RealDriverLocationUploader(
                     )
                     if (generation != lifecycle.get()) return
                     if (response.isSuccessful) {
+                        staleFix = false
                         continue
                     }
                     val code = response.code()
+                    // A cached fix can predate GoOnline. Restarting the session here
+                    // resubscribes to that same fix, preventing a live update.
+                    if (code == 409 && isStaleFix(response.errorBody()?.string())) {
+                        staleFix = true
+                        onUploadDiagnostic("Location fix predates Driver state. Waiting for a newer fix.")
+                        continue
+                    }
                     if (code == 409 || (code in 400..499 && code != 408 && code != 429 && code != 401 && code != 403)) {
                         // Terminal: drop rejected, continue with remaining batch.
                         sawTerminal = true
@@ -296,9 +308,19 @@ class RealDriverLocationUploader(
                         "($grantSuppressionContext).",
                     terminal = true
                 )
+                staleFix -> LocationUploadState.Failed(
+                    "Vị trí đã cũ. Đang chờ cập nhật vị trí mới.",
+                    terminal = false
+                )
                 else -> LocationUploadState.Idle
             }
         }
+    }
+
+    private fun isStaleFix(body: String?): Boolean = try {
+        body != null && Json.parseToJsonElement(body).jsonObject["code"]?.jsonPrimitive?.content == "STALE_FIX"
+    } catch (_: IllegalArgumentException) {
+        false
     }
 
     private fun requeueFront(pendingTransmit: List<LocationSample>, fromIndex: Int) {

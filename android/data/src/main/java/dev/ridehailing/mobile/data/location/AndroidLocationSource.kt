@@ -278,6 +278,9 @@ class AndroidLocationSource(
                 }
             }
 
+            // Both providers deliver on the main looper. Ignore old or duplicate
+            // callbacks before allocating another durable sequence number.
+            var newestCapture = lastKnownFix?.capturedAtMillis ?: 0L
             val listener = object : LocationListener {
                 override fun onLocationChanged(location: Location) {
                     // Reported before any validation or emission so the log
@@ -299,7 +302,9 @@ class AndroidLocationSource(
                     // that may ever travel as capturedAt: matching measures
                     // freshness from it, so a rewritten or substituted time
                     // would fabricate eligibility.
-                    val capturedAt = if (location.time > 0L) location.time else timeProvider()
+                    val capturedAt = location.time
+                    if (capturedAt <= newestCapture || capturedAt > timeProvider() + FUTURE_SKEW_TOLERANCE_MILLIS) return
+                    newestCapture = capturedAt
                     val accuracy = if (location.hasAccuracy() && location.accuracy >= 0f) {
                         location.accuracy
                     } else {
@@ -328,19 +333,25 @@ class AndroidLocationSource(
                 override fun onProviderDisabled(provider: String) = Unit
             }
 
-            try {
-                locationUpdateRegistrar(locationManager, provider, config, listener)
-            } catch (e: SecurityException) {
-                onCaptureDiagnostic(
-                    "Location capture stopped: the platform rejected the update request " +
-                        "(SecurityException: ${e.message})."
-                )
-                close()
-                return@callbackFlow
-            } catch (e: Exception) {
-                onCaptureDiagnostic(
-                    "Location capture stopped: the platform update request failed (${e.message})."
-                )
+            // GPS can remain enabled indoors without producing a single fix.
+            // Keep the network provider active too, sharing the same listener,
+            // session and cleanup. One provider failing must not disable the other.
+            val providers = if (provider == LocationManager.GPS_PROVIDER &&
+                LocationManager.NETWORK_PROVIDER in enabledProviders
+            ) listOf(LocationManager.NETWORK_PROVIDER, provider) else listOf(provider)
+            var registered = false
+            var lastFailure: String? = null
+            for (candidate in providers) {
+                try {
+                    locationUpdateRegistrar(locationManager, candidate, config, listener)
+                    registered = true
+                } catch (e: Exception) {
+                    lastFailure = e.javaClass.simpleName
+                    onCaptureDiagnostic("Location update request failed for $candidate ($lastFailure).")
+                }
+            }
+            if (!registered) {
+                onCaptureDiagnostic("Location capture stopped: no update request succeeded ($lastFailure).")
                 close()
                 return@callbackFlow
             }
