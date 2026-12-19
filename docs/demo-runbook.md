@@ -46,7 +46,7 @@ pwsh -NoProfile -File scripts/demo/start-valhalla.ps1 -Status
 
 ### Cách A: cáp USB (mặc định của bản 1.3.6)
 
-Dùng APK phát hành `TOI-1.3.6-demo.apk`, hoặc tự build bản loopback rồi ký tay
+Dùng APK phát hành `TOI-1.3.6.apk` (trang Release `v1.3.6`), hoặc tự build bản loopback rồi ký tay
 theo [operations.md](operations.md) mục 5.1:
 
 ```powershell
