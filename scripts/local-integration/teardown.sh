@@ -54,7 +54,7 @@ normal_volumes_before="$(docker volume ls -q --filter "label=com.docker.compose.
 integration_containers="$(docker ps -aq --filter "label=com.docker.compose.project=${INTEGRATION_PROJECT_NAME}")"
 integration_volumes="$(docker volume ls -q --filter "label=com.docker.compose.project=${INTEGRATION_PROJECT_NAME}")"
 
-expected_services="postgres redis rabbitmq trip payment driver gateway identity matching"
+expected_services="postgres redis rabbitmq trip payment driver gateway identity matching notification"
 for container in ${integration_containers}; do
   service="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "${container}")"
   printf '%s\n' ${expected_services} | grep -qx "${service}" ||

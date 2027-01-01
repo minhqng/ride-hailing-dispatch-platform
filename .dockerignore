@@ -9,3 +9,4 @@ docs/
 **/.gradle
 .env
 *.log
+infra/routing/valhalla/data
