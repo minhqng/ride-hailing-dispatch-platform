@@ -45,7 +45,7 @@ feature list is in [features.md](features.md), the architecture in
 
 - File `TOI-1.0.0.apk`: package `dev.ridehailing.mobile.qa`, `versionName
   1.0.0-qa-local`, `versionCode 1` (`qaRelease` variant, R8 enabled, 311 files).
-- SHA-256: `569806706488A733B1A8777073ABFC1F86AB98B5E9C478D8F006404634B50336`
+- SHA-256: `4D2907A13A58FDDCE8C4FEFB09A8E7957B2D011C900BE17CDB859DAE65CC5C7F`
 - The APK reaches the backend over a USB cable, base URL
   `http://127.0.0.1:8090/`:
   ```
