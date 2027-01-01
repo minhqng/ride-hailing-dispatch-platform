@@ -36,7 +36,7 @@ public sealed class TripAuthorityPersistenceTests
             CreatedAt);
 
     [Fact]
-    public async Task Slice1_ColumnsExist_AfterMigratingChain()
+    public async Task AuthorityColumnsExist_AfterMigratingChain()
     {
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
@@ -65,14 +65,14 @@ public sealed class TripAuthorityPersistenceTests
         await db.Database.MigrateAsync();
         var repository = new TripRepository(db);
 
-        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-w4-rt"));
+        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-roundtrip"));
         db.ChangeTracker.Clear();
 
         var loaded = await repository.GetAsync(tripId);
 
         Assert.NotNull(loaded);
         Assert.Equal(tripId, loaded.TripId);
-        Assert.Equal("rider-w4-rt", loaded.RiderId);
+        Assert.Equal("rider-roundtrip", loaded.RiderId);
         Assert.Equal(TripState.Matching, loaded.State);
         Assert.Equal(0, loaded.MatchingRound);
         Assert.Equal(1, loaded.Version);
@@ -96,7 +96,7 @@ public sealed class TripAuthorityPersistenceTests
         await db.Database.MigrateAsync();
         var repository = new TripRepository(db);
 
-        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-w4-mut"));
+        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-mutation"));
         db.ChangeTracker.Clear();
 
         var trip = await repository.GetAsync(tripId);
@@ -115,20 +115,20 @@ public sealed class TripAuthorityPersistenceTests
     }
 
     [Fact]
-    public async Task LegacyW3Row_FailsClosed_OnRehydration()
+    public async Task LegacyRow_FailsClosed_OnRehydration()
     {
         var tripId = Guid.Parse("a3a3a3a3-3333-4333-8333-333333333333");
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
 
-        db.Trips.Add(TripRecord.Create(tripId, "rider-w3-legacy", "MATCHING", CreatedAt));
+        db.Trips.Add(TripRecord.Create(tripId, "rider-legacy", "MATCHING", CreatedAt));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
         var repository = new TripRepository(db);
 
         var ex = await Assert.ThrowsAsync<TripDataException>(() => repository.GetAsync(tripId));
-        Assert.Contains("legacy W3 mechanical row", ex.Message);
+        Assert.Contains("legacy mechanical row", ex.Message);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class TripAuthorityPersistenceTests
         await db.Database.MigrateAsync();
         var repository = new TripRepository(db);
 
-        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-w4-unk"));
+        await repository.AddAsync(NewAuthorityTrip(tripId, "rider-unknown-state"));
         await db.Database.ExecuteSqlRawAsync(
             "UPDATE trips SET state = 'WARP_SPEED' WHERE trip_id = {0}", tripId);
         db.ChangeTracker.Clear();

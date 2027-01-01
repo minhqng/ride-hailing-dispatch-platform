@@ -92,7 +92,7 @@ public sealed class MatchingRoundConcurrencyTests
     }
 
     [Fact]
-    public async Task P10_ConcurrentIdenticalProposal_ConvergesToOneCanonicalSequence()
+    public async Task ConcurrentIdenticalProposal_ConvergesToOneCanonicalSequence()
     {
         for (var run = 0; run < 3; run++)
         {
@@ -101,8 +101,8 @@ public sealed class MatchingRoundConcurrencyTests
             var gate = new RaceGate(2);
             var proposal = MatchingTestBuilders.Discovered(candidates:
             [
-                MatchingTestBuilders.Raw("W5-P10-D1", 100),
-                MatchingTestBuilders.Raw("W5-P10-D2", 200),
+                MatchingTestBuilders.Raw("IDENTICAL-D1", 100),
+                MatchingTestBuilders.Raw("IDENTICAL-D2", 200),
             ]);
             var stub = GatedRaceSource(gate, _ => proposal);
             var svcA = Service(options, stub);
@@ -120,7 +120,7 @@ public sealed class MatchingRoundConcurrencyTests
             Assert.Equal(1, db.Rounds);
             Assert.Equal(2, db.Attempts);
             Assert.Equal(new[] { 0, 1 }, db.Rows.Select(r => r.Ordinal).ToArray());
-            Assert.Equal(new[] { "W5-P10-D1", "W5-P10-D2" }, db.Rows.Select(r => r.DriverId).ToArray());
+            Assert.Equal(new[] { "IDENTICAL-D1", "IDENTICAL-D2" }, db.Rows.Select(r => r.DriverId).ToArray());
             Assert.Equal(2, db.Rows.Select(r => r.ReservationId).Distinct().Count());
             Assert.Equal(
                 a.Attempts.Select(x => x.ReservationId).ToArray(),
@@ -129,7 +129,7 @@ public sealed class MatchingRoundConcurrencyTests
     }
 
     [Fact]
-    public async Task P11_ConcurrentDivergentProposal_FirstWriteWinsExactly()
+    public async Task ConcurrentDivergentProposal_FirstWriteWinsExactly()
     {
         for (var run = 0; run < 3; run++)
         {
@@ -138,13 +138,13 @@ public sealed class MatchingRoundConcurrencyTests
             var gate = new RaceGate(2);
             var proposalA = MatchingTestBuilders.Discovered(candidates:
             [
-                MatchingTestBuilders.Raw("W5-P11-D1", 100),
-                MatchingTestBuilders.Raw("W5-P11-D2", 200),
+                MatchingTestBuilders.Raw("DIVERGENT-D1", 100),
+                MatchingTestBuilders.Raw("DIVERGENT-D2", 200),
             ]);
             var proposalB = MatchingTestBuilders.Discovered(candidates:
             [
-                MatchingTestBuilders.Raw("W5-P11-D3", 100),
-                MatchingTestBuilders.Raw("W5-P11-D4", 200),
+                MatchingTestBuilders.Raw("DIVERGENT-D3", 100),
+                MatchingTestBuilders.Raw("DIVERGENT-D4", 200),
             ]);
             var stub = GatedRaceSource(gate, call => call == 1 ? proposalA : proposalB);
             var svcA = Service(options, stub);
@@ -165,10 +165,10 @@ public sealed class MatchingRoundConcurrencyTests
             Assert.Equal(2, db.Attempts);
 
             var drivers = db.Rows.Select(r => r.DriverId).ToArray();
-            var isA = drivers.SequenceEqual(["W5-P11-D1", "W5-P11-D2"]);
-            var isB = drivers.SequenceEqual(["W5-P11-D3", "W5-P11-D4"]);
+            var isA = drivers.SequenceEqual(["DIVERGENT-D1", "DIVERGENT-D2"]);
+            var isB = drivers.SequenceEqual(["DIVERGENT-D3", "DIVERGENT-D4"]);
             Assert.True(isA || isB);
-            Assert.False(drivers.Contains("W5-P11-D1") && drivers.Contains("W5-P11-D3"));
+            Assert.False(drivers.Contains("DIVERGENT-D1") && drivers.Contains("DIVERGENT-D3"));
             Assert.Equal(
                 a.Attempts.Select(x => x.DriverId).ToArray(),
                 drivers);
@@ -186,8 +186,8 @@ public sealed class MatchingRoundConcurrencyTests
         var gate = new RaceGate(3);
         var proposal = MatchingTestBuilders.Discovered(candidates:
         [
-            MatchingTestBuilders.Raw("W5-PN3-D1", 100),
-            MatchingTestBuilders.Raw("W5-PN3-D2", 200),
+            MatchingTestBuilders.Raw("THREE-CALLERS-D1", 100),
+            MatchingTestBuilders.Raw("THREE-CALLERS-D2", 200),
         ]);
         var stub = GatedRaceSource(gate, _ => proposal);
 

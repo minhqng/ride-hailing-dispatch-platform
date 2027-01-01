@@ -20,7 +20,7 @@ public sealed class GoOfflineServiceTests
     public async Task AvailableWithMatchingVersion_GoesOfflineOnce()
     {
         var options = PgOptions();
-        const string driverId = "W7-OFF-D1";
+        const string driverId = "OFF-D1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 5);
 
         var svc = DriverBuilders.GoOfflineService(options);
@@ -41,7 +41,7 @@ public sealed class GoOfflineServiceTests
     public async Task AlreadyOffline_ReplaysWithoutSecondIncrement()
     {
         var options = PgOptions();
-        const string driverId = "W7-OFF-D2";
+        const string driverId = "OFF-D2";
         await DriverSeed.SeedAvailableAsync(options, driverId, 1);
 
         var svc = DriverBuilders.GoOfflineService(options);
@@ -61,7 +61,7 @@ public sealed class GoOfflineServiceTests
     public async Task ReservedDriver_NeverDetached_NoRelease_NoIncrement()
     {
         var options = PgOptions();
-        const string driverId = "W7-OFF-D3";
+        const string driverId = "OFF-D3";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 3, r, t);
@@ -86,7 +86,7 @@ public sealed class GoOfflineServiceTests
     public async Task StaleExpectedVersion_RejectedWithoutMutation()
     {
         var options = PgOptions();
-        const string driverId = "W7-OFF-D4";
+        const string driverId = "OFF-D4";
         await DriverSeed.SeedAvailableAsync(options, driverId, 8);
 
         var svc = DriverBuilders.GoOfflineService(options);
@@ -105,7 +105,7 @@ public sealed class GoOfflineServiceTests
     {
         var svc = DriverBuilders.GoOfflineService(PgOptions());
         Assert.IsType<GoOfflineOutcome.NotFound>(
-            await svc.GoOfflineAsync(DriverBuilders.GoOffline("W7-OFF-MISSING", 0)));
+            await svc.GoOfflineAsync(DriverBuilders.GoOffline("OFF-MISSING", 0)));
     }
 
     [Fact]
@@ -115,6 +115,6 @@ public sealed class GoOfflineServiceTests
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            svc.GoOfflineAsync(DriverBuilders.GoOffline("W7-OFF-CANCEL", 0), cts.Token));
+            svc.GoOfflineAsync(DriverBuilders.GoOffline("OFF-CANCEL", 0), cts.Token));
     }
 }

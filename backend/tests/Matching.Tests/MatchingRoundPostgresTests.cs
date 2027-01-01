@@ -70,9 +70,9 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P1_FreshMigration_FromPreSlice2EmptyState_AppliesAndRoundtrips()
+    public async Task FreshMigration_FromEmptyDatabase_AppliesAndRoundtrips()
     {
-        var dbName = "slice2fresh" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "roundfresh" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
             await admin.OpenAsync();
@@ -120,7 +120,7 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var svc = Service(options, StubDiscoverySource.Fixed(
-            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P1-D1", 100))), clock);
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("ROUNDTRIP-D1", 100))), clock);
         var created = RequireCanonical(await svc.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Single(created.Attempts);
 
@@ -137,19 +137,19 @@ public sealed class MatchingRoundPostgresTests
             Assert.Equal(created.EvaluatedAtUtc, DateTime.SpecifyKind(round.EvaluatedAt, DateTimeKind.Utc));
             var single = Assert.Single(attempts);
             Assert.Equal(created.Attempts[0].ReservationId, single.ReservationId);
-            Assert.Equal("W5-P1-D1", single.DriverId);
+            Assert.Equal("ROUNDTRIP-D1", single.DriverId);
         }
     }
 
     [Fact]
-    public async Task P2_PersistRoundAndAttempts_AtomicGraphWithStableIdentities()
+    public async Task PersistRoundAndAttempts_AtomicGraphWithStableIdentities()
     {
         var tripId = Guid.NewGuid();
         var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
             candidates:
             [
-                MatchingTestBuilders.Raw("W5-P2-D2", 200),
-                MatchingTestBuilders.Raw("W5-P2-D1", 100),
+                MatchingTestBuilders.Raw("PERSIST-D2", 200),
+                MatchingTestBuilders.Raw("PERSIST-D1", 100),
             ]));
         var svc = Service(PgOptions(), stub);
 
@@ -159,7 +159,7 @@ public sealed class MatchingRoundPostgresTests
         Assert.Equal("PROCESSING", canonical.Status);
         Assert.Equal(MatchingPolicy.SupportedVersion, canonical.RankingConfigVersion);
         Assert.Equal(MatchingTestBuilders.T0.UtcDateTime, canonical.EvaluatedAtUtc);
-        Assert.Equal(new[] { "W5-P2-D1", "W5-P2-D2" }, canonical.Attempts.Select(a => a.DriverId).ToArray());
+        Assert.Equal(new[] { "PERSIST-D1", "PERSIST-D2" }, canonical.Attempts.Select(a => a.DriverId).ToArray());
         Assert.Equal(new[] { 0, 1 }, canonical.Attempts.Select(a => a.Ordinal).ToArray());
         Assert.Equal(2, canonical.Attempts.Select(a => a.ReservationId).Distinct().Count());
         Assert.All(canonical.Attempts, a => Assert.NotEqual(Guid.Empty, a.ReservationId));
@@ -170,11 +170,11 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P4_SequentialReplay_DoesZeroRediscoveryAndKeepsIdentities()
+    public async Task SequentialReplay_DoesZeroRediscoveryAndKeepsIdentities()
     {
         var tripId = Guid.NewGuid();
         var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-P4-D1", 100)));
+            candidates: MatchingTestBuilders.Raw("REPLAY-D1", 100)));
         var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var svc = Service(PgOptions(), stub, clock);
 
@@ -191,7 +191,7 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P6_PolicyAndClockChanged_ReplayLoadsFrozenResult()
+    public async Task PolicyAndClockChanged_ReplayLoadsFrozenResult()
     {
         var tripId = Guid.NewGuid();
         var policyX = MatchingTestBuilders.Policy() with { RadiusMeters = 2000, CandidateBudget = 20 };
@@ -199,7 +199,7 @@ public sealed class MatchingRoundPostgresTests
         var svcX = Service(
             PgOptions(),
             StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-                candidates: MatchingTestBuilders.Raw("W5-P6-D1", 100))),
+                candidates: MatchingTestBuilders.Raw("FROZEN-POLICY-D1", 100))),
             clock,
             policyX);
 
@@ -210,7 +210,7 @@ public sealed class MatchingRoundPostgresTests
         clock.Advance(TimeSpan.FromHours(1));
         var policyY = MatchingTestBuilders.Policy() with { RadiusMeters = 5000, CandidateBudget = 5 };
         var stubY = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-P6-D9", 50)));
+            candidates: MatchingTestBuilders.Raw("FROZEN-POLICY-D9", 50)));
         var svcY = Service(PgOptions(), stubY, clock, policyY);
 
         var replay = RequireCanonical(await svcY.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
@@ -222,7 +222,7 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P5_RedisMutated_ReplayKeepsFrozenViewA()
+    public async Task RedisMutated_ReplayKeepsFrozenViewA()
     {
         var tripId = Guid.NewGuid();
         await using var redis = new RedisBuilder("redis:8.10.2").Build();
@@ -249,16 +249,16 @@ public sealed class MatchingRoundPostgresTests
         var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         var adapter = new CandidateDiscoveryAdapter(mux);
 
-        await SeedAsync("W5-P5-A1", MetersNorth(100), PickupLon);
-        await SeedAsync("W5-P5-A2", MetersNorth(200), PickupLon);
+        await SeedAsync("FROZEN-VIEW-A1", MetersNorth(100), PickupLon);
+        await SeedAsync("FROZEN-VIEW-A2", MetersNorth(200), PickupLon);
         var svcA = Service(options, adapter, clock);
         var first = RequireCanonical(await svcA.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
-        Assert.Equal(new[] { "W5-P5-A1", "W5-P5-A2" }, first.Attempts.Select(a => a.DriverId).ToArray());
+        Assert.Equal(new[] { "FROZEN-VIEW-A1", "FROZEN-VIEW-A2" }, first.Attempts.Select(a => a.DriverId).ToArray());
 
         await db.ExecuteAsync("FLUSHALL");
-        await SeedAsync("W5-P5-B1", MetersNorth(50), PickupLon);
-        await SeedAsync("W5-P5-B2", MetersNorth(120), PickupLon);
-        await SeedAsync("W5-P5-B3", MetersNorth(400), PickupLon);
+        await SeedAsync("FROZEN-VIEW-B1", MetersNorth(50), PickupLon);
+        await SeedAsync("FROZEN-VIEW-B2", MetersNorth(120), PickupLon);
+        await SeedAsync("FROZEN-VIEW-B3", MetersNorth(400), PickupLon);
 
         clock.Advance(TimeSpan.FromHours(2));
         var svcB = Service(options, adapter, clock);
@@ -271,7 +271,7 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P7_EmptyCompleteDiscovery_PersistsNonTerminalRoundWithZeroAttempts()
+    public async Task EmptyCompleteDiscovery_PersistsNonTerminalRoundWithZeroAttempts()
     {
         var tripId = Guid.NewGuid();
         var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered());
@@ -293,12 +293,12 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P8_IncompleteDiscovery_WritesNothingAndAllowsRetry()
+    public async Task IncompleteDiscovery_WritesNothingAndAllowsRetry()
     {
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var incomplete = new DiscoveryOutcome.Incomplete(
-            [MatchingTestBuilders.Raw("W5-P8-D1", 100)], CorruptExcluded: 0,
+            [MatchingTestBuilders.Raw("INCOMPLETE-D1", 100)], CorruptExcluded: 0,
             QueryDuration: TimeSpan.FromMilliseconds(2), ScannedMembers: 10);
         var svc = Service(options, StubDiscoverySource.Fixed(incomplete));
 
@@ -308,13 +308,13 @@ public sealed class MatchingRoundPostgresTests
 
         // Retry with a complete discovery succeeds: nothing terminal was recorded.
         var retry = Service(options, StubDiscoverySource.Fixed(
-            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P8-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("INCOMPLETE-D1", 100))));
         var canonical = RequireCanonical(await retry.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Single(canonical.Attempts);
     }
 
     [Fact]
-    public async Task P9_PreEffectRedisDependencyFailure_WritesNothing()
+    public async Task PreEffectRedisDependencyFailure_WritesNothing()
     {
         var tripId = Guid.NewGuid();
         var svc = Service(
@@ -329,13 +329,13 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P9_PreEffectPostgresOutage_IsDependencyUnavailableWithoutFabricatedIdentity()
+    public async Task PreEffectPostgresOutage_IsDependencyUnavailableWithoutFabricatedIdentity()
     {
         var badOptions = new DbContextOptionsBuilder<MatchingDbContext>()
             .UseNpgsql("Host=127.0.0.1;Port=1;Database=matching_db;Username=matching_app;Password=matching-test-only;Timeout=5;Command Timeout=5")
             .Options;
         var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-P9-D1", 100)));
+            candidates: MatchingTestBuilders.Raw("OUTAGE-D1", 100)));
         var svc = Service(badOptions, stub);
 
         var outcome = await svc.GetOrCreateAsync(Guid.NewGuid(), 0, PickupLat, PickupLon);
@@ -352,7 +352,7 @@ public sealed class MatchingRoundPostgresTests
     {
         var options = PgOptions();
         var stub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-V-D1", 100)));
+            candidates: MatchingTestBuilders.Raw("INVALID-D1", 100)));
         var svc = Service(options, stub);
 
         Assert.IsType<MatchingRoundOutcome.ValidationFailure>(
@@ -376,7 +376,7 @@ public sealed class MatchingRoundPostgresTests
         var svc = Service(
             PgOptions(),
             StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-                candidates: MatchingTestBuilders.Raw("W5-C-D1", 100))));
+                candidates: MatchingTestBuilders.Raw("CANCELLED-D1", 100))));
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -387,12 +387,12 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P12_ReservationIdCollision_StaysLoudAndWritesNothing()
+    public async Task ReservationIdCollision_StaysLoudAndWritesNothing()
     {
         var tripA = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P12-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("COLLISION-D1", 100))));
         var canonicalA = RequireCanonical(await seed.GetOrCreateAsync(tripA, 0, PickupLat, PickupLon));
         var existingReservation = canonicalA.Attempts[0].ReservationId;
 
@@ -400,7 +400,7 @@ public sealed class MatchingRoundPostgresTests
         var colliding = Service(
             options,
             StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-                candidates: MatchingTestBuilders.Raw("W5-P12-D9", 100))),
+                candidates: MatchingTestBuilders.Raw("COLLISION-D9", 100))),
             reservationIds: () => existingReservation);
 
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() =>
@@ -415,7 +415,7 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P13_MidTransactionFailure_LeavesNoPartialGraph()
+    public async Task MidTransactionFailure_LeavesNoPartialGraph()
     {
         var tripId = Guid.NewGuid();
         var overlong = new string('D', 200);
@@ -424,7 +424,7 @@ public sealed class MatchingRoundPostgresTests
                 candidates:
                 [
                     MatchingTestBuilders.Raw(overlong, 100),
-                    MatchingTestBuilders.Raw("W5-P13-D2", 200),
+                    MatchingTestBuilders.Raw("ROLLBACK-D2", 200),
                 ])));
 
         await Assert.ThrowsAsync<DbUpdateException>(() =>
@@ -433,16 +433,16 @@ public sealed class MatchingRoundPostgresTests
     }
 
     [Fact]
-    public async Task P14_LoadOrdersByOrdinalRegardlessOfRowOrder()
+    public async Task LoadOrdersByOrdinalRegardlessOfRowOrder()
     {
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
             MatchingTestBuilders.Discovered(candidates:
             [
-                MatchingTestBuilders.Raw("W5-P14-D1", 100),
-                MatchingTestBuilders.Raw("W5-P14-D2", 200),
-                MatchingTestBuilders.Raw("W5-P14-D3", 300),
+                MatchingTestBuilders.Raw("ROW-ORDER-D1", 100),
+                MatchingTestBuilders.Raw("ROW-ORDER-D2", 200),
+                MatchingTestBuilders.Raw("ROW-ORDER-D3", 300),
             ])));
         var canonical = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
@@ -481,7 +481,7 @@ public sealed class MatchingRoundPostgresTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var seed = Service(options, StubDiscoverySource.Fixed(
-            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("W5-P14X-D1", 100))));
+            MatchingTestBuilders.Discovered(candidates: MatchingTestBuilders.Raw("MISMATCH-D1", 100))));
         _ = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 
         await using (var db = new MatchingDbContext(options))
@@ -491,7 +491,7 @@ public sealed class MatchingRoundPostgresTests
             db.MatchingAttempts.Remove(attempt);
             await db.SaveChangesAsync();
             db.MatchingAttempts.Add(MatchingAttemptRecord.Create(
-                tripId, 0, 0, "W5-P14X-D-OTHER", Guid.NewGuid(), 7, MatchingTestBuilders.T0.UtcDateTime));
+                tripId, 0, 0, "MISMATCH-D-OTHER", Guid.NewGuid(), 7, MatchingTestBuilders.T0.UtcDateTime));
             await db.SaveChangesAsync();
         }
 
@@ -507,8 +507,8 @@ public sealed class MatchingRoundPostgresTests
         var seed = Service(options, StubDiscoverySource.Fixed(
             MatchingTestBuilders.Discovered(candidates:
             [
-                MatchingTestBuilders.Raw("W5-P14G-D1", 100),
-                MatchingTestBuilders.Raw("W5-P14G-D2", 200),
+                MatchingTestBuilders.Raw("NON-DENSE-D1", 100),
+                MatchingTestBuilders.Raw("NON-DENSE-D2", 200),
             ])));
         _ = RequireCanonical(await seed.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
 

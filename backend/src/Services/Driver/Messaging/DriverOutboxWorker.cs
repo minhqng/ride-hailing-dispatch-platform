@@ -1,5 +1,5 @@
 using Driver.Infrastructure.Persistence;
-using MemberB.Outbox;
+using DriverMatchingRelay;
 using Microsoft.EntityFrameworkCore;
 
 namespace Driver.Messaging;

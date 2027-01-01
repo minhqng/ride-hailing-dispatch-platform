@@ -24,9 +24,9 @@ public sealed class DriverProjectionFunctionLifecycleTests
         return ((RedisResult[])list!).Length != 0;
     }
 
-    // F1: fresh Redis (library absent) → load → FCALL succeeds.
+    // Fresh Redis (library absent) → load → FCALL succeeds.
     [Fact]
-    public async Task F1_FreshRedis_LoadThenCall()
+    public async Task FreshRedis_LoadThenCall()
     {
         await using var container = new RedisBuilder("redis:8.10.2").Build();
         await container.StartAsync();
@@ -44,9 +44,9 @@ public sealed class DriverProjectionFunctionLifecycleTests
         Assert.Equal(ProjectionResult.Applied, outcome.Result);
     }
 
-    // F2: compatible library already present → no destructive reload, still works.
+    // Compatible library already present → no destructive reload, still works.
     [Fact]
-    public async Task F2_AlreadyPresent_NoReloadStillWorks()
+    public async Task AlreadyPresent_NoReloadStillWorks()
     {
         await _host.FlushAsync();
         Assert.False(await _host.Updater.EnsureFunctionAsync()); // already present
@@ -56,9 +56,9 @@ public sealed class DriverProjectionFunctionLifecycleTests
         Assert.Equal(ProjectionResult.Applied, outcome.Result);
     }
 
-    // F3: fresh Redis after restart (new container) → loader restores function.
+    // Fresh Redis after restart (new container) → loader restores function.
     [Fact]
-    public async Task F3_RestartedRedis_LoaderRestores()
+    public async Task RestartedRedis_LoaderRestores()
     {
         await using var container = new RedisBuilder("redis:8.10.2").Build();
         await container.StartAsync();
@@ -72,9 +72,9 @@ public sealed class DriverProjectionFunctionLifecycleTests
         Assert.Equal(ProjectionResult.Applied, outcome.Result);
     }
 
-    // F4: expected function missing (evicted) → bounded recovery, then Applied.
+    // Expected function missing (evicted) → bounded recovery, then Applied.
     [Fact]
-    public async Task F4_MissingFunction_BoundedRecovery()
+    public async Task MissingFunction_BoundedRecovery()
     {
         await _host.FlushAsync();
         await _host.Db.ExecuteAsync("FUNCTION", "FLUSH");
@@ -88,10 +88,10 @@ public sealed class DriverProjectionFunctionLifecycleTests
         Assert.True(await LibraryPresentAsync(_host.Db));
     }
 
-    // F5: unexpected incompatible library under our name → safe failure,
+    // Unexpected incompatible library under our name → safe failure,
     // no arbitrary REPLACE; the foreign library is left intact.
     [Fact]
-    public async Task F5_ForeignLibrary_NoReplaceSafeFailure()
+    public async Task ForeignLibrary_NoReplaceSafeFailure()
     {
         await _host.FlushAsync();
         await _host.Db.ExecuteAsync("FUNCTION", "FLUSH");

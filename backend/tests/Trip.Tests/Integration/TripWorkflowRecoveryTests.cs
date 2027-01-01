@@ -12,7 +12,7 @@ public sealed class TripWorkflowRecoveryTests(TripPostgresFixture fixture)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Existing_W09_assignment_is_adopted_without_replacing_payment_lineage(bool authorized)
+    public async Task Existing_assignment_is_adopted_without_replacing_payment_lineage(bool authorized)
     {
         var schema = "legacy_" + Guid.NewGuid().ToString("N");
         var options = new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(

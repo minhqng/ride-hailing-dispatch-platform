@@ -22,10 +22,10 @@ public sealed class ContentionCurveTests(DriverPostgresFixture pg)
 
     [Fact]
     [Trait("Category", "Performance")]
-    public async Task E01_ContentionCurve_ExactlyOneWinner_AtEveryLevel()
+    public async Task ContentionCurve_ExactlyOneWinner_AtEveryLevel()
     {
         var options = pg.PgOptions();
-        var evidenceDir = Environment.GetEnvironmentVariable("W13_EVIDENCE_DIR");
+        var evidenceDir = Environment.GetEnvironmentVariable("TEST_EVIDENCE_DIR");
         if (!string.IsNullOrWhiteSpace(evidenceDir))
             Directory.CreateDirectory(Path.Combine(evidenceDir, "contention", "raw-results"));
         var postgresVersion = await ReadPostgresVersionAsync(options);
@@ -94,7 +94,7 @@ public sealed class ContentionCurveTests(DriverPostgresFixture pg)
                 var latencies = results.Select(r => r.DurationMs).OrderBy(x => x).ToArray();
                 var record = new
                 {
-                    experiment = "E01-contention-curve",
+                    experiment = "contention-curve",
                     level,
                     repetition,
                     seed = 0,
@@ -176,7 +176,7 @@ public sealed class ContentionCurveTests(DriverPostgresFixture pg)
 
     private static object Metadata(string postgresVersion) => new
     {
-        commit = Environment.GetEnvironmentVariable("W13_COMMIT") ?? "unknown",
+        commit = Environment.GetEnvironmentVariable("TEST_EVIDENCE_COMMIT") ?? "unknown",
         runtime = RuntimeInformation.FrameworkDescription,
         os = RuntimeInformation.OSDescription,
         processorCount = Environment.ProcessorCount,

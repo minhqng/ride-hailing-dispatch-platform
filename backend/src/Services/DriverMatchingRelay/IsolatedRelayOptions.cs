@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace MemberB.Outbox;
+namespace DriverMatchingRelay;
 
 /// <summary>Only a disposable local sink is supported. No production mode exists.</summary>
 public sealed record IsolatedRelayOptions

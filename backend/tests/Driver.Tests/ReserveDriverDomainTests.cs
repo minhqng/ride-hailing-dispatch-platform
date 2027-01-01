@@ -83,7 +83,7 @@ public sealed class ReserveDriverDomainTests
     }
 
     [Fact]
-    public void StructuralAggregate_UnchangedByW6Extension()
+    public void StructuralReserve_StillWorksWithoutIdentity()
     {
         var aggregate = new DriverAggregate("d1", DriverStatus.Available, 0);
         Assert.True(aggregate.TryReserve());
@@ -98,7 +98,7 @@ public sealed class ReserveDriverDomainTests
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         var projection = new ReservationProjectionOutcome(
-            ReservationProjectionResult.Deferred, "deferred:no-authoritative-location-in-w6");
+            ReservationProjectionResult.Deferred, "deferred:no-authoritative-location");
         var replay = new ReserveDriverOutcome.ReplaySuccess("d1", t, r, 8, projection);
         Assert.Equal("d1", replay.DriverId);
         Assert.Equal(t, replay.TripId);

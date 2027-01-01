@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
         ) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1001)
         }
-        // Production RiderBooking composition (F1 repair): build the narrow
+        // Production RiderBooking composition: build the narrow
         // screen-level factory once from the application container and supply it
         // downward. No container object travels through composables, and no
         // presentation code reaches upward into :app.

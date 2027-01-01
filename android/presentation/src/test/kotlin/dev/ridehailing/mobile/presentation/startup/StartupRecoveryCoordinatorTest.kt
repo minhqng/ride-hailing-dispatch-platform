@@ -183,7 +183,7 @@ class StartupRecoveryCoordinatorTest {
 
     // Unauthenticated startup fails closed with zero repository interaction.
     @Test
-    fun `S5-01 unauthenticated startup requires authentication and touches nothing`() = runTest {
+    fun `unauthenticated startup requires authentication and touches nothing`() = runTest {
         val session = FakeSessionProvider(SessionState.Unauthenticated)
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-marker")
         val trips = GatedTripRepository()
@@ -203,7 +203,7 @@ class StartupRecoveryCoordinatorTest {
 
     // Trusted Rider startup with a marker validated by the canonical refetch.
     @Test
-    fun `S5-02 trusted rider with validated marker navigates to the canonical active trip`() = runTest {
+    fun `trusted rider with validated marker navigates to the canonical active trip`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-live")
         val trips = GatedTripRepository()
@@ -227,7 +227,7 @@ class StartupRecoveryCoordinatorTest {
     // A stale marker pointing at a different live Trip navigates to the
     // canonical Trip only; the coordinator never rewrites the marker.
     @Test
-    fun `S5-03 canonical active trip wins over a stale marker without rewriting it`() = runTest {
+    fun `canonical active trip wins over a stale marker without rewriting it`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-stale")
         val trips = GatedTripRepository()
@@ -250,7 +250,7 @@ class StartupRecoveryCoordinatorTest {
     // Canonical no-active outcome clears the exact observed marker and
     // lands on the Rider default destination.
     @Test
-    fun `S5-04 canonical no-active clears the observed marker and lands on Rider default`() = runTest {
+    fun `canonical no-active clears the observed marker and lands on Rider default`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-old")
         val trips = GatedTripRepository()
@@ -272,7 +272,7 @@ class StartupRecoveryCoordinatorTest {
     // A CAS-refused stale clear (marker replaced mid-GET) preserves the
     // newer marker and still lands on the Rider default.
     @Test
-    fun `S5-05 CAS refusal during startup recovery preserves the newer marker`() = runTest {
+    fun `CAS refusal during startup recovery preserves the newer marker`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-v1")
         val trips = GatedTripRepository()
@@ -294,7 +294,7 @@ class StartupRecoveryCoordinatorTest {
 
     // Absent marker: default destination without any canonical call.
     @Test
-    fun `S5-06 absent marker lands on Rider default without a canonical GET`() = runTest {
+    fun `absent marker lands on Rider default without a canonical GET`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = null)
         val trips = GatedTripRepository()
@@ -313,7 +313,7 @@ class StartupRecoveryCoordinatorTest {
     // Canonical GET failure is UNKNOWN: fail closed to the default,
     // keep the marker, never navigate into a resource.
     @Test
-    fun `S5-07 canonical GET failure stays on Rider default and keeps the marker`() = runTest {
+    fun `canonical GET failure stays on Rider default and keeps the marker`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-keep")
         val trips = GatedTripRepository()
@@ -337,7 +337,7 @@ class StartupRecoveryCoordinatorTest {
     // Wrong-role marker: a DRIVER hint never authorizes a Driver
     // destination for a trusted Rider session.
     @Test
-    fun `S5-08 rider session with driver lastRole hint never resolves to Driver`() = runTest {
+    fun `rider session with driver lastRole hint never resolves to Driver`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = null, initialLastRole = "DRIVER")
         val trips = GatedTripRepository()
@@ -357,7 +357,7 @@ class StartupRecoveryCoordinatorTest {
     // Trusted Driver startup: canonical state is validated, no Driver
     // mutation is issued, tracking is never touched by the coordinator.
     @Test
-    fun `S5-09 trusted driver startup validates state without any mutation`() = runTest {
+    fun `trusted driver startup validates state without any mutation`() = runTest {
         val session = FakeSessionProvider(driverSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = null, initialLastRole = "DRIVER")
         val drivers = SpyDriverRepository(Result.success(driverState(DriverStatus.AVAILABLE)))
@@ -379,7 +379,7 @@ class StartupRecoveryCoordinatorTest {
     // An assigned Trip identity is surfaced only when the canonical
     // Driver state actually provides it; a local marker is never a source.
     @Test
-    fun `S5-10 driver assignment comes only from canonical state`() = runTest {
+    fun `driver assignment comes only from canonical state`() = runTest {
         val session = FakeSessionProvider(driverSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-from-marker", initialLastRole = "DRIVER")
         val drivers = SpyDriverRepository(
@@ -401,7 +401,7 @@ class StartupRecoveryCoordinatorTest {
     // Canonical Driver query failure: honest unvalidated default, no
     // mutation, no fabricated authority.
     @Test
-    fun `S5-11 driver state failure yields an unvalidated Driver default`() = runTest {
+    fun `driver state failure yields an unvalidated Driver default`() = runTest {
         val session = FakeSessionProvider(driverSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = null, initialLastRole = "DRIVER")
         val drivers = SpyDriverRepository(
@@ -424,7 +424,7 @@ class StartupRecoveryCoordinatorTest {
     // Repeated startup events resolve independently with no duplicate
     // mutation and no cross-contamination.
     @Test
-    fun `S5-12 repeated startup events stay independent and free of duplicate mutation`() = runTest {
+    fun `repeated startup events stay independent and free of duplicate mutation`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-live")
         val trips = GatedTripRepository()
@@ -454,7 +454,7 @@ class StartupRecoveryCoordinatorTest {
     // Logout/cancellation during a pending canonical GET: the
     // resolution never completes, never mutates, never navigates.
     @Test
-    fun `S5-13 cancellation during pending GET leaves state untouched`() = runTest {
+    fun `cancellation during pending GET leaves state untouched`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-pending")
         val trips = GatedTripRepository()
@@ -479,7 +479,7 @@ class StartupRecoveryCoordinatorTest {
     // re-reads canonical state on the next startup event and still never
     // adopts, rotates, or recovers grants itself.
     @Test
-    fun `S5-14 server session rotation is re-observed without grant mutation`() = runTest {
+    fun `server session rotation is re-observed without grant mutation`() = runTest {
         val session = FakeSessionProvider(driverSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = null, initialLastRole = "DRIVER")
         val drivers = SpyDriverRepository(Result.success(driverState(DriverStatus.AVAILABLE, epoch = 5)))
@@ -509,7 +509,7 @@ class StartupRecoveryCoordinatorTest {
     // Standalone shell (no repositories wired): trusted session still
     // resolves an honest default without crashing or fabricating a resource.
     @Test
-    fun `S5-15 standalone shell with trusted rider session lands on Rider default`() = runTest {
+    fun `standalone shell with trusted rider session lands on Rider default`() = runTest {
         val session = FakeSessionProvider(riderSession())
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-marker")
 

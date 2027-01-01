@@ -34,9 +34,9 @@ public sealed class DriverProjectionRedisTests
         _host.Db.SortedSetScoreAsync(_host.GeoKey, driverId)
             .ContinueWith(t => t.Result.HasValue);
 
-    // R1: AVAILABLE first projection → metadata + GEO + exact GEOPOS.
+    // AVAILABLE first projection → metadata + GEO + exact GEOPOS.
     [Fact]
-    public async Task R1_AvailableFirstProjection_Indexed()
+    public async Task AvailableFirstProjection_Indexed()
     {
         await _host.FlushAsync();
         var outcome = await _host.Updater.UpdateAsync(
@@ -53,9 +53,9 @@ public sealed class DriverProjectionRedisTests
         Assert.True(await InGeoAsync("d-r1"));
     }
 
-    // R2: AVAILABLE vN → RESERVED vN+1 → GEO absent, metadata RESERVED.
+    // AVAILABLE vN → RESERVED vN+1 → GEO absent, metadata RESERVED.
     [Fact]
-    public async Task R2_ReservedRemovesFromGeo()
+    public async Task ReservedRemovesFromGeo()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r2", DriverStatus.Available, 8, Sample("m1", "s1", 10, T0));
@@ -71,9 +71,9 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-r2"));
     }
 
-    // R3: stale AVAILABLE vN after RESERVED vN+1 → unchanged, ignored.
+    // Stale AVAILABLE vN after RESERVED vN+1 → unchanged, ignored.
     [Fact]
-    public async Task R3_StaleAvailableCannotResurrectGeo()
+    public async Task StaleAvailableCannotResurrectGeo()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r3", DriverStatus.Available, 8, Sample("m1", "s1", 10, T0));
@@ -90,7 +90,7 @@ public sealed class DriverProjectionRedisTests
     }
 
     [Fact]
-    public async Task R4_EqualVersionAvailablePayload_DoesNotRegressReserved()
+    public async Task EqualVersionAvailablePayload_DoesNotRegressReserved()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r4", DriverStatus.Reserved, 9, Sample("m10", "s1", 10, T0));
@@ -109,9 +109,9 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-r4"));
     }
 
-    // R5: RESERVED vN → AVAILABLE vN+1 → GEO present again.
+    // RESERVED vN → AVAILABLE vN+1 → GEO present again.
     [Fact]
-    public async Task R5_LegitimateAvailableReturnsToGeo()
+    public async Task LegitimateAvailableReturnsToGeo()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r5", DriverStatus.Reserved, 9, Sample("m10", "s1", 10, T0));
@@ -124,9 +124,9 @@ public sealed class DriverProjectionRedisTests
         Assert.True(await InGeoAsync("d-r5"));
     }
 
-    // R6: stale location (same session, lower sequence) → coordinate unchanged.
+    // Stale location (same session, lower sequence) → coordinate unchanged.
     [Fact]
-    public async Task R6_StaleLocation_CoordinateUnchanged()
+    public async Task StaleLocation_CoordinateUnchanged()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r6", DriverStatus.Available, 5, Sample("m20", "s1", 20, T1));
@@ -142,9 +142,9 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal("20", (await MetaAsync("d-r6"))["sequenceNo"]);
     }
 
-    // R7: exact replay → deterministic, no corruption, ignored-as-stale.
+    // Exact replay → deterministic, no corruption, ignored-as-stale.
     [Fact]
-    public async Task R7_ExactReplay_DeterministicNoEffect()
+    public async Task ExactReplay_DeterministicNoEffect()
     {
         await _host.FlushAsync();
         var first = await _host.Updater.UpdateAsync(
@@ -163,9 +163,9 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal(posBefore.Value.Latitude, posAfter.Value.Latitude, 9);
     }
 
-    // R8: metadata key wrong type → degraded, GEO untouched, no partial write.
+    // Metadata key wrong type → degraded, GEO untouched, no partial write.
     [Fact]
-    public async Task R8_WrongTypeMetadataKey_SafeDegrade()
+    public async Task WrongTypeMetadataKey_SafeDegrade()
     {
         await _host.FlushAsync();
         await _host.Db.StringSetAsync(_host.MetaKey("d-r8"), "not-a-hash");
@@ -179,9 +179,9 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await _host.Db.KeyExistsAsync(_host.GeoKey));
     }
 
-    // R9: GEO key wrong type → degraded, metadata NOT written (no partial).
+    // GEO key wrong type → degraded, metadata NOT written (no partial).
     [Fact]
-    public async Task R9_WrongTypeGeoKey_NoPartialMetadataWrite()
+    public async Task WrongTypeGeoKey_NoPartialMetadataWrite()
     {
         await _host.FlushAsync();
         await _host.Db.StringSetAsync(_host.GeoKey, "not-a-zset");
@@ -196,7 +196,7 @@ public sealed class DriverProjectionRedisTests
     }
 
     [Fact]
-    public async Task R10_DomainValidUnindexableLat_DegradedNotIndexed()
+    public async Task DomainValidUnindexableLat_DegradedNotIndexed()
     {
         await _host.FlushAsync();
         var domainValid = Sample("m1", "s1", 1, T1, lat: 86.0, lon: 10.0);
@@ -212,9 +212,9 @@ public sealed class DriverProjectionRedisTests
         Assert.False(await InGeoAsync("d-r10"));
     }
 
-    // R11: asymmetric coordinates bind lon/lat correctly (GEOADD order).
+    // Asymmetric coordinates bind lon/lat correctly (GEOADD order).
     [Fact]
-    public async Task R11_AsymmetricCoordinate_CorrectGeoPos()
+    public async Task AsymmetricCoordinate_CorrectGeoPos()
     {
         await _host.FlushAsync();
         await _host.Updater.UpdateAsync("d-r11", DriverStatus.Available, 1, Sample("m1", "s1", 1, T1));
@@ -225,9 +225,9 @@ public sealed class DriverProjectionRedisTests
         Assert.Equal(Lat, pos.Value.Latitude, 5);
     }
 
-    // R12: Redis unavailable → truthful Degraded, no exception, no domain effect.
+    // Redis unavailable → truthful Degraded, no exception, no domain effect.
     [Fact]
-    public async Task R12_RedisUnavailable_DegradedWithoutDomainEffect()
+    public async Task RedisUnavailable_DegradedWithoutDomainEffect()
     {
         var domain = new DriverAggregate("d-r12", DriverStatus.Available, 7);
         using var mux = await ConnectionMultiplexer.ConnectAsync(new ConfigurationOptions

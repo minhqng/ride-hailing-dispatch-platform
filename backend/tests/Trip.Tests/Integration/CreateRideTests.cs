@@ -33,9 +33,9 @@ public sealed class CreateRideTests
 
     private static string Key() => "key-" + Guid.NewGuid().ToString("N");
 
-    // S1: single valid CreateRide commits Trip + idempotency atomically.
+    // Single valid CreateRide commits Trip + idempotency atomically.
     [Fact]
-    public async Task S1_SingleValidCreate_CommitsTripAndClaim()
+    public async Task SingleValidCreate_CommitsTripAndClaim()
     {
         var rider = Rider();
         var key = Key();
@@ -60,9 +60,9 @@ public sealed class CreateRideTests
         Assert.Equal(1, claims);
     }
 
-    // S2: same key + same request sequential retry returns canonical Trip.
+    // Same key + same request sequential retry returns canonical Trip.
     [Fact]
-    public async Task S2_SameKeySameRequest_ReplaysCanonicalTrip()
+    public async Task SameKeySameRequest_ReplaysCanonicalTrip()
     {
         var rider = Rider();
         var key = Key();
@@ -87,9 +87,9 @@ public sealed class CreateRideTests
         Assert.Equal(1, await db.RideCreateKeys.CountAsync(r => r.RiderId == rider && r.IdempotencyKey == key));
     }
 
-    // S4: same key + conflicting request is rejected; winner untouched.
+    // Same key + conflicting request is rejected; winner untouched.
     [Fact]
-    public async Task S4_SameKeyConflictingRequest_ReturnsConflict()
+    public async Task SameKeyConflictingRequest_ReturnsConflict()
     {
         var rider = Rider();
         var key = Key();
@@ -114,9 +114,9 @@ public sealed class CreateRideTests
         Assert.Equal(10.772, trip.PickupLatitude);
     }
 
-    // S6: Rider already has active Trip -> different key conflicts.
+    // Rider already has active Trip -> different key conflicts.
     [Fact]
-    public async Task S6_ExistingActiveTrip_DifferentKey_Conflicts()
+    public async Task ExistingActiveTrip_DifferentKey_Conflicts()
     {
         var rider = Rider();
         await using var db = CreateDbContext();
@@ -136,12 +136,12 @@ public sealed class CreateRideTests
         Assert.Equal(1, await db.Trips.CountAsync(r => r.RiderId == rider));
     }
 
-    // S7: Rider with only terminal Trip may create again (predicate release).
+    // Rider with only terminal Trip may create again (predicate release).
     [Theory]
     [InlineData("COMPLETED")]
     [InlineData("CANCELLED")]
     [InlineData("MATCH_FAILED")]
-    public async Task S7_TerminalTrip_ReleasesActiveSlot(string terminalState)
+    public async Task TerminalTrip_ReleasesActiveSlot(string terminalState)
     {
         var rider = Rider();
         await using var db = CreateDbContext();
@@ -163,9 +163,9 @@ public sealed class CreateRideTests
         Assert.NotEqual(first.Trip.TripId, second.Trip.TripId);
     }
 
-    // S8: commit succeeds but response is lost -> same-key retry recovers T.
+    // Commit succeeds but response is lost -> same-key retry recovers T.
     [Fact]
-    public async Task S8_LostResponse_SameKeyRetry_RecoversCanonicalTrip()
+    public async Task LostResponse_SameKeyRetry_RecoversCanonicalTrip()
     {
         var rider = Rider();
         var key = Key();
@@ -192,13 +192,13 @@ public sealed class CreateRideTests
         Assert.Equal(1, await db.RideCreateKeys.CountAsync(r => r.RiderId == rider && r.IdempotencyKey == key));
     }
 
-    // S9: invalid pickup/dropoff rejected before any side effect.
+    // Invalid pickup/dropoff rejected before any side effect.
     [Theory]
     [InlineData(91.0, 0.0, 10.0, 0.0)]
     [InlineData(0.0, 181.0, 10.0, 0.0)]
     [InlineData(double.NaN, 0.0, 10.0, 0.0)]
     [InlineData(10.0, 0.0, -91.0, 0.0)]
-    public async Task S9_InvalidCoordinates_RejectedWithoutSideEffect(
+    public async Task InvalidCoordinates_RejectedWithoutSideEffect(
         double pickupLat, double pickupLon, double dropoffLat, double dropoffLon)
     {
         var rider = Rider();
@@ -214,9 +214,9 @@ public sealed class CreateRideTests
         Assert.Equal(0, await db.RideCreateKeys.CountAsync(r => r.RiderId == rider));
     }
 
-    // S13: failure after claim but before commit leaves no orphan claim.
+    // Failure after claim but before commit leaves no orphan claim.
     [Fact]
-    public async Task S13_RollbackAfterClaim_LeavesNoOrphanRows()
+    public async Task RollbackAfterClaim_LeavesNoOrphanRows()
     {
         var rider = Rider();
         var key = Key();

@@ -293,7 +293,7 @@ class DriverLifecycleSessionStore(private val preferences: DataStore<Preferences
     }
 
     /**
-     * D1: the Driver service definitively rejected this exact GoOffline
+     * The Driver service definitively rejected this exact GoOffline
      * command. Close only that tuple; never manufacture success and let the
      * next explicit intent allocate a new identity.
      */

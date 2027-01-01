@@ -65,8 +65,8 @@ public sealed class MatchingRoundCommitRetryTests
         var firstStub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
             candidates:
             [
-                MatchingTestBuilders.Raw("W5-R1-D1", 100),
-                MatchingTestBuilders.Raw("W5-R1-D2", 200),
+                MatchingTestBuilders.Raw("RELOAD-FAILURE-D1", 100),
+                MatchingTestBuilders.Raw("RELOAD-FAILURE-D2", 200),
             ]));
         var first = Service(
             PgOptions(extra: new FailReadsAfterFirstSaveInterceptor(PostgresErrorCodes.ConnectionFailure)),
@@ -83,11 +83,11 @@ public sealed class MatchingRoundCommitRetryTests
         // Retry SAME identity with a clean read path: canonical winner, SAME
         // persisted reservationIds, no new rows, zero rediscovery.
         var retryStub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-R1-D9", 50)));
+            candidates: MatchingTestBuilders.Raw("RELOAD-FAILURE-D9", 50)));
         var retry = RequireCanonical(await Service(PgOptions(), retryStub)
             .GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Equal(durable.ReservationIds, retry.Attempts.Select(a => a.ReservationId).ToArray());
-        Assert.Equal(new[] { "W5-R1-D1", "W5-R1-D2" }, retry.Attempts.Select(a => a.DriverId).ToArray());
+        Assert.Equal(new[] { "RELOAD-FAILURE-D1", "RELOAD-FAILURE-D2" }, retry.Attempts.Select(a => a.DriverId).ToArray());
         Assert.Equal(0, retryStub.CallCount);
 
         var after = await LoadDbAsync(tripId, 0);
@@ -102,8 +102,8 @@ public sealed class MatchingRoundCommitRetryTests
         var firstStub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
             candidates:
             [
-                MatchingTestBuilders.Raw("W5-R2-D1", 100),
-                MatchingTestBuilders.Raw("W5-R2-D2", 200),
+                MatchingTestBuilders.Raw("COMMIT-THROW-D1", 100),
+                MatchingTestBuilders.Raw("COMMIT-THROW-D2", 200),
             ]));
         var first = Service(
             PgOptions(extra: new ThrowAfterCommitInterceptor(PostgresErrorCodes.ConnectionFailure)),
@@ -117,11 +117,11 @@ public sealed class MatchingRoundCommitRetryTests
         Assert.Equal((1, 2), (durable.Rounds, durable.Attempts));
 
         var retryStub = StubDiscoverySource.Fixed(MatchingTestBuilders.Discovered(
-            candidates: MatchingTestBuilders.Raw("W5-R2-D9", 50)));
+            candidates: MatchingTestBuilders.Raw("COMMIT-THROW-D9", 50)));
         var retry = RequireCanonical(await Service(PgOptions(), retryStub)
             .GetOrCreateAsync(tripId, 0, PickupLat, PickupLon));
         Assert.Equal(durable.ReservationIds, retry.Attempts.Select(a => a.ReservationId).ToArray());
-        Assert.Equal(new[] { "W5-R2-D1", "W5-R2-D2" }, retry.Attempts.Select(a => a.DriverId).ToArray());
+        Assert.Equal(new[] { "COMMIT-THROW-D1", "COMMIT-THROW-D2" }, retry.Attempts.Select(a => a.DriverId).ToArray());
         Assert.Equal(0, retryStub.CallCount);
     }
 

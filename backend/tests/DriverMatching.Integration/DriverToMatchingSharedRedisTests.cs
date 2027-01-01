@@ -51,7 +51,7 @@ public sealed class DriverToMatchingSharedRedisTests : IAsyncLifetime
     public async Task DriverOnline_Location_MatchingAppears_Offline_MatchingGone_StaleRejected()
     {
         await _redis.FlushAsync();
-        var driverId = $"W5-X-{Guid.NewGuid():N}";
+        var driverId = $"SHARED-REDIS-{Guid.NewGuid():N}";
         await _postgres.SeedOfflineAsync(driverId);
         using var client = DriverClient(driverId, out var factory);
         using (factory)

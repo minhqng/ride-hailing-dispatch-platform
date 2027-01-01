@@ -444,7 +444,7 @@ class PickupPinEntryTest {
         assertEquals(listOf(testPin), submissions)
 
         val trip = TripSnapshot(
-            tripId = "trip-w12-test",
+            tripId = "trip-test",
             state = "READY_TO_START",
             statusVersion = 1L,
             pickup = GeoPoint(10.762622, 106.660172),

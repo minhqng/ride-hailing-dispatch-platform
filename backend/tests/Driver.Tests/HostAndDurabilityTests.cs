@@ -23,7 +23,7 @@ public sealed class HostAndDurabilityTests
     }
 
     [Fact]
-    public void FullSlice1Graph_Resolves_WithDbConfig()
+    public void FullGraph_Resolves_WithDbConfig()
     {
         using var factory = FactoryWith(_pg.ConnectionString);
         using var scope = factory.Services.CreateScope();
@@ -47,7 +47,7 @@ public sealed class HostAndDurabilityTests
     public async Task HostResolvedServices_ReserveReleaseQueryEndToEnd()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W7-HOST-SLICE1";
+        const string driverId = "HOST-FULL-GRAPH";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         using var factory = FactoryWith(_pg.ConnectionString);
@@ -84,7 +84,7 @@ public sealed class HostAndDurabilityTests
     public async Task ReconstructedServices_ReplayAndLookupFromDurableDatabase()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W7-DUR-D1";
+        const string driverId = "DUR-D1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var t = Guid.NewGuid();

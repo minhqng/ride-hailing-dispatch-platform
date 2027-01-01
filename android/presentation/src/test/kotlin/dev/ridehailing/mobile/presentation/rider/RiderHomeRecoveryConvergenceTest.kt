@@ -206,7 +206,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-A stale null after marker replacement reconciles to the newer identity`() = runTest {
+    fun `stale null after marker replacement reconciles to the newer identity`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-v1")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -240,7 +240,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-B reconciliation is bounded under an adversarial marker writer`() = runTest {
+    fun `reconciliation is bounded under an adversarial marker writer`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-v1")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -275,7 +275,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-C manual refresh resets the reconciliation budget`() = runTest {
+    fun `manual refresh resets the reconciliation budget`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-v1")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -311,7 +311,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-D unchanged marker with canonical no-active still converges and clears`() = runTest {
+    fun `unchanged marker with canonical no-active still converges and clears`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-stable")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -328,7 +328,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-E reconciliation superseded by refresh is discarded by generation fencing`() = runTest {
+    fun `reconciliation superseded by refresh is discarded by generation fencing`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-v1")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -368,7 +368,7 @@ class RiderHomeRecoveryConvergenceTest {
     }
 
     @Test
-    fun `S4-F reconciliation GET failure stays honest and unconfirmed`() = runTest {
+    fun `reconciliation GET failure stays honest and unconfirmed`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-v1")
         val viewModel = RiderHomeViewModel(repository, recovery)

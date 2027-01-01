@@ -73,7 +73,7 @@ public sealed class MatchingHostTests
     [Fact]
     public async Task HostBoot_PerformsNoAutoMigration()
     {
-        var dbName = "slice2noautomig" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "noautomig" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
             await admin.OpenAsync();

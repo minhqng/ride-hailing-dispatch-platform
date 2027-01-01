@@ -3,7 +3,7 @@
 using Driver.Api;
 using Driver.Application;
 using Driver.Messaging;
-using MemberB.Outbox;
+using DriverMatchingRelay;
 using Driver.Infrastructure;
 using Driver.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;

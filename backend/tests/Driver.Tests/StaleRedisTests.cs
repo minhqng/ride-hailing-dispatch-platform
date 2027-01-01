@@ -35,8 +35,8 @@ public sealed class StaleRedisTests : IAsyncLifetime
     }
 
     private static LocationSample FreshLocation() => new(
-        MessageId: "W6-STALE-MSG-1",
-        DeviceSessionId: "W6-STALE-SESS",
+        MessageId: "STALE-MSG-1",
+        DeviceSessionId: "STALE-SESS",
         SequenceNo: 20,
         CapturedAt: DriverBuilders.T0.UtcDateTime,
         Lat: 10.7620,
@@ -47,7 +47,7 @@ public sealed class StaleRedisTests : IAsyncLifetime
     public async Task StaleRedisAvailable_DoesNotCreateSecondOwner_AndOriginalReplays()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W6-STALE-D1";
+        const string driverId = "STALE-D1";
         const int initialVersion = 5;
         await DriverSeed.SeedAvailableAsync(options, driverId, initialVersion);
 

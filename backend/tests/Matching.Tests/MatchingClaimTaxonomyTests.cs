@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Matching.Tests;
 
-// U1 taxonomy: narrow 23505 handling (only the round-claim partial index is
+// Claim taxonomy: narrow 23505 handling (only the round-claim partial index is
 // contention) and explicit dependency allowlist. No containers.
 public sealed class MatchingClaimTaxonomyTests
 {

@@ -1,4 +1,4 @@
-namespace MemberB.Outbox;
+namespace DriverMatchingRelay;
 
 public sealed class IsolatedRelayHealth
 {

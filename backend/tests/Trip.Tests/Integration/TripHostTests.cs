@@ -41,12 +41,12 @@ public sealed class TripHostTests : IClassFixture<TripApiFactory>
         await db.Database.MigrateAsync();
 
         var createdAt = new DateTime(2026, 9, 30, 9, 0, 0, DateTimeKind.Utc);
-        db.Trips.Add(TripRecord.Create(TripId, "rider-w3-002", "MATCHING", createdAt));
+        db.Trips.Add(TripRecord.Create(TripId, "rider-host-001", "MATCHING", createdAt));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
         var loaded = await db.Trips.SingleAsync(t => t.TripId == TripId);
-        Assert.Equal("rider-w3-002", loaded.RiderId);
+        Assert.Equal("rider-host-001", loaded.RiderId);
         Assert.Equal("MATCHING", loaded.State);
     }
 

@@ -47,7 +47,7 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
     public async Task GoOnline_Then_State_Then_Location_Then_Offline()
     {
         await _redis.FlushAsync();
-        var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        var driverId = $"DRV-{Guid.NewGuid():N}";
         await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)
@@ -157,7 +157,7 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
     public async Task GoOnline_With_StaleFix_Is409_And_InvalidCoordinates_Are400()
     {
         await _redis.FlushAsync();
-        var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        var driverId = $"DRV-{Guid.NewGuid():N}";
         await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)
@@ -192,7 +192,7 @@ public sealed class DriverOnlineLocationApiTests : IAsyncLifetime
     public async Task Second_GoOnline_Without_Offline_Is409()
     {
         await _redis.FlushAsync();
-        var driverId = $"W5-DRV-{Guid.NewGuid():N}";
+        var driverId = $"DRV-{Guid.NewGuid():N}";
         await DriverSeed.SeedOfflineAsync(_pg.PgOptions(), driverId, 0);
         using var client = CreateDriverClient(driverId, out var factory);
         using (factory)

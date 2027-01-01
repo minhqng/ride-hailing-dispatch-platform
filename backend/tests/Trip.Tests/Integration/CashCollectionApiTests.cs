@@ -40,7 +40,7 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
     private DbContextOptions<TripDbContext> TripOptions => new DbContextOptionsBuilder<TripDbContext>().UseNpgsql(tripConnection).Options;
     private DbContextOptions<DriverDb> driverOptions = null!;
     private Dictionary<string, string?> settings = null!;
-    // R1-O3/R1-O4 fault injectors: disarmed unless a test arms them.
+    // Fault injectors: disarmed unless a test arms them.
     private readonly PlantRivalMembershipInterceptor rivalMembership = new();
     private readonly FailMembershipSaveInterceptor failingMembership = new();
 
@@ -778,7 +778,7 @@ public sealed class CashCollectionApiTests(TripPostgresFixture postgres) : IAsyn
     public async Task Membership_store_failure_never_leaves_a_partial_financial_unit()
     {
         var seed = await SeedCompletedAsync();
-        failingMembership.Reason = "injected membership store failure (R1-O4 variant)";
+        failingMembership.Reason = "injected membership store failure";
         failingMembership.RemainingFailures = 1;
         using var driver = Client(seed.DriverId);
         var operationId = Guid.NewGuid();

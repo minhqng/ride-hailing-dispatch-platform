@@ -185,7 +185,7 @@ class RealDriverRepository(
     /**
      * GoOnline authorized by an explicit fresh location fix.
      * The fix is the caller's latest tracked sample; coordinates are never invented here.
-     * Session and sequence travel together from the same location flow (F-14):
+     * Session and sequence travel together from the same location flow:
      * mixing the repo session with a foreign flow sequence would regress
      * freshness ordering after offline. Callers pass the fix session verbatim.
      */
@@ -230,7 +230,7 @@ class RealDriverRepository(
                 val body = response.body()
                 if (body != null) {
                     val state = DriverStateMapper.toDomain(body)
-                    // D1: an acknowledged AVAILABLE response under the same
+                    // An acknowledged AVAILABLE response under the same
                     // authenticated grant and a strictly newer accepted
                     // sequence supersedes the older pending GoOffline. A lost
                     // response or an unrelated state transition never does.
@@ -312,7 +312,7 @@ class RealDriverRepository(
                 }
             } else {
                 val rawError = response.errorBody()?.string()
-                // D1: only a verified Driver-service rejection of this exact
+                // Only a verified Driver-service rejection of this exact
                 // command may terminalize the pending identity. Ambiguous 409
                 // provenance, unknown codes, timeouts, IO and 5xx keep it.
                 if (response.code() == 409 && pending != null && boundGrant != null &&

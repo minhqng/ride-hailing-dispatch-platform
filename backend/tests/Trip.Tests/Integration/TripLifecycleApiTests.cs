@@ -19,9 +19,9 @@ public sealed class TripLifecycleApiTests : IClassFixture<TripApiFactory>
         _factory = factory;
     }
 
-    private static string Rider() => "rider-w5-api-" + Guid.NewGuid().ToString("N");
+    private static string Rider() => "rider-lifecycle-api-" + Guid.NewGuid().ToString("N");
 
-    private static string Key() => "key-w5-api-" + Guid.NewGuid().ToString("N");
+    private static string Key() => "key-lifecycle-api-" + Guid.NewGuid().ToString("N");
 
     private HttpClient RiderClient(string rider, string? role = "Rider")
     {
@@ -114,7 +114,7 @@ public sealed class TripLifecycleApiTests : IClassFixture<TripApiFactory>
         {
             var handler = scope.ServiceProvider.GetRequiredService<RecordDriverReservationHandler>();
             var recorded = await handler.HandleAsync(
-                new(tripId, "driver-a-w06", reservationId, 0, 1), now);
+                new(tripId, "driver-api-a", reservationId, 0, 1), now);
             Assert.Equal(RecordDriverReservationStatus.Applied, recorded.Status);
         }
         using var response = await client.GetAsync($"/rides/{tripId}");
@@ -122,7 +122,7 @@ public sealed class TripLifecycleApiTests : IClassFixture<TripApiFactory>
         var body = await BodyAsync(response);
         Assert.Equal(tripId.ToString(), Str(body, "tripId"));
         Assert.Equal("DRIVER_RESERVED", Str(body, "state"));
-        Assert.Equal("driver-a-w06", Str(body, "assignedDriverId"));
+        Assert.Equal("driver-api-a", Str(body, "assignedDriverId"));
         Assert.Equal(reservationId.ToString(), Str(body, "reservationId"));
         Assert.Equal(0, body.GetProperty("matchingRound").GetInt32());
         Assert.Equal(2, body.GetProperty("statusVersion").GetInt32());

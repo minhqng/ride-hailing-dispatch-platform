@@ -787,7 +787,7 @@ class DriverHomeViewModelTest {
 
     // Init performs exactly one Driver-state read.
     @Test
-    fun `w7s1 init performs exactly one driver-state read`() = runTest {
+    fun `init performs exactly one driver-state read`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -799,7 +799,7 @@ class DriverHomeViewModelTest {
 
     // Foreground after a loaded state requests a new reconciliation.
     @Test
-    fun `w7s1 foreground after loaded state requests reconciliation`() = runTest {
+    fun `foreground after loaded state requests reconciliation`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -821,7 +821,7 @@ class DriverHomeViewModelTest {
 
     // Foreground during a CURRENT active query produces zero additional calls.
     @Test
-    fun `w7s1 foreground during current active query adds zero calls`() = runTest {
+    fun `foreground during current active query adds zero calls`() = runTest {
         fakeRepository.queryGate = CompletableDeferred()
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
@@ -845,7 +845,7 @@ class DriverHomeViewModelTest {
     // issues a new sequence-fenced read (rapid taps converge on the latest tap); only
     // system-driven foreground resume coalesces with a running query.
     @Test
-    fun `w7s1 manual refresh during active query issues fenced read, foreground coalesces`() = runTest {
+    fun `manual refresh during active query issues fenced read, foreground coalesces`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -880,7 +880,7 @@ class DriverHomeViewModelTest {
 
     // Foreground while a mutation is active starts zero read queries.
     @Test
-    fun `w7s1 foreground during active mutation starts zero queries`() = runTest {
+    fun `foreground during active mutation starts zero queries`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -909,7 +909,7 @@ class DriverHomeViewModelTest {
 
     // Stale query SUCCESS began before a later mutation is discarded after success.
     @Test
-    fun `w7s1 stale query success discarded after mutation success`() = runTest {
+    fun `stale query success discarded after mutation success`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -940,7 +940,7 @@ class DriverHomeViewModelTest {
 
     // Stale query SUCCESS discarded even when the later mutation FAILS.
     @Test
-    fun `w7s1 stale query success discarded after mutation failure`() = runTest {
+    fun `stale query success discarded after mutation failure`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -976,7 +976,7 @@ class DriverHomeViewModelTest {
 
     // Stale query FAILURE discarded; cannot downgrade newer presentation.
     @Test
-    fun `w7s1 stale query failure discarded after mutation success`() = runTest {
+    fun `stale query failure discarded after mutation success`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1004,7 +1004,7 @@ class DriverHomeViewModelTest {
 
     // A query started AFTER mutation completion applies normally.
     @Test
-    fun `w7s1 post-mutation query applies normally`() = runTest {
+    fun `post-mutation query applies normally`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1032,7 +1032,7 @@ class DriverHomeViewModelTest {
 
     // Invalidated Q1 cannot swallow a later valid refresh (counterexample regression).
     @Test
-    fun `w7s1 invalidated query does not swallow later refresh`() = runTest {
+    fun `invalidated query does not swallow later refresh`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1073,7 +1073,7 @@ class DriverHomeViewModelTest {
 
     // Non-cooperative late SUCCESS cannot overwrite the fresh result or handle.
     @Test
-    fun `w7s1 non-cooperative late success cannot overwrite fresh query`() = runTest {
+    fun `non-cooperative late success cannot overwrite fresh query`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1116,7 +1116,7 @@ class DriverHomeViewModelTest {
 
     // Non-cooperative late FAILURE cannot downgrade newer presentation.
     @Test
-    fun `w7s1 non-cooperative late failure cannot downgrade fresh presentation`() = runTest {
+    fun `non-cooperative late failure cannot downgrade fresh presentation`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1152,7 +1152,7 @@ class DriverHomeViewModelTest {
 
     // No local Driver authority state is ever synthesized.
     @Test
-    fun `w7s1 driver state only comes from repository or retained state`() = runTest {
+    fun `driver state only comes from repository or retained state`() = runTest {
         val offline = DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         fakeRepository.stateResult = Result.success(offline)
         val viewModel = createViewModel()
@@ -1176,7 +1176,7 @@ class DriverHomeViewModelTest {
     // newer read issued — must still be discarded: only the attempt authority epoch
     // can reject it in that window.
     @Test
-    fun `w7s1 non-cooperative late success after mutation completion discarded`() = runTest {
+    fun `non-cooperative late success after mutation completion discarded`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1217,7 +1217,7 @@ class DriverHomeViewModelTest {
     // mutation attempts too: a stale success delivered after the failed attempt
     // completes is discarded, never presented as authoritative.
     @Test
-    fun `w7s1 non-cooperative late success after failed mutation discarded`() = runTest {
+    fun `non-cooperative late success after failed mutation discarded`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.OFFLINE, version = 1)
         )
@@ -1258,7 +1258,7 @@ class DriverHomeViewModelTest {
     // Symmetric GoOffline test: a stale success
     // delivered after the GoOffline attempt completes is discarded.
     @Test
-    fun `w7s1 non-cooperative late success after goOffline discarded`() = runTest {
+    fun `non-cooperative late success after goOffline discarded`() = runTest {
         fakeRepository.stateResult = Result.success(
             DriverState(driverId = "driver-1", status = DriverStatus.AVAILABLE, version = 2)
         )
@@ -1802,7 +1802,7 @@ class DriverHomeViewModelTest {
     // Main.immediate) a repository that never suspends must not leave a dead job
     // registered: a later foreground resume still issues its own read.
     @Test
-    fun `w7s1 immediate completion does not disable later foreground resume`() = runTest {
+    fun `immediate completion does not disable later foreground resume`() = runTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
         try {
             fakeRepository.stateResult = Result.success(

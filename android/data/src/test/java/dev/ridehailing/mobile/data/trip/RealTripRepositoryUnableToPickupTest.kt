@@ -36,7 +36,7 @@ class RealTripRepositoryUnableToPickupTest {
 
     private companion object {
         const val TRIP_ID = "11111111-1111-1111-1111-111111111111"
-        const val DRIVER_ID = "driver-w11-a"
+        const val DRIVER_ID = "driver-assigned"
         const val RESERVATION_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         const val ROUND = 1
         const val VERSION = 5L

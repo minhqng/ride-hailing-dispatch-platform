@@ -18,10 +18,10 @@ public sealed class TripAggregateTests
     [Fact]
     public void Create_ValidTrip_EstablishesInitialAuthority()
     {
-        var trip = Trip.Domain.Trip.Create(TripId, "rider-w4-001", Pickup(), Dropoff(), Fare(), CreatedAt);
+        var trip = Trip.Domain.Trip.Create(TripId, "rider-aggregate-001", Pickup(), Dropoff(), Fare(), CreatedAt);
 
         Assert.Equal(TripId, trip.TripId);
-        Assert.Equal("rider-w4-001", trip.RiderId);
+        Assert.Equal("rider-aggregate-001", trip.RiderId);
         Assert.Equal(TripState.Matching, trip.State);
         Assert.Equal(0, trip.MatchingRound);
         Assert.Equal(1, trip.Version);
@@ -93,7 +93,7 @@ public sealed class TripAggregateTests
         var updated = new DateTime(2026, 9, 30, 8, 5, 0, DateTimeKind.Utc);
 
         var trip = Trip.Domain.Trip.Rehydrate(
-            TripId, "rider-w4-002", TripState.DriverAccepted, 0, 4,
+            TripId, "rider-aggregate-002", TripState.DriverAccepted, 0, 4,
             Pickup(), Dropoff(), Fare(), created, updated);
 
         Assert.Equal(TripState.DriverAccepted, trip.State);

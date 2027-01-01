@@ -207,7 +207,7 @@ class FixtureTripRepositoryLifecycleTest {
     }
 
     @Test
-    fun `reportUnableToPickup successfully transitions pre-start trip to RECOVERING (D-W11-03)`() = runTest {
+    fun `reportUnableToPickup successfully transitions pre-start trip to RECOVERING`() = runTest {
         val repo = FixtureTripRepository()
         repo.setFixtureSnapshot(createReadyFixture())
 
@@ -230,7 +230,7 @@ class FixtureTripRepositoryLifecycleTest {
     }
 
     @Test
-    fun `reportUnableToPickup duplicate replay returns RECOVERING idempotently (RHI-006)`() = runTest {
+    fun `reportUnableToPickup duplicate replay returns RECOVERING idempotently`() = runTest {
         val repo = FixtureTripRepository()
         repo.setFixtureSnapshot(createReadyFixture())
 
@@ -273,7 +273,7 @@ class FixtureTripRepositoryLifecycleTest {
     }
 
     @Test
-    fun `reportUnableToPickup rejects mismatched driver or reservation or round or illegal state (D-W11-01)`() = runTest {
+    fun `reportUnableToPickup rejects mismatched driver or reservation or round or illegal state`() = runTest {
         val repo = FixtureTripRepository()
         repo.setFixtureSnapshot(createReadyFixture())
 

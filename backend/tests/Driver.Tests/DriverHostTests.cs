@@ -49,7 +49,7 @@ public sealed class DriverHostTests
     [Fact]
     public async Task HostBoot_PerformsNoAutoMigration()
     {
-        var dbName = "w6noautomig" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "drivernoautomig" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
             await admin.OpenAsync();
@@ -80,7 +80,7 @@ public sealed class DriverHostTests
         var options = new DbContextOptionsBuilder<DriverDbContext>()
             .UseNpgsql(_pg.ConnectionString)
             .Options;
-        await DriverSeed.SeedAvailableAsync(options, "W6-HOST-E2E", 0);
+        await DriverSeed.SeedAvailableAsync(options, "HOST-E2E", 0);
 
         using var factory = FactoryWith(_pg.ConnectionString);
         using var scope = factory.Services.CreateScope();
@@ -89,11 +89,11 @@ public sealed class DriverHostTests
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
         var outcome = await service.ReserveAsync(
-            new ReserveDriverRequest("W6-HOST-E2E", tripId, reservationId, 0));
+            new ReserveDriverRequest("HOST-E2E", tripId, reservationId, 0));
         var reserved = Assert.IsType<ReserveDriverOutcome.Reserved>(outcome);
         Assert.Equal(1, reserved.Version);
 
-        var row = await DriverSeed.LoadAsync(options, "W6-HOST-E2E");
+        var row = await DriverSeed.LoadAsync(options, "HOST-E2E");
         Assert.NotNull(row);
         Assert.Equal(DriverRowStatuses.Reserved, row.Status);
         Assert.Equal(reservationId, row.ReservationId);

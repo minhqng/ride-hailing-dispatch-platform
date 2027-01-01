@@ -21,7 +21,7 @@ public sealed class ReservationHistoryTests
     public async Task SuccessfulReserve_InsertsHistoryAtomically()
     {
         var options = PgOptions();
-        const string driverId = "W7-HIST-D1";
+        const string driverId = "HIST-D1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var t = Guid.NewGuid();
@@ -49,7 +49,7 @@ public sealed class ReservationHistoryTests
     public async Task HistoricallyReleasedReservation_NeverResurrects()
     {
         var options = PgOptions();
-        const string driverId = "W7-HIST-D2";
+        const string driverId = "HIST-D2";
         var r1 = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r1, t1);
@@ -81,8 +81,8 @@ public sealed class ReservationHistoryTests
         // D1 once used R; D1 is AVAILABLE again. D2 must never acquire R —
         // even though D1 no longer carries R in its current row.
         var options = PgOptions();
-        const string d1 = "W7-HIST-D3A";
-        const string d2 = "W7-HIST-D3B";
+        const string d1 = "HIST-D3A";
+        const string d2 = "HIST-D3B";
         var r = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         await DriverSeed.SeedAvailableAsync(options, d1, 0);
@@ -111,7 +111,7 @@ public sealed class ReservationHistoryTests
     public async Task SameReservationContradictoryTrip_NeverReplay()
     {
         var options = PgOptions();
-        const string driverId = "W7-HIST-D4";
+        const string driverId = "HIST-D4";
         var r = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, Guid.NewGuid());
 
@@ -135,7 +135,7 @@ public sealed class ReservationHistoryTests
         // Current RESERVED(R,T) with MISSING history: contradictory durable
         // truth. A same-R replay must fail loudly, never fabricate success.
         var options = PgOptions();
-        const string driverId = "W7-HIST-D5";
+        const string driverId = "HIST-D5";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
@@ -156,7 +156,7 @@ public sealed class ReservationHistoryTests
     public async Task ActiveHistoryWithAvailableRow_StaysLoud()
     {
         var options = PgOptions();
-        const string driverId = "W7-HIST-D6";
+        const string driverId = "HIST-D6";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);

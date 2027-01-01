@@ -22,7 +22,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ExactRelease_TransitionsAndCompletesHistoryAtomically()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D1";
+        const string driverId = "REL-D1";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 4, r, t);
@@ -54,7 +54,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ReleaseReplay_NoSecondMutationOrHistoryUpdate()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D2";
+        const string driverId = "REL-D2";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 2, r, t);
@@ -87,7 +87,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ReleaseReplay_AfterRestart_FromDurableHistory()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D3";
+        const string driverId = "REL-D3";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);
@@ -106,7 +106,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ReleaseWrongReservation_NeverFreesCurrent()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D4";
+        const string driverId = "REL-D4";
         var r1 = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 6, r1, t1);
@@ -128,7 +128,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ReleaseSameReservationWrongTrip_NeverFreesCurrent()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D5";
+        const string driverId = "REL-D5";
         var r1 = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 1, r1, t1);
@@ -149,7 +149,7 @@ public sealed class ReleaseDriverServiceTests
     public async Task ReleaseOnAvailableWithoutHistory_IsNotApplicable()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D6";
+        const string driverId = "REL-D6";
         await DriverSeed.SeedAvailableAsync(options, driverId, 3);
 
         var svc = DriverBuilders.ReleaseService(options);
@@ -168,14 +168,14 @@ public sealed class ReleaseDriverServiceTests
     {
         var svc = DriverBuilders.ReleaseService(PgOptions());
         Assert.IsType<ReleaseDriverOutcome.NotFound>(await svc.ReleaseAsync(
-            DriverBuilders.Release("W7-REL-MISSING", Guid.NewGuid(), Guid.NewGuid())));
+            DriverBuilders.Release("REL-MISSING", Guid.NewGuid(), Guid.NewGuid())));
     }
 
     [Fact]
     public async Task ReleaseContradictoryHistory_StaysLoud()
     {
         var options = PgOptions();
-        const string driverId = "W7-REL-D7";
+        const string driverId = "REL-D7";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 1, r, t);
@@ -207,7 +207,7 @@ public sealed class ReleaseDriverServiceTests
         cts.Cancel();
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             svc.ReleaseAsync(
-                DriverBuilders.Release("W7-REL-CANCEL", Guid.NewGuid(), Guid.NewGuid()),
+                DriverBuilders.Release("REL-CANCEL", Guid.NewGuid(), Guid.NewGuid()),
                 cts.Token));
     }
 
@@ -224,16 +224,16 @@ public sealed class ReleaseDriverServiceTests
 
         var release = DriverBuilders.ReleaseService(options);
         var relOutcome = await release.ReleaseAsync(
-            DriverBuilders.Release("W7-REL-OUT", Guid.NewGuid(), Guid.NewGuid()));
+            DriverBuilders.Release("REL-OUT", Guid.NewGuid(), Guid.NewGuid()));
         Assert.IsType<ReleaseDriverOutcome.DependencyUnavailable>(relOutcome);
 
         var offline = DriverBuilders.GoOfflineService(options);
-        var offOutcome = await offline.GoOfflineAsync(DriverBuilders.GoOffline("W7-REL-OUT", 0));
+        var offOutcome = await offline.GoOfflineAsync(DriverBuilders.GoOffline("REL-OUT", 0));
         Assert.IsType<GoOfflineOutcome.DependencyUnavailable>(offOutcome);
 
         var query = DriverBuilders.QueryService(options);
         var qOutcome = await query.QueryAsync(
-            DriverBuilders.Query("W7-REL-OUT", Guid.NewGuid(), Guid.NewGuid()));
+            DriverBuilders.Query("REL-OUT", Guid.NewGuid(), Guid.NewGuid()));
         Assert.IsType<QueryReservationOutcome.DependencyUnavailable>(qOutcome);
     }
 }

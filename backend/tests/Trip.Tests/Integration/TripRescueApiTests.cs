@@ -22,9 +22,9 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
         _factory = factory;
     }
 
-    private static string Rider() => "rider-w11-api-" + Guid.NewGuid().ToString("N");
+    private static string Rider() => "rider-rescue-api-" + Guid.NewGuid().ToString("N");
 
-    private static string Key() => "key-w11-api-" + Guid.NewGuid().ToString("N");
+    private static string Key() => "key-rescue-api-" + Guid.NewGuid().ToString("N");
 
     private static HttpClient Client(WebApplicationFactory<Program> host, string? subject, string? role)
     {
@@ -50,7 +50,7 @@ public sealed class TripRescueApiTests : IClassFixture<TripApiFactory>
 
     private static MessageEnvelopeV1<JsonElement> DriverMessage(string type,
         Guid tripId, int round, string driverId, Guid reservationId, long version) => new(
-        Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "w11-api", "w11-api", driverId, version,
+        Guid.NewGuid(), type, 1, DateTimeOffset.UtcNow, "rescue-api", "rescue-api", driverId, version,
         JsonSerializer.SerializeToElement(
             new TripIntegrationFact(tripId, round, driverId, reservationId,
                 OperationId: type == "DriverAccepted" ? Guid.NewGuid() : null), Web));

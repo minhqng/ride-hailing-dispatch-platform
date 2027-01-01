@@ -72,14 +72,14 @@ public sealed class ReservationAtomicityTests
     public async Task Reserve_DriverUpdateFails_HistoryRolledBack()
     {
         var options = PgOptions();
-        const string driverId = "W7-ATOM-R1";
+        const string driverId = "ATOM-R1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
 
         await WithTemporaryCheckAsync(
-            "ck_w7_test_block_reserve",
+            "ck_test_block_reserve",
             $"driver_id <> '{driverId}'",
             async () =>
             {
@@ -100,8 +100,8 @@ public sealed class ReservationAtomicityTests
     public async Task Reserve_HistoryInsertFails_DriverUntouched()
     {
         var options = PgOptions();
-        const string proverDriver = "W7-ATOM-R2A";
-        const string loserDriver = "W7-ATOM-R2B";
+        const string proverDriver = "ATOM-R2A";
+        const string loserDriver = "ATOM-R2B";
         await DriverSeed.SeedAvailableAsync(options, proverDriver, 0);
         await DriverSeed.SeedAvailableAsync(options, loserDriver, 0);
 
@@ -146,13 +146,13 @@ public sealed class ReservationAtomicityTests
         // Driver UPDATE would succeed, but the history completion violates a
         // temporary CHECK → rollback: the driver must remain RESERVED(R,T).
         var options = PgOptions();
-        const string driverId = "W7-ATOM-REL";
+        const string driverId = "ATOM-REL";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);
 
         await WithTemporaryHistoryCheckAsync(
-            "ck_w7_test_block_release",
+            "ck_test_block_release",
             "released_at IS NULL",
             async () =>
             {
@@ -179,13 +179,13 @@ public sealed class ReservationAtomicityTests
         // Mirror: history completion would succeed, driver UPDATE blocked →
         // history must stay active.
         var options = PgOptions();
-        const string driverId = "W7-ATOM-REL2";
+        const string driverId = "ATOM-REL2";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);
 
         await WithTemporaryCheckAsync(
-            "ck_w7_test_block_rel2",
+            "ck_test_block_rel2",
             $"driver_id <> '{driverId}'",
             async () =>
             {

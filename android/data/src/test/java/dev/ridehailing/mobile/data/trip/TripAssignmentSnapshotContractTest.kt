@@ -57,21 +57,21 @@ class TripAssignmentSnapshotContractTest {
 
         // Exact-value assertions: proves consumption, not just tolerance.
         assertEquals("DRIVER_RESERVED", dto.state)
-        assertEquals("driver-w05-a", dto.assignedDriverId)
+        assertEquals("driver-assigned", dto.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", dto.reservationId)
         assertFalse(dto.isPaymentAuthorized)
         assertEquals(1, dto.matchingRound)
         assertEquals(5L, dto.statusVersion)
 
         val domain = TripSnapshotMapper.toDomain(dto)
-        assertEquals("driver-w05-a", domain.assignedDriverId)
+        assertEquals("driver-assigned", domain.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", domain.reservationId)
         assertEquals(1, domain.matchingRound)
         assertEquals(5L, domain.statusVersion)
     }
 
     @Test
-    fun `w04-like payload without assignment fields keeps backward compatibility`() {
+    fun `legacy payload without assignment fields keeps backward compatibility`() {
         val legacy = """
             {
               "tripId": "11111111-1111-1111-1111-111111111111",

@@ -36,18 +36,18 @@ namespace Driver.Infrastructure.Persistence.Migrations
                 table: "driver_reservation_history",
                 column: "driver_id");
 
-            // W6 → W7 upgrade backfill (task §13): every currently-RESERVED
-            // W6 row already carries (R, T, v). W6's only production mutation
+            // Upgrade backfill: every currently-RESERVED row already carries
+            // (R, T, v). Before this migration the only production mutation
             // of a drivers row is ReserveDriverService.PersistReservationAsync,
             // which sets updated_at to the reserve commit instant — so for
-            // rows reserved through the W6 production API, updated_at
+            // rows reserved through that production API, updated_at
             // coincides with the reserve. This is therefore a
             // migration-observed timestamp, not an invented historical
             // instant; rows seeded directly as RESERVED carry their seed
             // instant with the same honesty. Explicit, bounded (RESERVED rows
             // only), transactional (migrations run in one transaction on
-            // PostgreSQL), no fabricated RELEASED rows: W6 production APIs
-            // could never release, so backfilled rows are always active.
+            // PostgreSQL), no fabricated RELEASED rows: the earlier production
+            // API could never release, so backfilled rows are always active.
             migrationBuilder.Sql(
                 "INSERT INTO driver_reservation_history " +
                 "(reservation_id, driver_id, trip_id, reserved_at, released_at, release_reason, version_at_reserve) " +

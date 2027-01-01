@@ -43,7 +43,7 @@ class NotificationRoutingPayloadParserTest {
     }
 
     @Test
-    fun `T1 missing required field is rejected without guessing`() {
+    fun `missing required field is rejected without guessing`() {
         val cases = listOf(
             "eventType" to NotificationPayloadField.EVENT_TYPE,
             "resourceType" to NotificationPayloadField.RESOURCE_TYPE,
@@ -78,7 +78,7 @@ class NotificationRoutingPayloadParserTest {
     }
 
     @Test
-    fun `T2 malformed or unbounded resource id is rejected`() {
+    fun `malformed or unbounded resource id is rejected`() {
         val malformedIds = listOf(
             ".",
             "..",
@@ -129,7 +129,7 @@ class NotificationRoutingPayloadParserTest {
     }
 
     @Test
-    fun `T3 extra malicious fields never become routing state`() {
+    fun `extra malicious fields never become routing state`() {
         val clean = accepted(validPayload())
         val withExtras = accepted(
             validPayload(

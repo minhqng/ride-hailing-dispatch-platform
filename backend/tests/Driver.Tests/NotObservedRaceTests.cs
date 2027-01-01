@@ -44,7 +44,7 @@ public sealed class NotObservedRaceTests
         for (var run = 0; run < 3; run++)
         {
             var options = _pg.PgOptions();
-            var driverId = $"W7-NOBS-D-{run}";
+            var driverId = $"NOBS-D-{run}";
             await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
             var r = Guid.NewGuid();
@@ -102,7 +102,7 @@ public sealed class NotObservedRaceTests
         for (var run = 0; run < 3; run++)
         {
             var options = _pg.PgOptions();
-            var driverId = $"W7-NOBS-R-{run}";
+            var driverId = $"NOBS-R-{run}";
             var r = Guid.NewGuid();
             var t = Guid.NewGuid();
             await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);

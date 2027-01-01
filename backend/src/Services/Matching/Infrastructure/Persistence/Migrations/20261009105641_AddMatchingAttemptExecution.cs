@@ -22,13 +22,13 @@ namespace Matching.Infrastructure.Persistence.Migrations
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
 
-            // W5/W7-Slice1 → U1 upgrade backfill: existing READY rows were
+            // Upgrade backfill: existing READY rows were
             // created with CreatedAt == UpdatedAt semantics (round pattern).
             // The scaffolded default (0001-01-01) is only a placeholder for
             // the NOT NULL add; immediately align it to the durable
             // created_at so upgrade preserves the ledger without inventing a
             // new instant. Unconditional (all rows present at migration time
-            // are pre-U1 rows): fresh databases have zero rows so this is a
+            // predate this column): fresh databases have zero rows so this is a
             // no-op there. Transactional (PostgreSQL migrations run in one
             // transaction), no identity/snapshot mutation.
             migrationBuilder.Sql(

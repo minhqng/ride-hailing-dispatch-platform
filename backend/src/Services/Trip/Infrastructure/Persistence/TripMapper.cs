@@ -70,7 +70,7 @@ internal static class TripMapper
             || record.FareFrozenAt is not { } fareFrozenAt)
         {
             throw new TripDataException(
-                record.TripId, "legacy W3 mechanical row without Slice-1 authority fields");
+                record.TripId, "legacy mechanical row without authority fields");
         }
 
         TripState state;

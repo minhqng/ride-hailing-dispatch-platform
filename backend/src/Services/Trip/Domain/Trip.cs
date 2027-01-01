@@ -331,7 +331,7 @@ public sealed class Trip
         if (rescueCount < 0 || rescueCount > RescueLimit)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(rescueCount), rescueCount, "Persisted rescue count is outside the P0 limit.");
+                nameof(rescueCount), rescueCount, "Persisted rescue count is outside the allowed limit.");
         }
 
         if (version < 1)
@@ -405,7 +405,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                $"cannot transition to '{TripStateRules.ToCanonicalName(target)}' (RHI-004).");
+                $"cannot transition to '{TripStateRules.ToCanonicalName(target)}'.");
         }
 
         State = target;
@@ -435,7 +435,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot start matching (RHI-004).");
+                "cannot start matching.");
         }
 
         throw new InvalidOperationException(
@@ -490,7 +490,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot record a Driver reservation (RHI-004).");
+                "cannot record a Driver reservation.");
         }
 
         if (State == TripState.DriverReserved)
@@ -502,26 +502,26 @@ public sealed class Trip
 
             throw new InvalidOperationException(
                 "Trip already holds a current Driver assignment; a different reservation " +
-                "cannot overwrite it without a legal guarded release (RHI-003).");
+                "cannot overwrite it without a legal guarded release.");
         }
 
         if (State != TripState.Matching)
         {
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot record a Driver " +
-                "reservation; only MATCHING may reserve (RHI-010).");
+                "reservation; only MATCHING may reserve.");
         }
 
         if (AssignedDriverId is not null || ReservationId is not null)
         {
             throw new InvalidOperationException(
-                "Trip in MATCHING unexpectedly holds an assignment; refusing to overwrite (RHI-003).");
+                "Trip in MATCHING unexpectedly holds an assignment; refusing to overwrite.");
         }
 
         if (matchingRound != MatchingRound)
         {
             throw new InvalidOperationException(
-                $"Stale matching round {matchingRound} cannot reserve Trip in round {MatchingRound} (RHI-010).");
+                $"Stale matching round {matchingRound} cannot reserve Trip in round {MatchingRound}.");
         }
 
         AssignedDriverId = driverId;
@@ -559,14 +559,14 @@ public sealed class Trip
 
             throw new InvalidOperationException(
                 "Acceptance from a different reservation cannot advance an already-accepted Trip; " +
-                "it is not a replay (RHI-003/RHI-028).");
+                "it is not a replay.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot accept a Driver (RHI-004).");
+                "cannot accept a Driver.");
         }
 
         if (State != TripState.DriverReserved)
@@ -581,7 +581,7 @@ public sealed class Trip
             throw new InvalidOperationException(
                 "Driver acceptance must reference the current assignment " +
                 "(tripId, matchingRound, driverId, reservationId); stale or foreign " +
-                "acceptance is rejected without mutation (RHI-010/RHI-028).");
+                "acceptance is rejected without mutation.");
         }
 
         TransitionTo(TripState.DriverAccepted, now);
@@ -622,18 +622,18 @@ public sealed class Trip
             if (matchingRound != MatchingRound)
             {
                 throw new InvalidOperationException(
-                    $"Stale matching round {matchingRound} cannot mutate Trip in round {MatchingRound} (RHI-010).");
+                    $"Stale matching round {matchingRound} cannot mutate Trip in round {MatchingRound}.");
             }
 
             throw new InvalidOperationException(
-                "Trip in MATCHING unexpectedly holds an assignment; refusing guarded release (RHI-003).");
+                "Trip in MATCHING unexpectedly holds an assignment; refusing guarded release.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot return to matching (RHI-004).");
+                "cannot return to matching.");
         }
 
         if (State != TripState.DriverReserved)
@@ -647,7 +647,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "Guarded release must reference the exact current assignment; stale release " +
-                "evidence cannot clear a newer assignment (RHI-005/RHI-010).");
+                "evidence cannot clear a newer assignment.");
         }
 
         AssignedDriverId = null;
@@ -692,11 +692,11 @@ public sealed class Trip
 
         if (TripStateRules.IsTerminal(State))
             throw new InvalidOperationException(
-                $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot reopen matching (RHI-004).");
+                $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot reopen matching.");
 
         if (State != TripState.DriverReserved || !IsCurrentAssignment(driverId, reservationId, matchingRound))
             throw new InvalidOperationException(
-                "Only a conclusive release of the exact current pre-acceptance assignment may open the next round (RHI-005/RHI-028).");
+                "Only a conclusive release of the exact current pre-acceptance assignment may open the next round.");
 
         if (IsPaymentAuthorized)
             throw new InvalidOperationException(
@@ -786,14 +786,14 @@ public sealed class Trip
             }
 
             throw new InvalidOperationException(
-                "Arrival from a different assignment cannot advance an arrived Trip (RHI-028).");
+                "Arrival from a different assignment cannot advance an arrived Trip.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot record arrival (RHI-004).");
+                "cannot record arrival.");
         }
 
         if (State is not (TripState.DriverAccepted or TripState.ReadyToStart))
@@ -807,7 +807,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "Arrival must reference the current assignment; stale or foreign arrival " +
-                "is rejected without mutation (RHI-010/RHI-028).");
+                "is rejected without mutation.");
         }
 
         ArrivedAt = now;
@@ -851,14 +851,14 @@ public sealed class Trip
 
             throw new InvalidOperationException(
                 "Payment authorization cannot overwrite the current authorized result with a " +
-                "different assignment or operation identity (RHI-006).");
+                "different assignment or operation identity.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot authorize payment (RHI-004).");
+                "cannot authorize payment.");
         }
 
         if (State is not (TripState.DriverAccepted or TripState.DriverArrived))
@@ -872,7 +872,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "Payment authorization must reference the current assignment; stale or foreign " +
-                "authorization is rejected without mutation (RHI-010).");
+                "authorization is rejected without mutation.");
         }
 
         if (IsPaymentAuthorized)
@@ -887,7 +887,7 @@ public sealed class Trip
 
             throw new InvalidOperationException(
                 "Trip is already payment-authorized under a different operation identity; " +
-                "refusing to overwrite (RHI-006).");
+                "refusing to overwrite.");
         }
 
         IsPaymentAuthorized = true;
@@ -924,14 +924,14 @@ public sealed class Trip
             }
 
             throw new InvalidOperationException(
-                "StartTrip from a different assignment cannot advance an in-progress Trip (RHI-028).");
+                "StartTrip from a different assignment cannot advance an in-progress Trip.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot start (RHI-004).");
+                "cannot start.");
         }
 
         if (State is not (TripState.ReadyToStart or TripState.DriverArrived))
@@ -939,21 +939,21 @@ public sealed class Trip
             throw new InvalidOperationException(
                 $"Trip in state '{TripStateRules.ToCanonicalName(State)}' cannot start; " +
                 "only READY_TO_START or a payment-authorized DRIVER_ARRIVED may start " +
-                "(RHI-022: payment authorization prerequisite).");
+                "(payment authorization prerequisite).");
         }
 
         if (!IsCurrentAssignment(driverId, reservationId, matchingRound))
         {
             throw new InvalidOperationException(
                 "StartTrip must reference the current assignment; stale or foreign start " +
-                "is rejected without mutation (RHI-010/RHI-028).");
+                "is rejected without mutation.");
         }
 
         if (!IsPaymentAuthorized)
         {
             throw new InvalidOperationException(
                 "StartTrip requires payment authorization; starting before authorization is " +
-                "rejected without mutation (RHI-022).");
+                "rejected without mutation.");
         }
 
         TransitionTo(TripState.InProgress, now);
@@ -986,14 +986,14 @@ public sealed class Trip
             }
 
             throw new InvalidOperationException(
-                "Terminal Trip COMPLETED cannot be completed under a different assignment (RHI-004).");
+                "Terminal Trip COMPLETED cannot be completed under a different assignment.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot complete (RHI-004).");
+                "cannot complete.");
         }
 
         if (State != TripState.InProgress)
@@ -1007,7 +1007,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "CompleteTrip must reference the current assignment; stale completion " +
-                "is rejected without mutation (RHI-028).");
+                "is rejected without mutation.");
         }
 
         CompletedAt = now;
@@ -1071,7 +1071,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot be cancelled (RHI-004).");
+                "cannot be cancelled.");
         }
 
         if (State is not (TripState.Matching or TripState.DriverReserved or TripState.DriverAccepted or
@@ -1107,7 +1107,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot mark matching failed (RHI-004).");
+                "cannot mark matching failed.");
         }
 
         if (State != TripState.Matching)
@@ -1120,7 +1120,7 @@ public sealed class Trip
         if (AssignedDriverId is not null || ReservationId is not null)
         {
             throw new InvalidOperationException(
-                "Matching failure cannot regress a Trip that already holds a current assignment (RHI-010).");
+                "Matching failure cannot regress a Trip that already holds a current assignment.");
         }
 
         TransitionTo(TripState.MatchFailed, now);
@@ -1158,14 +1158,14 @@ public sealed class Trip
             }
 
             throw new InvalidOperationException(
-                "A different assignment cannot replace the recovering assignment (RHI-005).");
+                "A different assignment cannot replace the recovering assignment.");
         }
 
         if (TripStateRules.IsTerminal(State))
         {
             throw new InvalidOperationException(
                 $"Terminal Trip in state '{TripStateRules.ToCanonicalName(State)}' " +
-                "cannot enter recovery (RHI-004).");
+                "cannot enter recovery.");
         }
 
         if (State is not (TripState.DriverAccepted or TripState.DriverArrived or TripState.ReadyToStart))
@@ -1179,7 +1179,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "Only the current assigned Driver, reservation and matching round may report " +
-                "unable-to-pickup; stale or foreign rescue is rejected without mutation (RHI-028).");
+                "unable-to-pickup; stale or foreign rescue is rejected without mutation.");
         }
 
         if (RescueCount >= RescueLimit)
@@ -1328,7 +1328,7 @@ public sealed class Trip
         {
             throw new InvalidOperationException(
                 "Rescue cleanup must reference the exact retained old assignment; a stale or " +
-                "foreign confirmation cannot open a newer matching round (RHI-005/RHI-028).");
+                "foreign confirmation cannot open a newer matching round.");
         }
 
         AssignedDriverId = null;

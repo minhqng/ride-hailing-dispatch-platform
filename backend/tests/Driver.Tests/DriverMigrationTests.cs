@@ -84,19 +84,19 @@ public sealed class DriverMigrationTests
             await db.Database.MigrateAsync();
 
         var options = OptionsFor(cs);
-        await DriverSeed.SeedAvailableAsync(options, "W6-MIG-AVAIL", 0);
+        await DriverSeed.SeedAvailableAsync(options, "MIG-AVAIL", 0);
         await DriverSeed.SeedAsync(options, DriverRecord.Create(
-            "W6-MIG-OFFLINE", DriverRowStatuses.Offline, 0, null, null,
+            "MIG-OFFLINE", DriverRowStatuses.Offline, 0, null, null,
             DriverBuilders.T0.UtcDateTime));
 
         // AVAILABLE/OFFLINE rows accept NULL reservation fields.
-        Assert.NotNull(await DriverSeed.LoadAsync(options, "W6-MIG-AVAIL"));
+        Assert.NotNull(await DriverSeed.LoadAsync(options, "MIG-AVAIL"));
 
         // Illegal status rejected.
         await using (var db = new DriverDbContext(options))
         {
             db.Drivers.Add(DriverRecord.Create(
-                "W6-MIG-BAD", "FLYING", 0, null, null, DriverBuilders.T0.UtcDateTime));
+                "MIG-BAD", "FLYING", 0, null, null, DriverBuilders.T0.UtcDateTime));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         }
 
@@ -104,7 +104,7 @@ public sealed class DriverMigrationTests
         await using (var db = new DriverDbContext(options))
         {
             db.Drivers.Add(DriverRecord.Create(
-                "W6-MIG-NEG", DriverRowStatuses.Available, -1, null, null,
+                "MIG-NEG", DriverRowStatuses.Available, -1, null, null,
                 DriverBuilders.T0.UtcDateTime));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         }
@@ -113,7 +113,7 @@ public sealed class DriverMigrationTests
         await using (var db = new DriverDbContext(options))
         {
             db.Drivers.Add(DriverRecord.Create(
-                "W6-MIG-NOID", DriverRowStatuses.Reserved, 0, null, null,
+                "MIG-NOID", DriverRowStatuses.Reserved, 0, null, null,
                 DriverBuilders.T0.UtcDateTime));
             await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         }
@@ -145,7 +145,7 @@ public sealed class DriverMigrationTests
             await probe.OpenAsync();
             await using var insert = new NpgsqlCommand(
                 "INSERT INTO drivers(driver_id,status,version,created_at,updated_at) " +
-                "VALUES('W6-MIG-PROBE','AVAILABLE',0,now(),now())", probe);
+                "VALUES('MIG-PROBE','AVAILABLE',0,now(),now())", probe);
             var ex = await Assert.ThrowsAsync<PostgresException>(() => insert.ExecuteNonQueryAsync());
             Assert.Equal("42501", ex.SqlState); // insufficient_privilege
         }
@@ -168,7 +168,7 @@ public sealed class DriverMigrationTests
         await using (var db = new DriverDbContext(OptionsFor(cs)))
         {
             await db.Database.MigrateAsync();
-            await DriverSeed.SeedAvailableAsync(OptionsFor(cs), "W6-MIG-DOWN", 0);
+            await DriverSeed.SeedAvailableAsync(OptionsFor(cs), "MIG-DOWN", 0);
             var migrator = db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>();
             await migrator.MigrateAsync("0");
         }

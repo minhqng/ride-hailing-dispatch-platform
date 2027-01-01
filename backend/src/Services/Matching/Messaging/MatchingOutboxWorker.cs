@@ -1,5 +1,5 @@
 using Matching.Infrastructure.Persistence;
-using MemberB.Outbox;
+using DriverMatchingRelay;
 using Microsoft.EntityFrameworkCore;
 
 namespace Matching.Messaging;

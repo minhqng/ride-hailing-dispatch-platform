@@ -11,8 +11,8 @@ public sealed class CaptureFailureReceiptTests
 {
     private static PaymentOperation Capture(global::Trip.Domain.Trip trip, DateTimeOffset now, params PaymentProviderMode[] modes)
     {
-        var operation = PaymentOperation.Create("capture-c-w13", trip.TripId, PaymentOperationType.Capture,
-            185000, "VND", now, "auth-c-w13");
+        var operation = PaymentOperation.Create("capture-completed-trip", trip.TripId, PaymentOperationType.Capture,
+            185000, "VND", now, "auth-completed-trip");
         operation.BeginAttempt(now);
         foreach (var mode in modes)
             operation.Execute(mode, now);

@@ -364,7 +364,7 @@ public sealed class OrdinaryMatchingProductionFixture : IAsyncLifetime
             ContentType = "application/json",
             MessageId = messageId,
             Type = "RideRequested",
-            CorrelationId = "w14-replay"
+            CorrelationId = "replay"
         };
         await channel.BasicPublishAsync(RabbitTopologyV1.CommandsExchange, "ride.requested",
             mandatory: true, basicProperties: properties, body: body);

@@ -14,8 +14,8 @@ using D = DriverSvc::Driver.Infrastructure.Persistence;
 using DM = DriverSvc::Driver.Messaging;
 using M = MatchingSvc::Matching.Infrastructure.Persistence;
 using MM = MatchingSvc::Matching.Messaging;
-using O = DriverSvc::MemberB.Outbox.IsolatedRelayOptions;
-using P = DriverSvc::MemberB.Outbox.IsolatedRelayPublisher;
+using O = DriverSvc::DriverMatchingRelay.IsolatedRelayOptions;
+using P = DriverSvc::DriverMatchingRelay.IsolatedRelayPublisher;
 
 namespace DriverMatching.Integration;
 
@@ -126,10 +126,10 @@ public sealed class RelayLifecycleTests(RelayBrokerFixture fixture) : IClassFixt
             : services.GetServices<IHostedService>().OfType<DM.DriverOutboxWorker>().Single();
         var actualHost = services.GetRequiredService<IHost>();
         // TestServer disposes its service provider during host stop; retain observations beforehand.
-        var driverPublisher = matching ? null : Assert.IsType<P>(services.GetRequiredService<DriverSvc::MemberB.Outbox.IIsolatedRelayPublisher>());
-        var matchingPublisher = matching ? Assert.IsType<MatchingSvc::MemberB.Outbox.IsolatedRelayPublisher>(services.GetRequiredService<MatchingSvc::MemberB.Outbox.IIsolatedRelayPublisher>()) : null;
-        var driverHealth = matching ? null : services.GetRequiredService<DriverSvc::MemberB.Outbox.IsolatedRelayHealth>();
-        var matchingHealth = matching ? services.GetRequiredService<MatchingSvc::MemberB.Outbox.IsolatedRelayHealth>() : null;
+        var driverPublisher = matching ? null : Assert.IsType<P>(services.GetRequiredService<DriverSvc::DriverMatchingRelay.IIsolatedRelayPublisher>());
+        var matchingPublisher = matching ? Assert.IsType<MatchingSvc::DriverMatchingRelay.IsolatedRelayPublisher>(services.GetRequiredService<MatchingSvc::DriverMatchingRelay.IIsolatedRelayPublisher>()) : null;
+        var driverHealth = matching ? null : services.GetRequiredService<DriverSvc::DriverMatchingRelay.IsolatedRelayHealth>();
+        var matchingHealth = matching ? services.GetRequiredService<MatchingSvc::DriverMatchingRelay.IsolatedRelayHealth>() : null;
         await proxy.Ack.Task.WaitAsync(TimeSpan.FromSeconds(12));
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(insufficient ? 3 : fixture.Settings.StopSeconds));
         var watch = Stopwatch.StartNew();

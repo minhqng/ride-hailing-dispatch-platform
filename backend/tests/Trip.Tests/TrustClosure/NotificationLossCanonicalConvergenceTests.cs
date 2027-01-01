@@ -20,9 +20,9 @@ public sealed class NotificationLossCanonicalConvergenceTests
         var before = JsonSerializer.Serialize(TripSnapshotDto.FromDomain(trip));
 
         using var handler = new FailingFcmHandler(status);
-        var sender = new FcmSender(new HttpClient(handler), "c-w13-test-project",
+        var sender = new FcmSender(new HttpClient(handler), "test-project",
             _ => Task.FromResult("short-lived-test-token"));
-        var signal = new NotificationSignal(Guid.NewGuid(), "rider-c-w13-001", "Trip",
+        var signal = new NotificationSignal(Guid.NewGuid(), "rider-completed-001", "Trip",
             trip.TripId.ToString("D"), "TripChanged");
 
         Assert.Equal(expected, await sender.SendAsync("device-token", signal, default));
@@ -43,9 +43,9 @@ public sealed class NotificationLossCanonicalConvergenceTests
         var trip = CompletedTripFixture.Build();
         var before = JsonSerializer.Serialize(TripSnapshotDto.FromDomain(trip));
         using var handler = new ThrowingFcmHandler();
-        var sender = new FcmSender(new HttpClient(handler), "c-w13-test-project",
+        var sender = new FcmSender(new HttpClient(handler), "test-project",
             _ => Task.FromResult("short-lived-test-token"));
-        var signal = new NotificationSignal(Guid.NewGuid(), "rider-c-w13-001", "Trip",
+        var signal = new NotificationSignal(Guid.NewGuid(), "rider-completed-001", "Trip",
             trip.TripId.ToString("D"), "TripChanged");
 
         Assert.Equal(SendOutcome.Retryable, await sender.SendAsync("device-token", signal, default));

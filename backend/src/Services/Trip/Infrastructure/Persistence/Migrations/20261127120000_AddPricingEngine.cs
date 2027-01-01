@@ -7,7 +7,7 @@ using Trip.Infrastructure.Persistence;
 
 namespace Trip.Infrastructure.Persistence.Migrations
 {
-    // P1/P2 production pricing: additive fare breakdown on trips and the
+    // Production pricing: additive fare breakdown on trips and the
     // complete frozen quote-lock snapshot + route hash on trip_quotes.
     // All trip columns are nullable so legacy p0-v1 rows remain readable.
     [DbContext(typeof(TripDbContext))]

@@ -8,9 +8,9 @@ using Microsoft.Extensions.Hosting;
 using RideHailing.Messaging;
 using M = MatchingSvc::Matching.Infrastructure.Persistence;
 using MM = MatchingSvc::Matching.Messaging;
-using Options = MatchingSvc::MemberB.Outbox.IsolatedRelayOptions;
-using Publisher = MatchingSvc::MemberB.Outbox.IsolatedRelayPublisher;
-using IPublisher = MatchingSvc::MemberB.Outbox.IIsolatedRelayPublisher;
+using Options = MatchingSvc::DriverMatchingRelay.IsolatedRelayOptions;
+using Publisher = MatchingSvc::DriverMatchingRelay.IsolatedRelayPublisher;
+using IPublisher = MatchingSvc::DriverMatchingRelay.IIsolatedRelayPublisher;
 
 namespace DriverMatching.Integration;
 

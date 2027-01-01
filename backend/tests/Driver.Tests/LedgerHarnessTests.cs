@@ -55,7 +55,7 @@ public sealed class LedgerHarnessTests
     {
         var evaluatedAt = new DateTimeOffset(2026, 10, 9, 12, 0, 0, TimeSpan.Zero);
         var driverOptions = _pg.PgOptions();
-        const string driverId = "W6-HARNESS-D1";
+        const string driverId = "HARNESS-D1";
         const int driverVersion = 7;
         await DriverSeed.SeedAvailableAsync(driverOptions, driverId, driverVersion);
 

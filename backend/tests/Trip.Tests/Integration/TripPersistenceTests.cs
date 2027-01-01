@@ -47,13 +47,13 @@ public sealed class TripPersistenceTests
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();
 
-        db.Trips.Add(TripRecord.Create(TripId, "rider-w3-001", "MATCHING", CreatedAt));
+        db.Trips.Add(TripRecord.Create(TripId, "rider-persistence-001", "MATCHING", CreatedAt));
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
         var loaded = await db.Trips.SingleAsync(t => t.TripId == TripId);
 
-        Assert.Equal("rider-w3-001", loaded.RiderId);
+        Assert.Equal("rider-persistence-001", loaded.RiderId);
         Assert.Equal("MATCHING", loaded.State);
         Assert.Equal(0, loaded.MatchingRound);
         Assert.Equal(0, loaded.Version);

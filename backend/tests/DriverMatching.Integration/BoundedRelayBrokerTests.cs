@@ -15,9 +15,9 @@ using DM = DriverSvc::Driver.Messaging;
 using M = MatchingSvc::Matching.Infrastructure.Persistence;
 using MA = MatchingSvc::Matching.Application;
 using MM = MatchingSvc::Matching.Messaging;
-using Options = DriverSvc::MemberB.Outbox.IsolatedRelayOptions;
-using Publisher = DriverSvc::MemberB.Outbox.IsolatedRelayPublisher;
-using IPublisher = DriverSvc::MemberB.Outbox.IIsolatedRelayPublisher;
+using Options = DriverSvc::DriverMatchingRelay.IsolatedRelayOptions;
+using Publisher = DriverSvc::DriverMatchingRelay.IsolatedRelayPublisher;
+using IPublisher = DriverSvc::DriverMatchingRelay.IIsolatedRelayPublisher;
 
 namespace DriverMatching.Integration;
 
@@ -132,10 +132,10 @@ public sealed class BoundedRelayBrokerTests(RelayBrokerFixture fixture) : IClass
         var original = await fixture.TerminalIntentAsync(options, clock);
         var trip = original.TripId;
         await using var db = new M.MatchingDbContext(options);
-        var settings = JsonSerializer.Deserialize<MatchingSvc::MemberB.Outbox.IsolatedRelayOptions>(JsonSerializer.Serialize(fixture.Settings))! with { ApprovedEvents = ["MatchingFailed"] };
+        var settings = JsonSerializer.Deserialize<MatchingSvc::DriverMatchingRelay.IsolatedRelayOptions>(JsonSerializer.Serialize(fixture.Settings))! with { ApprovedEvents = ["MatchingFailed"] };
         var store = new M.MatchingOutboxStore(options, clock, new(3, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(1)));
         var sink = await fixture.SinkAsync(); await using var connection = sink.Connection; await using var channel = sink.Channel;
-        await using var publisher = new MatchingSvc::MemberB.Outbox.IsolatedRelayPublisher(settings);
+        await using var publisher = new MatchingSvc::DriverMatchingRelay.IsolatedRelayPublisher(settings);
         Assert.True(await new MM.MatchingOutboxRelay(store, publisher, settings, Options.EnvironmentName).RunOnceAsync());
         await AssertBodyAsync(channel, settings.Exchange, original.MessageId, original.EnvelopeJson);
         using var json = JsonDocument.Parse(original.EnvelopeJson);
@@ -428,7 +428,7 @@ public sealed class BoundedRelayBrokerTests(RelayBrokerFixture fixture) : IClass
         Assert.DoesNotContain(driver.Services.GetServices<IHostedService>(), s => s is DM.DriverOutboxWorker);
         Assert.DoesNotContain(matching.Services.GetServices<IHostedService>(), s => s is MM.MatchingOutboxWorker);
         Assert.Null(driver.Services.GetService<IPublisher>());
-        Assert.Null(matching.Services.GetService<MatchingSvc::MemberB.Outbox.IIsolatedRelayPublisher>());
+        Assert.Null(matching.Services.GetService<MatchingSvc::DriverMatchingRelay.IIsolatedRelayPublisher>());
         Assert.Equal(0, (await RowAsync(options, original.MessageId)).AttemptCount);
     }
 

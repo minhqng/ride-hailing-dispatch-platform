@@ -61,7 +61,7 @@ class RealTripRepositoryTripReadTest {
           "dropoff": {"latitude": 10.818, "longitude": 106.652},
           "fare": {"amountMinor": 185000, "currency": "VND", "priceVersion": "v1", "frozenAt": "2026-10-05T09:00:00Z"},
           "matchingRound": 1,
-          "assignedDriverId": "driver-w05-a",
+          "assignedDriverId": "driver-assigned",
           "reservationId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
           "isPaymentAuthorized": false,
           "createdAt": "2026-10-05T09:00:00Z",
@@ -92,7 +92,7 @@ class RealTripRepositoryTripReadTest {
         assertEquals("GET", recorded.method)
         val snapshot = result.getOrNull()!!
         assertEquals("DRIVER_RESERVED", snapshot.state)
-        assertEquals("driver-w05-a", snapshot.assignedDriverId)
+        assertEquals("driver-assigned", snapshot.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", snapshot.reservationId)
         assertFalse(snapshot.isPaymentAuthorized)
         assertEquals(5L, snapshot.statusVersion)

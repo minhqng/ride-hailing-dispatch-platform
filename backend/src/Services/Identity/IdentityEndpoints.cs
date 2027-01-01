@@ -532,7 +532,7 @@ public static class IdentityEndpoints
                 return Results.Json(new
                 {
                     code = "MFA_ALREADY_ENABLED",
-                    message = "MFA is already enabled; disable/re-enroll is not supported by this slice."
+                    message = "MFA is already enabled; disable/re-enroll is not supported."
                 }, statusCode: StatusCodes.Status409Conflict);
 
             var secret = Totp.GenerateSecret();

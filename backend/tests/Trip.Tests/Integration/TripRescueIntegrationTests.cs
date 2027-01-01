@@ -261,7 +261,7 @@ public sealed class TripRescueIntegrationTests(TripPostgresFixture fixture)
         var resultsDirectory = Path.Combine(backendDirectory!.FullName, "TestResults");
         Directory.CreateDirectory(resultsDirectory);
         var path = Path.Combine(resultsDirectory,
-            $"w11-ride-rescue-evidence-{original.TripId:N}.json");
+            $"ride-rescue-evidence-{original.TripId:N}.json");
         await File.WriteAllTextAsync(path,
             JsonSerializer.Serialize(evidence, new JsonSerializerOptions(JsonSerializerDefaults.Web)
             {

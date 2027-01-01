@@ -24,8 +24,8 @@
 
   <ItemGroup>
     <PackageReference Include="Testcontainers.Redis" />
-    <!-- Slice 2: real-PostgreSQL proof. EF/Npgsql/Testcontainers families reuse
-         the centrally-pinned versions (owner: C) — no new version pins. -->
+    <!-- Real-PostgreSQL tests. EF/Npgsql/Testcontainers reuse the centrally
+         pinned versions; no version pins here. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Npgsql" />

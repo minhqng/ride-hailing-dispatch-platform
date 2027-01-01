@@ -51,8 +51,8 @@ public sealed class MatchingClaimHostTests
     [Fact]
     public async Task Ready_Still200_WithDbConfig_NoAutoMigrationNewTables()
     {
-        // Host boot still performs no auto-migration (U1 adds no auto-migrate).
-        var dbName = "u1noautomig" + Guid.NewGuid().ToString("N")[..12];
+        // Host boot performs no auto-migration.
+        var dbName = "claimnoautomig" + Guid.NewGuid().ToString("N")[..12];
         await using (var admin = new NpgsqlConnection(_pg.ConnectionString))
         {
             await admin.OpenAsync();

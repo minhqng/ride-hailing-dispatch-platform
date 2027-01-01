@@ -27,7 +27,7 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
 
     private async Task<Reserved> ReservedAsync(int round = Round)
     {
-        var driverId = "w10-life-" + Guid.NewGuid().ToString("N");
+        var driverId = "driver-life-" + Guid.NewGuid().ToString("N");
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
         var clock = DriverBuilders.Clock();
@@ -302,7 +302,7 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
     {
         if (testCase is "unknown-round" or "available" or "offline")
         {
-            var driverId = "w10-life-reject-" + Guid.NewGuid().ToString("N");
+            var driverId = "driver-life-reject-" + Guid.NewGuid().ToString("N");
             if (testCase == "unknown-round")
                 await DriverSeed.SeedReservedAsync(PgOptions(), driverId, 0, Guid.NewGuid(), Guid.NewGuid());
             else if (testCase == "available")
@@ -633,7 +633,7 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         Assert.Equal("operation-identity-reused",
             Assert.IsType<DriverTripLifecycleOutcome.Conflict>(reused).Reason);
 
-        var other = "w10-life-other-" + Guid.NewGuid().ToString("N");
+        var other = "driver-life-other-" + Guid.NewGuid().ToString("N");
         await DriverSeed.SeedAvailableAsync(PgOptions(), other, 0);
         var otherReservation = Guid.NewGuid();
         var otherTrip = Guid.NewGuid();
@@ -934,7 +934,7 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
     {
         var cs = new NpgsqlConnectionStringBuilder(pg.ConnectionString)
         {
-            Database = "w10_mig_" + Guid.NewGuid().ToString("N"),
+            Database = "driver_mig_" + Guid.NewGuid().ToString("N"),
         };
         await using (var admin = new NpgsqlConnection(pg.ConnectionString))
         {
@@ -945,7 +945,7 @@ public sealed class DriverTripLifecycleTests(DriverPostgresFixture pg)
         var options = pg.PgOptions(cs.ConnectionString);
         await using (var db = new DriverDbContext(options))
             await db.Database.MigrateAsync();
-        var driverId = "w10-mig-" + Guid.NewGuid().ToString("N");
+        var driverId = "driver-mig-" + Guid.NewGuid().ToString("N");
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
         var clock = DriverBuilders.Clock();

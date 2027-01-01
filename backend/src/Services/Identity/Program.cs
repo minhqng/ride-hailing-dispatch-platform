@@ -107,8 +107,8 @@ app.MapGet("/health/ready", () => Results.Ok(new { status = "ready", service = "
 app.MapGet("/info", () => Results.Ok(new
 {
     service = "identity",
-    status = productionEnabled ? "production-slice" : "foundation",
-    identityMode = productionEnabled ? "production-slice" : "foundation"
+    status = productionEnabled ? "production" : "foundation",
+    identityMode = productionEnabled ? "production" : "foundation"
 }));
 
 if (developmentIdentity is not null)

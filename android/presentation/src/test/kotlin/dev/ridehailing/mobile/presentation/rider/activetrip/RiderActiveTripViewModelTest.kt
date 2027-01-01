@@ -197,7 +197,7 @@ class RiderActiveTripViewModelTest {
                 snapshot(
                     state = "DRIVER_ACCEPTED",
                     statusVersion = 5L,
-                    assignedDriverId = "driver-w05-a",
+                    assignedDriverId = "driver-assigned",
                     reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                 )
             )
@@ -249,7 +249,7 @@ class RiderActiveTripViewModelTest {
                 snapshot(
                     state = "IN_PROGRESS",
                     statusVersion = 6L,
-                    assignedDriverId = "driver-w05-a",
+                    assignedDriverId = "driver-assigned",
                     reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                 )
             )
@@ -291,13 +291,13 @@ class RiderActiveTripViewModelTest {
             var value = snapshot(
                 state = "DRIVER_ACCEPTED",
                 statusVersion = 5L,
-                assignedDriverId = "driver-w05-a",
+                assignedDriverId = "driver-assigned",
                 reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
             )
             repo.byIdHandler = { Result.success(value) }
             repo.profileResult = Result.success(
                 dev.ridehailing.mobile.domain.trip.DriverProfileSnapshot(
-                    driverId = "driver-w05-a",
+                    driverId = "driver-assigned",
                     displayName = "Nguyễn Minh",
                     vehicleModel = "Toyota Vios",
                     vehicleColor = "Trắng",
@@ -335,7 +335,7 @@ class RiderActiveTripViewModelTest {
                 snapshot(
                     state = "DRIVER_ACCEPTED",
                     statusVersion = 5L,
-                    assignedDriverId = "driver-w05-a",
+                    assignedDriverId = "driver-assigned",
                     reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                 )
             )
@@ -469,7 +469,7 @@ class RiderActiveTripViewModelTest {
                     state = "DRIVER_RESERVED",
                     statusVersion = 5L,
                     matchingRound = 1,
-                    assignedDriverId = "driver-w05-a",
+                    assignedDriverId = "driver-assigned",
                     reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                 )
             )
@@ -487,7 +487,7 @@ class RiderActiveTripViewModelTest {
         assertTrue(state is RiderActiveTripUiState.NetworkUnavailable)
         val lastKnown = (state as RiderActiveTripUiState.NetworkUnavailable).lastKnown
         assertTrue(lastKnown is RiderActiveTripUiState.Assigned)
-        assertEquals("driver-w05-a", (lastKnown as RiderActiveTripUiState.Assigned).trip.assignedDriverId)
+        assertEquals("driver-assigned", (lastKnown as RiderActiveTripUiState.Assigned).trip.assignedDriverId)
         // Timeout-class failures never clear the recovery marker.
         assertTrue(!recovery.cleared)
         assertEquals(0, repo.createCalls)
@@ -502,7 +502,7 @@ class RiderActiveTripViewModelTest {
                 snapshot(
                     state = "DRIVER_ACCEPTED",
                     statusVersion = version,
-                    assignedDriverId = "driver-w05-a",
+                    assignedDriverId = "driver-assigned",
                     reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                 )
             )
@@ -555,7 +555,7 @@ class RiderActiveTripViewModelTest {
         val repo = FakeTripRepository()
         repo.byIdHandler = { id ->
             Result.success(snapshot(tripId = id, state = "READY_TO_START", statusVersion = 11L,
-                assignedDriverId = "driver-w05-a",
+                assignedDriverId = "driver-assigned",
                 reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"))
         }
         val recovery = FakeRecoveryPreferencesRepository(initialTripId = "trip-recovered-7")

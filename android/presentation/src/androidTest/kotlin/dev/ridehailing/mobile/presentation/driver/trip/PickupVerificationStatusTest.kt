@@ -24,7 +24,7 @@ class PickupVerificationStatusTest {
     val compose = createComposeRule()
 
     private val trip = TripSnapshot(
-        tripId = "trip-w12-status",
+        tripId = "trip-status",
         state = "READY_TO_START",
         statusVersion = 3L,
         pickup = GeoPoint(10.772, 106.698),
@@ -32,8 +32,8 @@ class PickupVerificationStatusTest {
         fareAmountMinor = 185_000L,
         fareCurrency = "VND",
         matchingRound = 1,
-        assignedDriverId = "driver-w12",
-        reservationId = "reservation-w12",
+        assignedDriverId = "driver-1",
+        reservationId = "reservation-1",
         isPaymentAuthorized = true,
         createdAt = "2026-11-25T00:00:00Z",
         lastUpdatedAt = "2026-11-25T00:05:00Z"
@@ -60,7 +60,7 @@ class PickupVerificationStatusTest {
         val cases = listOf(
             PickupVerificationState.Unverified to "Nhập mã PIN của hành khách để xác minh trước khi bắt đầu.",
             PickupVerificationState.Verifying to "Đang xác minh mã PIN với dịch vụ điều phối…",
-            PickupVerificationState.Verified("challenge-w12", "2026-11-25T00:05:00Z") to "Đã xác minh mã PIN cho chuyến hiện tại.",
+            PickupVerificationState.Verified("challenge-1", "2026-11-25T00:05:00Z") to "Đã xác minh mã PIN cho chuyến hiện tại.",
             PickupVerificationState.Failed("rejected") to "Mã PIN không được chấp nhận. Hãy hỏi hành khách mã PIN hiện tại.",
             PickupVerificationState.Locked(30) to "Mã PIN đã bị khóa tạm thời do nhập sai quá nhiều lần.",
             PickupVerificationState.Expired to "Mã PIN đã hết hạn. Hãy đề nghị hành khách làm mới mã.",

@@ -62,7 +62,7 @@ public sealed class DeferredDriverReservationProjection : IDriverReservationProj
         CancellationToken ct = default) =>
         Task.FromResult(new ReservationProjectionOutcome(
             ReservationProjectionResult.Deferred,
-            "deferred:no-authoritative-location-in-w6"));
+            "deferred:no-authoritative-location"));
 }
 
 /// <summary>

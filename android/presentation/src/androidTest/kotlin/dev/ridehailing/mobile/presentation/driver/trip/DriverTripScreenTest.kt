@@ -40,7 +40,7 @@ class DriverTripScreenTest {
     val composeTestRule = createComposeRule()
 
     private val sampleTrip = DriverTripUiState.ActiveDriverTripInfo(
-        tripId = "trip-w10-proof",
+        tripId = "trip-proof",
         statusVersion = 1L,
         state = "READY_TO_START",
         matchingRound = 1,
@@ -93,7 +93,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.InProgress(
                         trip = sampleTrip,
-                        trackingState = TrackingState.Running("session-test-w10", 1000L)
+                        trackingState = TrackingState.Running("session-test", 1000L)
                     ),
                     canStart = false,
                     onAction = { actions.add(it) }
@@ -438,7 +438,7 @@ class DriverTripScreenTest {
                 DriverTripScreenContent(
                     uiState = DriverTripUiState.InProgress(
                         trip = sampleTrip,
-                        trackingState = TrackingState.Running("session-test-w10", 1000L)
+                        trackingState = TrackingState.Running("session-test", 1000L)
                     ),
                     canStart = false,
                     canReportUnable = false,

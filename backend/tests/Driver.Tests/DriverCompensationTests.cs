@@ -21,7 +21,7 @@ public sealed class DriverCompensationTests(DriverPostgresFixture pg)
 
     private async Task<Reserved> ReservedAsync()
     {
-        var driverId = "w10-comp-" + Guid.NewGuid().ToString("N");
+        var driverId = "driver-comp-" + Guid.NewGuid().ToString("N");
         var tripId = Guid.NewGuid();
         var reservationId = Guid.NewGuid();
         var clock = DriverBuilders.Clock();

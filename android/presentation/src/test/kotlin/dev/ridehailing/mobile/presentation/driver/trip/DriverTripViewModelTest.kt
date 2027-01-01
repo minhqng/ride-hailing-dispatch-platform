@@ -504,7 +504,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `initial load maps READY_TO_START to ReadyToStart state (D-W10-01)`() = runTest {
+    fun `initial load maps READY_TO_START to ReadyToStart state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val driverRepo = FakeDriverRepo()
 
@@ -526,7 +526,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `pickup verification contract blocks start until verified (D-W10-02)`() = runTest {
+    fun `pickup verification contract blocks start until verified`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val driverRepo = FakeDriverRepo()
 
@@ -558,7 +558,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `startRide successfully advances to InProgress and updates driver state (D-W10-03, D-W10-05)`() = runTest {
+    fun `startRide successfully advances to InProgress and updates driver state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val driverRepo = FakeDriverRepo()
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
@@ -589,7 +589,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `start duplicate replay returns canonical InProgress idempotently (D-W10-04)`() = runTest {
+    fun `start duplicate replay returns canonical InProgress idempotently`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
         val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
 
@@ -615,7 +615,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `start network timeout reconciles canonical state without blind retry (D-W10-04)`() = runTest {
+    fun `start network timeout reconciles canonical state without blind retry`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         tripRepo.failNextStartWithUnknown = true
         val driverRepo = FakeDriverRepo()
@@ -650,7 +650,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `completeRide transitions InProgress to Completed with payment receipt (D-W10-06, D-W10-08)`() = runTest {
+    fun `completeRide transitions InProgress to Completed with payment receipt`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
         val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
 
@@ -680,7 +680,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `complete duplicate replay returns canonical Completed idempotently (D-W10-07)`() = runTest {
+    fun `complete duplicate replay returns canonical Completed idempotently`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, true))
         val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.AVAILABLE, 7, null, null))
 
@@ -701,7 +701,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `completed trip is never rolled back on payment capture delay or review (RHI-023, D-W10-08)`() = runTest {
+    fun `completed trip is never rolled back on payment capture delay or review`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("COMPLETED", 12L, true))
         val driverRepo = FakeDriverRepo()
 
@@ -813,7 +813,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `tracking policy maintains tracking during ON_TRIP and stops on OFFLINE (D-W10-09, D-W10-10)`() = runTest {
+    fun `tracking policy maintains tracking during ON_TRIP and stops on OFFLINE`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
         val driverRepo = FakeDriverRepo(DriverState("driver-101", DriverStatus.ON_TRIP, 6, "trip-case-a", "res-101"))
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
@@ -891,7 +891,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START (D-W11-01)`() = runTest {
+    fun `canReportUnableToPickup is true in pre-start states DRIVER_ACCEPTED and READY_TO_START`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("DRIVER_ACCEPTED", 10L, false))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -915,7 +915,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched (D-W11-01)`() = runTest {
+    fun `canReportUnableToPickup is false in IN_PROGRESS, COMPLETED, or when identity mismatched`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -944,7 +944,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `canReportUnableToPickup fails closed when canonical assignedDriverId or reservationId is null (HIGH-01)`() = runTest {
+    fun `canReportUnableToPickup fails closed when canonical assignedDriverId or reservationId is null`() = runTest {
         // Null assignedDriverId in canonical snapshot
         val tripRepoNullDriver = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true, driverId = null, reservationId = "res-101"))
         val vmNullDriver = DriverTripViewModel(
@@ -993,7 +993,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls (MEDIUM-01)`() = runTest {
+    fun `ConfirmUnableToPickup without prior Request is a no-op and generates zero rescue calls`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1013,7 +1013,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls (MEDIUM-02)`() = runTest {
+    fun `ConfirmUnableToPickup after Dismiss is a no-op and generates zero rescue calls`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1041,7 +1041,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `completeRide generates zero calls when assignedDriverId or reservationId is mismatched or null (HIGH-02)`() = runTest {
+    fun `completeRide generates zero calls when assignedDriverId or reservationId is mismatched or null`() = runTest {
         // Mismatched driver (e.g. Driver B is assigned)
         val tripRepoMismatched = FakeTripRepo(sampleTrip("IN_PROGRESS", 11L, true, driverId = "driver-B", reservationId = "res-B"))
         val vmDriverA = DriverTripViewModel(
@@ -1077,7 +1077,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `RequestUnableToPickup opens confirmation and Dismiss closes it without mutation (D-W11-02)`() = runTest {
+    fun `RequestUnableToPickup opens confirmation and Dismiss closes it without mutation`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1104,7 +1104,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `ConfirmUnableToPickup executes rescue mutation and transitions to Superseded (D-W11-03, D-W11-04)`() = runTest {
+    fun `ConfirmUnableToPickup executes rescue mutation and transitions to Superseded`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1129,7 +1129,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `rescue becomes available from the authenticated Driver authority when navigation omits identity (D-W11-01)`() = runTest {
+    fun `rescue becomes available from the authenticated Driver authority when navigation omits identity`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1172,7 +1172,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `ConfirmUnableToPickup enforces anti-double-tap fencing (D-W11-02)`() = runTest {
+    fun `ConfirmUnableToPickup enforces anti-double-tap fencing`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1194,7 +1194,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `ConfirmUnableToPickup immediately invalidates local pickup verification (D-W11-06)`() = runTest {
+    fun `ConfirmUnableToPickup immediately invalidates local pickup verification`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1219,7 +1219,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `superseded driver cannot start ride and has mutation controls removed (D-W11-04, D-W11-08)`() = runTest {
+    fun `superseded driver cannot start ride and has mutation controls removed`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1245,7 +1245,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `Rescue unknown outcome maps to UnknownOutcome and ReconcileUnknown refetches canonical state (D-W11-07)`() = runTest {
+    fun `Rescue unknown outcome maps to UnknownOutcome and ReconcileUnknown refetches canonical state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         tripRepo.failNextRescueWithUnknown = true
         val viewModel = DriverTripViewModel(
@@ -1279,7 +1279,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `Rescue conflict maps to Conflict state (D-W11-08)`() = runTest {
+    fun `Rescue conflict maps to Conflict state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         tripRepo.failNextRescueWithConflict = true
         val viewModel = DriverTripViewModel(
@@ -1376,7 +1376,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `AcknowledgeSuperseded stops tracking and invokes completion callback (D-W11-04)`() = runTest {
+    fun `AcknowledgeSuperseded stops tracking and invokes completion callback`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("RECOVERING", 11L, true, driverId = null, reservationId = null))
         val trackingCoordinator = DriverTrackingCoordinator(FakeDriverLocationSource())
         trackingCoordinator.startTracking(this)
@@ -1405,7 +1405,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `verified pickup state is invalidated when the same Driver receives a different reservation (D-W12-07, RHI-029)`() = runTest {
+    fun `verified pickup state is invalidated when the same Driver receives a different reservation`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1435,7 +1435,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `verified pickup state is invalidated when a newer matching round supersedes the challenge (D-W12-06, D-W12-07, RHI-030)`() = runTest {
+    fun `verified pickup state is invalidated when a newer matching round supersedes the challenge`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1465,7 +1465,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `refresh with unchanged assignment context retains verified pickup state (D-W12-06)`() = runTest {
+    fun `refresh with unchanged assignment context retains verified pickup state`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",
@@ -1489,7 +1489,7 @@ class DriverTripViewModelTest {
     }
 
     @Test
-    fun `verified pickup state is cleared when another Driver takes over the assignment (D-W12-07, RHI-029)`() = runTest {
+    fun `verified pickup state is cleared when another Driver takes over the assignment`() = runTest {
         val tripRepo = FakeTripRepo(sampleTrip("READY_TO_START", 10L, true))
         val viewModel = DriverTripViewModel(
             tripId = "trip-case-a",

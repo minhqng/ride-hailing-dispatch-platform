@@ -325,7 +325,7 @@ class DriverLifecycleSessionStoreTest {
         assertEquals(requestId, store.pendingRecoveryOrNull(generation)!!.requestId)
     }
 
-    // --- D1: exact pending GoOffline terminalization CAS ---
+    // --- exact pending GoOffline terminalization CAS ---
 
     @Test fun supersessionRequiresStrictlyNewerOnlineAndTheExactOwnedTuple() = runTest {
         val store = store(file())

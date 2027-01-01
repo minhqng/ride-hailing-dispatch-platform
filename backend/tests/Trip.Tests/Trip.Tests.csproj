@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
-    <!-- W3: real PostgreSQL integration harness. EF/Npgsql direct references
+    <!-- Real PostgreSQL integration harness. EF/Npgsql direct references
          are needed because tests build DbContextOptions explicitly. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
@@ -30,7 +30,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Services/Trip/Trip.csproj" />
-    <!-- W07 follow-up N16: the cleanup E2E drives the REAL Driver release
+    <!-- The cleanup E2E drives the REAL Driver release
          endpoint and the REAL Payment simulator. Aliased references only
          (extern alias DriverSvc / PaymentSvc) so test types never leak into
          production code; Trip production itself keeps its HTTP-only seams. -->

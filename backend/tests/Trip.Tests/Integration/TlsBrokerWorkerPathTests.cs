@@ -49,8 +49,8 @@ public sealed class TlsBrokerWorkerPathTests(TripPostgresFixture fixture)
     public async Task Workers_complete_the_authorized_path_over_tls_and_a_non_default_vhost()
     {
         var id = Guid.NewGuid().ToString("N");
-        var vhost = "w10-tls-" + id;
-        var brokerUser = "w10_" + id[..8];
+        var vhost = "tls-" + id;
+        var brokerUser = "tls_" + id[..8];
         var brokerPassword = Guid.NewGuid().ToString("N");
         using var certificates = CreateCertificates(ServerName);
         var tripSchema = await CreateSchemaAsync("trip_tls_");
@@ -186,7 +186,7 @@ public sealed class TlsBrokerWorkerPathTests(TripPostgresFixture fixture)
         string vhost, string user, string password, TestCertificates certificates)
     {
         // A CA that did not sign the broker must not be trusted.
-        using var foreignCa = CreateCa("W10 Foreign CA");
+        using var foreignCa = CreateCa("Foreign CA");
         var foreignCaPath = WritePem(foreignCa.ExportCertificatePem());
         try
         {
@@ -278,7 +278,7 @@ public sealed class TlsBrokerWorkerPathTests(TripPostgresFixture fixture)
 
     private static TestCertificates CreateCertificates(string serverName)
     {
-        using var authority = CreateCa("W10 Test CA");
+        using var authority = CreateCa("Test CA");
         using var serverKey = RSA.Create(2048);
         var request = new CertificateRequest($"CN={serverName}", serverKey,
             HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -315,7 +315,7 @@ public sealed class TlsBrokerWorkerPathTests(TripPostgresFixture fixture)
 
     private static string WritePem(string pem)
     {
-        var path = Path.Combine(Path.GetTempPath(), "w10-broker-" + Guid.NewGuid().ToString("N") + ".pem");
+        var path = Path.Combine(Path.GetTempPath(), "tls-broker-" + Guid.NewGuid().ToString("N") + ".pem");
         File.WriteAllText(path, pem);
         return path;
     }

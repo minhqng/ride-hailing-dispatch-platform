@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Identity.Infrastructure.Persistence.Migrations
 {
-    // P1-2: the contact phone becomes an editable profile value, so uniqueness
+    // The contact phone becomes an editable profile value, so uniqueness
     // has to be enforced by the database rather than only by a pre-check that
     // concurrent updates can both pass. Existing data is already unique: the
     // phone was seeded from the (unique) account identifier at registration and

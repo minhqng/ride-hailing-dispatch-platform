@@ -60,7 +60,7 @@ class AccessibilityFindingsSmokeTest {
                 DriverHomeScreenContent(
                     uiState = DriverHomeUiState.Content(
                         driverState = DriverState(
-                            driverId = "driver-w14-smoke",
+                            driverId = "driver-smoke",
                             status = DriverStatus.AVAILABLE,
                             version = 3
                         ),

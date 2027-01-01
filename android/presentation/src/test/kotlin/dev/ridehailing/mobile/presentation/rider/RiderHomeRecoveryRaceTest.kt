@@ -147,7 +147,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-A stale null after newer active trip keeps Trip B and newer marker`() = runTest {
+    fun `stale null after newer active trip keeps Trip B and newer marker`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-A")
         val viewModel = startOlderAndNewerRead(repository, recovery)
@@ -169,7 +169,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-B stale failure after newer active trip cannot overwrite Trip B`() = runTest {
+    fun `stale failure after newer active trip cannot overwrite Trip B`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-A")
         val viewModel = startOlderAndNewerRead(repository, recovery)
@@ -195,7 +195,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-C stale Trip A cannot reappear after newer no-active confirmation`() = runTest {
+    fun `stale Trip A cannot reappear after newer no-active confirmation`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-A")
         val viewModel = startOlderAndNewerRead(repository, recovery)
@@ -215,7 +215,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-D current authoritative no-active clears stale recovery pointer`() = runTest {
+    fun `current authoritative no-active clears stale recovery pointer`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-stale")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -231,7 +231,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-E network timeout and UNKNOWN never clear the recovery pointer`() = runTest {
+    fun `network timeout and UNKNOWN never clear the recovery pointer`() = runTest {
         val failures = listOf(
             AppError.NetworkUnavailable("Network connection unavailable"),
             AppError.Transient("Request timed out"),
@@ -259,7 +259,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-F recovery and refresh never invoke CreateRide`() = runTest {
+    fun `recovery and refresh never invoke CreateRide`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-recovering")
         val viewModel = RiderHomeViewModel(repository, recovery)
@@ -276,7 +276,7 @@ class RiderHomeRecoveryRaceTest {
     }
 
     @Test
-    fun `S1-G stale null cannot erase a recovery identity written during the read`() = runTest {
+    fun `stale null cannot erase a recovery identity written during the read`() = runTest {
         val repository = GatedTripRepository()
         val recovery = FakeRecoveryPreferencesRepository("trip-A")
         val viewModel = RiderHomeViewModel(repository, recovery)

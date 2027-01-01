@@ -68,7 +68,7 @@ public sealed class ReserveDriverConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W6-CON-DIFF-{n}-R{run}";
+            var driverId = $"CON-DIFF-{n}-R{run}";
             const int initialVersion = 0;
             await DriverSeed.SeedAvailableAsync(options, driverId, initialVersion);
 
@@ -107,7 +107,7 @@ public sealed class ReserveDriverConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W6-CON-SAME-{n}-R{run}";
+            var driverId = $"CON-SAME-{n}-R{run}";
             const int initialVersion = 4;
             await DriverSeed.SeedAvailableAsync(options, driverId, initialVersion);
 
@@ -140,8 +140,8 @@ public sealed class ReserveDriverConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var d1 = $"W6-CON-TRIP-A-{run}";
-            var d2 = $"W6-CON-TRIP-B-{run}";
+            var d1 = $"CON-TRIP-A-{run}";
+            var d2 = $"CON-TRIP-B-{run}";
             await DriverSeed.SeedAvailableAsync(options, d1, 0);
             await DriverSeed.SeedAvailableAsync(options, d2, 0);
 
@@ -179,8 +179,8 @@ public sealed class ReserveDriverConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var d1 = $"W6-CON-RIDA-{run}";
-            var d2 = $"W6-CON-RIDB-{run}";
+            var d1 = $"CON-RIDA-{run}";
+            var d2 = $"CON-RIDB-{run}";
             await DriverSeed.SeedAvailableAsync(options, d1, 0);
             await DriverSeed.SeedAvailableAsync(options, d2, 0);
 

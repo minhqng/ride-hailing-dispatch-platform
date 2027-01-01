@@ -115,7 +115,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-01-login-content", "Login",
+            "01-login-content", "Login",
             "Initial Content state: empty account identifier, Sign In disabled",
             "PRODUCTION_REACHABLE (real app launch); real-app capture also taken via adb"
         )
@@ -136,7 +136,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-01b-login-error", "Login",
+            "01b-login-error", "Login",
             "Error state: auth service unavailable, Retry offered",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production submit fails without the local gateway)"
         )
@@ -165,7 +165,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-02-rider-booking-editing", "Rider Booking",
+            "02-rider-booking-editing", "Rider Booking",
             "Editing state: coordinates filled from committed server snapshot, submit enabled",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs login + backend)"
         )
@@ -185,7 +185,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-03-rider-matching", "Rider Matching",
+            "03-rider-matching", "Rider Matching",
             "Matching canonical state: search label, trip card, cancel + refresh",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs login + backend)"
         )
@@ -198,14 +198,14 @@ class VisualBaselineTest {
             RideHailingTheme {
                 RiderActiveTripScreenContent(
                     uiState = RiderActiveTripUiState.Assigned(
-                        trip = matchingTrip().copy(assignedDriverId = "driver-w14-baseline")
+                        trip = matchingTrip().copy(assignedDriverId = "driver-baseline")
                     ),
                     onAction = {}
                 )
             }
         }
         capture(
-            "w14-03b-rider-assigned", "Rider Matching",
+            "03b-rider-assigned", "Rider Matching",
             "Assigned canonical state: driver reserved warning chip, trip card, cancel + refresh",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs login + backend)"
         )
@@ -219,7 +219,7 @@ class VisualBaselineTest {
                 DriverHomeScreenContent(
                     uiState = DriverHomeUiState.Content(
                         driverState = DriverState(
-                            driverId = "driver-w14-baseline",
+                            driverId = "driver-baseline",
                             status = DriverStatus.AVAILABLE,
                             version = 3
                         ),
@@ -235,7 +235,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-04-driver-home-available", "Driver Home",
+            "04-driver-home-available", "Driver Home",
             "Available canonical state: online chip, permission granted, tracking inactive, Go Offline",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs login + backend)"
         )
@@ -253,7 +253,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-04b-driver-home-permission", "Driver Home",
+            "04b-driver-home-permission", "Driver Home",
             "NotDetermined permission state: grant CTA, offline services notice, Go Online disabled with reason",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs login + backend)"
         )
@@ -279,13 +279,13 @@ class VisualBaselineTest {
             true
         }
         capture(
-            "w14-05-driver-offer-error", "Driver Offer",
+            "05-driver-offer-error", "Driver Offer",
             "Honest fail-closed Error state from the production ViewModel/repo path (backend offer wire unmapped)",
             "PRODUCTION_COMPOSABLE + PRODUCTION_VIEWMODEL + FIXTURE_REPOSITORY (fail-closed; mirrors production wiring)"
         )
     }
 
-    // Pickup PIN — component level; production wiring is deferred.
+    // Pickup PIN — component level.
     @Test
     fun visual06_pickupPin_empty() {
         composeTestRule.setContent {
@@ -294,9 +294,9 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-06-pickup-pin-empty", "Pickup PIN",
+            "06-pickup-pin-empty", "Pickup PIN",
             "Empty PIN entry: masked numeric field, Clear + Submit disabled, 0 of 6 digits",
-            "PRODUCTION_COMPOSABLE (component); production DriverTrip wiring deferred since W12"
+            "PRODUCTION_COMPOSABLE (component)"
         )
     }
 
@@ -311,7 +311,7 @@ class VisualBaselineTest {
         composeTestRule.onNodeWithTag("pickup_pin_input").performTextInput("000000")
         composeTestRule.waitForIdle()
         capture(
-            "w14-06b-pickup-pin-filled-masked", "Pickup PIN",
+            "06b-pickup-pin-filled-masked", "Pickup PIN",
             "Filled with synthetic 000000 (masked dots), Submit enabled, 6 of 6 digits",
             "PRODUCTION_COMPOSABLE (component); synthetic digits only — never a real PIN"
         )
@@ -326,7 +326,7 @@ class VisualBaselineTest {
                     uiState = DriverTripUiState.ReadyToStart(
                         trip = driverTrip(),
                         pickupVerificationState = PickupVerificationState.Verified(
-                            challengeId = "challenge-w14-baseline",
+                            challengeId = "challenge-baseline",
                             verifiedAt = "2026-11-20T08:05:00Z"
                         )
                     ),
@@ -336,7 +336,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-07-driver-trip-ready-to-start", "Driver Trip",
+            "07-driver-trip-ready-to-start", "Driver Trip",
             "ReadyToStart: verified pickup, Start Ride enabled, trip card (synthetic coordinates)",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs a real assignment)"
         )
@@ -351,7 +351,7 @@ class VisualBaselineTest {
                     uiState = DriverTripUiState.InProgress(
                         trip = driverTrip(),
                         trackingState = TrackingState.Running(
-                            sessionId = "session-w14-baseline", startedAt = 1000L
+                            sessionId = "session-baseline", startedAt = 1000L
                         )
                     ),
                     canStart = false,
@@ -361,7 +361,7 @@ class VisualBaselineTest {
             }
         }
         capture(
-            "w14-07b-driver-trip-in-progress", "Driver Trip",
+            "07b-driver-trip-in-progress", "Driver Trip",
             "InProgress: Ride In Progress chip, Tracking Active, Complete Ride enabled",
             "PRODUCTION_COMPOSABLE + FIXTURE_UI_STATE (production flow needs a real assignment)"
         )
@@ -378,19 +378,19 @@ class VisualBaselineTest {
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    androidx.compose.material3.Text(text = "Trip Detail: trip-w14-baseline")
+                    androidx.compose.material3.Text(text = "Trip Detail: trip-baseline")
                 }
             }
         }
         capture(
-            "w14-08-trip-detail-placeholder", "Trip Detail",
+            "08-trip-detail-placeholder", "Trip Detail",
             "Production inline placeholder (Box + Text) reached at the TripDetail destination",
             "FIXTURE_ONLY (production destination is an inline placeholder; exact content replicated)"
         )
     }
 
     private fun matchingTrip() = RiderActiveTripUiState.ActiveTripInfo(
-        tripId = "trip-w14-baseline",
+        tripId = "trip-baseline",
         statusVersion = 5,
         matchingRound = 2,
         isPaymentAuthorized = true,
@@ -405,12 +405,12 @@ class VisualBaselineTest {
     )
 
     private fun driverTrip() = DriverTripUiState.ActiveDriverTripInfo(
-        tripId = "trip-w14-baseline",
+        tripId = "trip-baseline",
         statusVersion = 4,
         state = "IN_PROGRESS",
         matchingRound = 1,
-        assignedDriverId = "driver-w14-baseline",
-        reservationId = "reservation-w14-baseline",
+        assignedDriverId = "driver-baseline",
+        reservationId = "reservation-baseline",
         isPaymentAuthorized = true,
         fareAmountMinor = 150000,
         fareCurrency = "VND",

@@ -1,5 +1,5 @@
 using Matching.Infrastructure.Persistence;
-using MemberB.Outbox;
+using DriverMatchingRelay;
 using RideHailing.Messaging;
 
 namespace Matching.Messaging;

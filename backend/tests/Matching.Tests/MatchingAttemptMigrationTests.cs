@@ -34,7 +34,7 @@ public sealed class MatchingAttemptMigrationTests
     [Fact]
     public async Task FreshMigration_HasExpandedCheckPartialIndexAndUpdatedAt()
     {
-        var dbName = "u1fresh" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "claimfresh" + Guid.NewGuid().ToString("N")[..12];
         var cs = await CreateDatabaseAsync(_pg.ConnectionString, dbName);
         var options = PgOptions(cs);
 
@@ -79,7 +79,7 @@ public sealed class MatchingAttemptMigrationTests
             "WHERE table_name = 'matching_attempts' AND column_name = 'updated_at'", probe))
             Assert.Equal("NO", (string?)await cmd.ExecuteScalarAsync());
 
-        // Round CHECK intact (PROCESSING only for U1).
+        // Round CHECK intact (PROCESSING only).
         await using (var cmd = new NpgsqlCommand(
             "SELECT check_clause FROM information_schema.check_constraints " +
             "WHERE constraint_name = 'CK_matching_rounds_status_w5'", probe))
@@ -91,9 +91,9 @@ public sealed class MatchingAttemptMigrationTests
     }
 
     [Fact]
-    public async Task UpgradeFromW5Ready_PreservesRowsAndBackfillsUpdatedAt()
+    public async Task UpgradeFromReadyRows_PreservesRowsAndBackfillsUpdatedAt()
     {
-        var dbName = "u1upgrade" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "claimupgrade" + Guid.NewGuid().ToString("N")[..12];
         var cs = await CreateDatabaseAsync(_pg.ConnectionString, dbName);
         var options = PgOptions(cs);
 
@@ -119,7 +119,7 @@ public sealed class MatchingAttemptMigrationTests
                 cmd.Parameters.AddWithValue(created);
                 await cmd.ExecuteNonQueryAsync();
             }
-            foreach (var (ordinal, driver, r) in new[] { (0, "U1-UP-D1", r0), (1, "U1-UP-D2", r1) })
+            foreach (var (ordinal, driver, r) in new[] { (0, "UPGRADE-D1", r0), (1, "UPGRADE-D2", r1) })
             {
                 await using var cmd = new NpgsqlCommand(
                     "INSERT INTO matching_attempts " +
@@ -134,7 +134,7 @@ public sealed class MatchingAttemptMigrationTests
             }
         }
 
-        // Upgrade to U1 (all migrations).
+        // Upgrade to the current schema (all migrations).
         await using (var db = new MatchingDbContext(options))
             await db.Database.MigrateAsync();
 
@@ -149,7 +149,7 @@ public sealed class MatchingAttemptMigrationTests
             Assert.Equal(2, attempts.Count);
             Assert.Equal(r0, attempts[0].ReservationId);
             Assert.Equal(r1, attempts[1].ReservationId);
-            Assert.Equal("U1-UP-D1", attempts[0].DriverId);
+            Assert.Equal("UPGRADE-D1", attempts[0].DriverId);
             Assert.All(attempts, a => Assert.Equal("READY", a.Status));
             Assert.All(attempts, a => Assert.Equal(
                 DateTime.SpecifyKind(created, DateTimeKind.Utc),
@@ -163,7 +163,7 @@ public sealed class MatchingAttemptMigrationTests
     [Fact]
     public async Task MigrationHistory_ContainsBothMigrationsInOrder()
     {
-        var dbName = "u1history" + Guid.NewGuid().ToString("N")[..12];
+        var dbName = "claimhistory" + Guid.NewGuid().ToString("N")[..12];
         var cs = await CreateDatabaseAsync(_pg.ConnectionString, dbName);
         var options = PgOptions(cs);
         await using (var db = new MatchingDbContext(options))

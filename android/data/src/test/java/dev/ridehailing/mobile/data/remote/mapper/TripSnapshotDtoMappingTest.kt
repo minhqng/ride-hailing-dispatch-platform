@@ -21,9 +21,9 @@ class TripSnapshotDtoMappingTest {
 
     private val json = HttpClientFactory.defaultJson
 
-    private fun w05Body(
+    private fun snapshotBody(
         state: String = "DRIVER_RESERVED",
-        assignedDriverId: String? = "\"driver-w05-a\"",
+        assignedDriverId: String? = "\"driver-assigned\"",
         reservationId: String? = "\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\"",
         isPaymentAuthorized: Boolean = false
     ): String = """
@@ -44,15 +44,15 @@ class TripSnapshotDtoMappingTest {
     """.trimIndent()
 
     @Test
-    fun `w05 assigned payload maps assignment reference and payment flag`() {
-        val dto = json.decodeFromString<TripSnapshotDto>(w05Body())
+    fun `assigned payload maps assignment reference and payment flag`() {
+        val dto = json.decodeFromString<TripSnapshotDto>(snapshotBody())
 
-        assertEquals("driver-w05-a", dto.assignedDriverId)
+        assertEquals("driver-assigned", dto.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", dto.reservationId)
         assertFalse(dto.isPaymentAuthorized)
 
         val domain = TripSnapshotMapper.toDomain(dto)
-        assertEquals("driver-w05-a", domain.assignedDriverId)
+        assertEquals("driver-assigned", domain.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", domain.reservationId)
         assertFalse(domain.isPaymentAuthorized)
         assertEquals(1, domain.matchingRound)
@@ -60,9 +60,9 @@ class TripSnapshotDtoMappingTest {
     }
 
     @Test
-    fun `w05 matching payload keeps explicit null assignment`() {
+    fun `matching payload keeps explicit null assignment`() {
         val dto = json.decodeFromString<TripSnapshotDto>(
-            w05Body(state = "MATCHING", assignedDriverId = null, reservationId = null)
+            snapshotBody(state = "MATCHING", assignedDriverId = null, reservationId = null)
         )
 
         assertNull(dto.assignedDriverId)
@@ -74,7 +74,7 @@ class TripSnapshotDtoMappingTest {
     }
 
     @Test
-    fun `w04 legacy payload without assignment fields defaults safely`() {
+    fun `legacy payload without assignment fields defaults safely`() {
         val legacy = """
             {
               "tripId": "11111111-1111-1111-1111-111111111111",
@@ -102,25 +102,25 @@ class TripSnapshotDtoMappingTest {
     }
 
     @Test
-    fun `w05 accepted payload carries authorized payment flag`() {
+    fun `accepted payload carries authorized payment flag`() {
         val dto = json.decodeFromString<TripSnapshotDto>(
-            w05Body(state = "READY_TO_START", isPaymentAuthorized = true)
+            snapshotBody(state = "READY_TO_START", isPaymentAuthorized = true)
         )
 
         assertTrue(dto.isPaymentAuthorized)
-        assertEquals("driver-w05-a", TripSnapshotMapper.toDomain(dto).assignedDriverId)
+        assertEquals("driver-assigned", TripSnapshotMapper.toDomain(dto).assignedDriverId)
         assertTrue(TripSnapshotMapper.toDomain(dto).isPaymentAuthorized)
     }
 
     @Test
     fun `future unknown wire fields are ignored without losing canonical data`() {
-        val withFuture = w05Body().replace(
+        val withFuture = snapshotBody().replace(
             "\"matchingRound\": 1,",
             "\"matchingRound\": 1,\"rescueSummary\": null,\"pickupVerification\": {\"state\": \"PENDING\"},"
         )
         val domain = TripSnapshotMapper.toDomain(json.decodeFromString(withFuture))
 
-        assertEquals("driver-w05-a", domain.assignedDriverId)
+        assertEquals("driver-assigned", domain.assignedDriverId)
         assertEquals(1, domain.matchingRound)
         assertEquals(185000L, domain.fareAmountMinor)
     }
@@ -139,7 +139,7 @@ class TripSnapshotDtoMappingTest {
           "dropoff": {"latitude": 10.818, "longitude": 106.652},
           "fare": {"amountMinor": 185000, "currency": "VND", "priceVersion": "v1", "frozenAt": "2026-10-05T09:00:00Z"},
           "matchingRound": 1,
-          "assignedDriverId": "driver-w05-a",
+          "assignedDriverId": "driver-assigned",
           "reservationId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
           "isPaymentAuthorized": true,
           "createdAt": "2026-10-05T09:00:00Z",
@@ -194,7 +194,7 @@ class TripSnapshotDtoMappingTest {
     fun `legacy cash fact remains valid when the new flag is absent`() {
         val fact = """
             {"tripId":"11111111-1111-1111-1111-111111111111","collectedAmountMinor":185000,
-             "currency":"VND","confirmedAt":"2026-12-08T09:15:00Z","confirmedByDriverId":"driver-w05-a"}
+             "currency":"VND","confirmedAt":"2026-12-08T09:15:00Z","confirmedByDriverId":"driver-assigned"}
         """.trimIndent()
         val legacy = cashBody(
             cashCollected = false,
@@ -204,6 +204,6 @@ class TripSnapshotDtoMappingTest {
         val domain = TripSnapshotMapper.toDomain(json.decodeFromString(legacy))
         val payment = domain.paymentReceiptState as PaymentReceiptState.CashCollected
         assertEquals(185000L, payment.collectedAmountMinor)
-        assertEquals("driver-w05-a", payment.confirmedByDriverId)
+        assertEquals("driver-assigned", payment.confirmedByDriverId)
     }
 }

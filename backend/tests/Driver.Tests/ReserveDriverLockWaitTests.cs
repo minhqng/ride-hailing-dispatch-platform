@@ -55,7 +55,7 @@ public sealed class ReserveDriverLockWaitTests
     public async Task LoserWithNewReservation_SeesPostCommitRowAsConflict()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W6-LOCK-D1";
+        const string driverId = "LOCK-D1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 2);
 
         var r1 = Guid.NewGuid();
@@ -110,7 +110,7 @@ public sealed class ReserveDriverLockWaitTests
     public async Task LoserWithSameReservation_SeesPostCommitRowAsReplay()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W6-LOCK-D2";
+        const string driverId = "LOCK-D2";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var r1 = Guid.NewGuid();

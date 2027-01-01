@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * T1 visual-baseline capture support.
+ * Visual-baseline capture support.
  *
  * Captures the app's OWN window via the PixelCopy platform API (API 29+), so no extra
  * permission, no system-bar privacy surface, and no external screenshot tooling is
@@ -33,7 +33,7 @@ object VisualSnapshots {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     fun visualDir(): File {
-        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "w14-visual")
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "visual-baseline")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }

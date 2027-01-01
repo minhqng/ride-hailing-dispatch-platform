@@ -15,7 +15,7 @@ public sealed class TripLifecycleTests
     private const string PayKey = "pay-op-001";
     private const string PayKey2 = "pay-op-002";
 
-    private static Trip.Domain.Trip NewTrip(string rider = "rider-w5-001") =>
+    private static Trip.Domain.Trip NewTrip(string rider = "rider-lifecycle-001") =>
         Trip.Domain.Trip.Create(
             Guid.NewGuid(), rider,
             new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),
@@ -202,7 +202,7 @@ public sealed class TripLifecycleTests
         Assert.Equal(TripState.Cancelled, t.State);
     }
 
-    // F-03 LOW hardening: a repeated cancel replays with Applied=false and the
+    // A repeated cancel replays with Applied=false and the
     // SAME compensation intent, so retried cleanup stays exact and fenced.
     [Theory]
     [InlineData("matching")]

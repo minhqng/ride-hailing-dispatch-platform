@@ -46,7 +46,7 @@ class RiderActiveTripMapperTest {
     fun `RECOVERING preserves complete old assignment`() {
         val mapped = RiderActiveTripMapper.map(assigned("RECOVERING"))
         assertTrue(mapped is RiderActiveTripUiState.Recovering)
-        assertEquals("driver-w05-a", (mapped as RiderActiveTripUiState.Recovering).trip.assignedDriverId)
+        assertEquals("driver-assigned", (mapped as RiderActiveTripUiState.Recovering).trip.assignedDriverId)
     }
 
     @Test
@@ -97,7 +97,7 @@ class RiderActiveTripMapperTest {
         matchingRound: Int = 1
     ) = snapshot(
         state = state,
-        assignedDriverId = "driver-w05-a",
+        assignedDriverId = "driver-assigned",
         reservationId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
         statusVersion = statusVersion,
         matchingRound = matchingRound
@@ -119,7 +119,7 @@ class RiderActiveTripMapperTest {
 
         assertTrue(mapped is RiderActiveTripUiState.Assigned)
         val trip = (mapped as RiderActiveTripUiState.Assigned).trip
-        assertEquals("driver-w05-a", trip.assignedDriverId)
+        assertEquals("driver-assigned", trip.assignedDriverId)
         assertEquals("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa", trip.reservationId)
     }
 

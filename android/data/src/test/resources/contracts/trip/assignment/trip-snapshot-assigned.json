@@ -17,7 +17,7 @@
     "frozenAt": "2026-10-11T00:00:00Z"
   },
   "matchingRound": 1,
-  "assignedDriverId": "driver-w05-a",
+  "assignedDriverId": "driver-assigned",
   "reservationId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
   "isPaymentAuthorized": false,
   "createdAt": "2026-10-11T00:00:00Z",

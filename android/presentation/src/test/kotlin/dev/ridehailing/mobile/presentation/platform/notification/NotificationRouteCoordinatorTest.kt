@@ -55,7 +55,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T4 duplicate identical signal repeats only the safe GET`() = runTest {
+    fun `duplicate identical signal repeats only the safe GET`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { Result.success(tripSnapshot(it)) }
         }
@@ -72,7 +72,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T5 out of order signals for one resource resolve to one destination`() = runTest {
+    fun `out of order signals for one resource resolve to one destination`() = runTest {
         val repo = RecordingTripRepository()
         var call = 0
         repo.byIdHandler = {
@@ -97,7 +97,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T6 old signal after account switch never reuses a previous decision`() = runTest {
+    fun `old signal after account switch never reuses a previous decision`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { Result.success(tripSnapshot(it)) }
         }
@@ -127,7 +127,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T6 stale signal after same-role account switch is denied by canonical scope`() = runTest {
+    fun `stale signal after same-role account switch is denied by canonical scope`() = runTest {
         // SessionState carries no account identity; the Rider-scoped canonical
         // GET is the authorization boundary. A previous account's Trip reads as
         // null and must never produce a route or leak its identity.
@@ -150,7 +150,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T7 unauthorized or missing canonical resource never navigates`() = runTest {
+    fun `unauthorized or missing canonical resource never navigates`() = runTest {
         val repo = RecordingTripRepository()
         val sessions = FakeSessionProvider(SessionState.Authenticated(UserRole.RIDER))
         val router = coordinator(sessions, repo)
@@ -177,7 +177,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T8 already completed trip is only read and routed to canonical readback`() = runTest {
+    fun `already completed trip is only read and routed to canonical readback`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { Result.success(tripSnapshot(it, state = "COMPLETED", statusVersion = 12L)) }
         }
@@ -193,7 +193,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T9 cold launch without auth reads no private resource`() = runTest {
+    fun `cold launch without auth reads no private resource`() = runTest {
         val repo = RecordingTripRepository()
         val sessions = FakeSessionProvider(SessionState.Unauthenticated)
         val router = coordinator(sessions, repo)
@@ -223,7 +223,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T3 malicious extras cannot change routing destination`() = runTest {
+    fun `malicious extras cannot change routing destination`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { Result.success(tripSnapshot(it)) }
         }
@@ -359,7 +359,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T1 logout while canonical GET is suspended fails closed`() = runTest {
+    fun `logout while canonical GET is suspended fails closed`() = runTest {
         val gate = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
             byIdHandler = { gate.await() }
@@ -382,7 +382,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T2 rider to driver switch while canonical GET is suspended never navigates rider graph`() = runTest {
+    fun `rider to driver switch while canonical GET is suspended never navigates rider graph`() = runTest {
         val gate = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
             byIdHandler = { gate.await() }
@@ -408,7 +408,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T3 session failure after canonical GET completion fails closed`() = runTest {
+    fun `session failure after canonical GET completion fails closed`() = runTest {
         val gate = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
             byIdHandler = { gate.await() }
@@ -435,7 +435,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T4 cancellation while canonical GET is suspended propagates`() = runTest {
+    fun `cancellation while canonical GET is suspended propagates`() = runTest {
         val gate = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
             byIdHandler = { gate.await() }
@@ -459,7 +459,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T4b cancellation carried by canonical result propagates`() = runTest {
+    fun `cancellation carried by canonical result propagates`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { Result.failure(CancellationException("cancelled")) }
         }
@@ -475,7 +475,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T5 overlapping signals keep independent canonical resource identity`() = runTest {
+    fun `overlapping signals keep independent canonical resource identity`() = runTest {
         val gateA = CompletableDeferred<Result<TripSnapshot?>>()
         val gateB = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
@@ -511,7 +511,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T6 late older canonical read stays bound to its own resource`() = runTest {
+    fun `late older canonical read stays bound to its own resource`() = runTest {
         val olderGate = CompletableDeferred<Result<TripSnapshot?>>()
         val newerGate = CompletableDeferred<Result<TripSnapshot?>>()
         val repo = RecordingTripRepository().apply {
@@ -554,7 +554,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T7 default empty contract ignores valid rider hint before repository access`() = runTest {
+    fun `default empty contract ignores valid rider hint before repository access`() = runTest {
         val repo = RecordingTripRepository()
         val sessions = FakeSessionProvider(SessionState.Authenticated(UserRole.RIDER))
         val router = NotificationRouteCoordinator(
@@ -574,7 +574,7 @@ class NotificationRouteCoordinatorTest {
     }
 
     @Test
-    fun `T8 typed canonical failures never navigate or expose raw errors`() = runTest {
+    fun `typed canonical failures never navigate or expose raw errors`() = runTest {
         val cases = listOf(
             AppError.Auth("auth-secret") to
                 NotificationRouteUnavailableReason.CANONICAL_RESOURCE_UNAUTHORIZED,

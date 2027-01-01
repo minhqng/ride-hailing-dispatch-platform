@@ -266,8 +266,8 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         assertTrue("Rider sees ReadyToStart", riderState2 is RiderActiveTripUiState.ReadyToStart)
 
         val driverState2 = driverVm.uiState.value
-        assertTrue("Driver sees ReadyToStart (D-W10-01)", driverState2 is DriverTripUiState.ReadyToStart)
-        assertFalse("Driver cannot start ride before pickup PIN challenge verification (D-W10-02, RHI-022)", driverVm.canStartTrip)
+        assertTrue("Driver sees ReadyToStart", driverState2 is DriverTripUiState.ReadyToStart)
+        assertFalse("Driver cannot start ride before pickup PIN challenge verification", driverVm.canStartTrip)
 
         // PICKUP VERIFICATION ---
         driverVm.setPickupVerificationForTesting(PickupVerificationState.Verified("pin-challenge-alpha", "1234"))
@@ -280,7 +280,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         advanceUntilIdle()
 
         val driverState4 = driverVm.uiState.value
-        assertTrue("Driver sees InProgress (D-W10-05)", driverState4 is DriverTripUiState.InProgress)
+        assertTrue("Driver sees InProgress", driverState4 is DriverTripUiState.InProgress)
         assertEquals("IN_PROGRESS", sharedAuthority.currentTrip.state)
 
         // Location tracking remains active during ON_TRIP
@@ -329,7 +329,7 @@ class RiderDriverViewModelLifecycleConvergenceTest {
     }
 
     @Test
-    fun `two-device Ride Rescue workflow verifies same-trip recovery across replacement Driver (D-W11-10)`() = runTest {
+    fun `two-device Ride Rescue workflow verifies same-trip recovery across replacement Driver`() = runTest {
         val initialTrip = TripSnapshot(
             tripId = "trip-rescue-11",
             state = "READY_TO_START",
@@ -395,8 +395,8 @@ class RiderDriverViewModelLifecycleConvergenceTest {
         val riderState = riderVm.uiState.value
         assertTrue("Rider enters Recovering state", riderState is RiderActiveTripUiState.Recovering)
         val recovering = riderState as RiderActiveTripUiState.Recovering
-        assertEquals("Same tripId preserved across rescue (RHI-026)", "trip-rescue-11", recovering.trip.tripId)
-        assertEquals("Frozen FareSnapshot preserved across rescue (RHI-026)", 185000L, recovering.trip.fareAmountMinor)
+        assertEquals("Same tripId preserved across rescue", "trip-rescue-11", recovering.trip.tripId)
+        assertEquals("Frozen FareSnapshot preserved across rescue", 185000L, recovering.trip.fareAmountMinor)
 
         // Dispatch assigns replacement Driver B ---
         sharedAuthority.reassignReplacementDriver(newDriverId = "driver-B", newReservationId = "res-B")

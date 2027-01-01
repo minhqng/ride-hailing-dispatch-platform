@@ -3,7 +3,7 @@ using RabbitMQ.Client;
 using RabbitMQ.Client.Exceptions;
 using RideHailing.Messaging;
 
-namespace MemberB.Outbox;
+namespace DriverMatchingRelay;
 
 public interface IIsolatedRelayPublisher : IAsyncDisposable
 {

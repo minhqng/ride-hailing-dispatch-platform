@@ -17,7 +17,7 @@ namespace DriverMatching.Integration;
 
 public sealed class MatchingBrokerRedeliveryTests : IAsyncLifetime
 {
-    private const string BrokerUser = "w14_redelivery";
+    private const string BrokerUser = "redelivery_user";
     private readonly string brokerPassword = Guid.NewGuid().ToString("N");
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:18.6").Build();
     private IContainer broker = null!;
@@ -60,7 +60,7 @@ public sealed class MatchingBrokerRedeliveryTests : IAsyncLifetime
         var messageId = Guid.NewGuid();
         var envelope = new MessageEnvelopeV1<RideRequested>(
             messageId, "RideRequested", MessageEnvelopeV1<RideRequested>.CurrentSchemaVersion,
-            DateTimeOffset.UtcNow, "w14-redelivery", Guid.NewGuid().ToString("D"),
+            DateTimeOffset.UtcNow, "redelivery", Guid.NewGuid().ToString("D"),
             tripId.ToString("D"), 1, new RideRequested(tripId, 0, 10.762, 106.682));
         var intake = new RideRequestedIntakeService(options, ProgressiveMatchingPolicy.Default, TimeProvider.System);
         var handler = new MatchingOrdinaryIntakeHandler(intake);

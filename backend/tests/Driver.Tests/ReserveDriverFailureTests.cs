@@ -40,7 +40,7 @@ public sealed class ReserveDriverFailureTests
         var svc = DriverBuilders.Service(options);
 
         var outcome = await svc.ReserveAsync(
-            DriverBuilders.Reserve("W6-FAIL-D1", Guid.NewGuid(), Guid.NewGuid(), 0));
+            DriverBuilders.Reserve("FAIL-D1", Guid.NewGuid(), Guid.NewGuid(), 0));
         var unavailable = Assert.IsType<ReserveDriverOutcome.DependencyUnavailable>(outcome);
         Assert.Equal("degraded:driver-db-unavailable", unavailable.Reason);
     }
@@ -49,7 +49,7 @@ public sealed class ReserveDriverFailureTests
     public async Task AmbiguousCommit_ThenSameRetry_ConvergesToReplay()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W6-FAIL-AMBIG";
+        const string driverId = "FAIL-AMBIG";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var tripId = Guid.NewGuid();
@@ -84,7 +84,7 @@ public sealed class ReserveDriverFailureTests
     public async Task ProjectionFailure_AfterCommit_KeepsAuthoritativeSuccess()
     {
         var options = _pg.PgOptions();
-        const string driverId = "W6-FAIL-PROJ";
+        const string driverId = "FAIL-PROJ";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var svc = DriverBuilders.Service(options, projection: new ThrowingProjection());

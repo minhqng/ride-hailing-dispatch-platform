@@ -9,7 +9,7 @@ using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
 using D = DriverSvc::Driver.Infrastructure.Persistence;
 using M = MatchingSvc::Matching.Infrastructure.Persistence;
-using Options = DriverSvc::MemberB.Outbox.IsolatedRelayOptions;
+using Options = DriverSvc::DriverMatchingRelay.IsolatedRelayOptions;
 using MA = MatchingSvc::Matching.Application;
 using RideHailing.Messaging;
 using Microsoft.AspNetCore.Hosting;

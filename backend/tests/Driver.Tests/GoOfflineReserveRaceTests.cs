@@ -79,7 +79,7 @@ public sealed class GoOfflineReserveRaceTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-OFFW-D-{run}";
+            var driverId = $"OFFW-D-{run}";
             await DriverSeed.SeedAvailableAsync(options, driverId, 2);
 
             var r = Guid.NewGuid();
@@ -120,7 +120,7 @@ public sealed class GoOfflineReserveRaceTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-RESW-D-{run}";
+            var driverId = $"RESW-D-{run}";
             await DriverSeed.SeedAvailableAsync(options, driverId, 2);
 
             var r = Guid.NewGuid();
@@ -174,7 +174,7 @@ public sealed class GoOfflineReserveRaceTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-RACE-D-{run}";
+            var driverId = $"RACE-D-{run}";
             await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
             var r = Guid.NewGuid();

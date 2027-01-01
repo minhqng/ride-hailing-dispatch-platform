@@ -54,10 +54,10 @@ public sealed class TripRepositoryEdgeTests
 
         var repository = new TripRepository(db);
 
-        var trip = NewAuthorityTrip(tripId, "rider-w4-seq");
+        var trip = NewAuthorityTrip(tripId, "rider-seq");
         await repository.AddAsync(trip);
 
-        var driverId = "driver-w4-seq";
+        var driverId = "driver-seq";
         var reservationId = Guid.NewGuid();
         Assert.True(trip.RecordDriverReservation(driverId, reservationId, trip.MatchingRound,
             CreatedAt.AddMinutes(10)));
@@ -84,7 +84,7 @@ public sealed class TripRepositoryEdgeTests
         await db.Database.MigrateAsync();
         var repository = new TripRepository(db);
 
-        var missing = NewAuthorityTrip(Guid.NewGuid(), "rider-w4-ghost");
+        var missing = NewAuthorityTrip(Guid.NewGuid(), "rider-ghost");
 
         var ex = await Assert.ThrowsAsync<TripNotFoundException>(
             () => repository.SaveAsync(missing));

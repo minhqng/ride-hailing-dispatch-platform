@@ -70,7 +70,7 @@ public sealed class DriverReleaseDomainTests
     }
 
     [Fact]
-    public void StructuralRelease_UnchangedByW7Extension()
+    public void StructuralRelease_StillWorksWithoutIdentity()
     {
         var aggregate = new DriverAggregate("d1", DriverStatus.Reserved, 0);
         Assert.True(aggregate.TryRelease());

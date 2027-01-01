@@ -11,10 +11,10 @@ namespace Trip.Tests.Integration;
 public sealed class TripAssignmentMigrationTests(TripPostgresFixture fixture)
 {
     [Fact]
-    public async Task UpgradeW4Row_PreservesAuthority_AndAllowsGuardedAssignment()
+    public async Task UpgradeExistingRow_PreservesAuthority_AndAllowsGuardedAssignment()
     {
         // Generated identifier only; the isolated database never contains user data.
-        var name = "a_w06_" + Guid.NewGuid().ToString("N");
+        var name = "assignment_mig_" + Guid.NewGuid().ToString("N");
         await using var admin = new NpgsqlConnection(fixture.ConnectionString);
         await admin.OpenAsync();
         await using (var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin))
@@ -33,7 +33,7 @@ public sealed class TripAssignmentMigrationTests(TripPostgresFixture fixture)
                   created_at, updated_at, pickup_latitude, pickup_longitude,
                   dropoff_latitude, dropoff_longitude, fare_amount_minor,
                   fare_currency, fare_price_version, fare_frozen_at)
-                VALUES ({tripId}, 'w4-migration-rider', 'MATCHING', 0, 1,
+                VALUES ({tripId}, 'migration-rider', 'MATCHING', 0, 1,
                   {now}, {now}, 10.772, 106.698, 10.818, 106.652, 185000, 'VND', 'v1', {now})
                 """);
             await db.Database.MigrateAsync();

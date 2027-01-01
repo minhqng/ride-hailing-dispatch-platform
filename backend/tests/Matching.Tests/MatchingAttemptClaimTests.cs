@@ -135,8 +135,8 @@ public sealed class MatchingAttemptClaimTests
         var options = PgOptions();
         var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         await CreateRoundAsync(options, tripId, 0, clock,
-            MatchingTestBuilders.Raw("U1-D1", 100),
-            MatchingTestBuilders.Raw("U1-D2", 200));
+            MatchingTestBuilders.Raw("CLAIM-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-D2", 200));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         Assert.All(before, a => Assert.Equal("READY", a.Status));
@@ -177,8 +177,8 @@ public sealed class MatchingAttemptClaimTests
             var options = PgOptions();
             var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
             await CreateRoundAsync(options, tripId, 0, clock,
-                MatchingTestBuilders.Raw($"U1-N2-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-N2-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-N2-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-N2-D2-r{run}", 200));
 
             var before = await LoadAttemptsAsync(options, tripId, 0);
             var expectedR = before[0].ReservationId;
@@ -215,8 +215,8 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-N10-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-N10-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-N10-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-N10-D2-r{run}", 200));
 
             var before = await LoadAttemptsAsync(options, tripId, 0);
             var expectedR = before[0].ReservationId;
@@ -249,8 +249,8 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-O-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-O-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-O-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-O-D2-r{run}", 200));
 
             var gate = new RaceGate(2);
             async Task<MatchingAttemptClaimOutcome> Claim0Async()
@@ -291,9 +291,9 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-ER-D1", 100),
-            MatchingTestBuilders.Raw("U1-ER-D2", 200),
-            MatchingTestBuilders.Raw("U1-ER-D3", 300));
+            MatchingTestBuilders.Raw("CLAIM-ER-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-ER-D2", 200),
+            MatchingTestBuilders.Raw("CLAIM-ER-D3", 300));
 
         var outcome = await ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0))
             .TryClaimAsync(tripId, 0, 1);
@@ -313,8 +313,8 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-EIF-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-EIF-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-EIF-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-EIF-D2-r{run}", 200));
 
             var svc = ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0));
             Assert.IsType<MatchingAttemptClaimOutcome.Claimed>(await svc.TryClaimAsync(tripId, 0, 0));
@@ -337,8 +337,8 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-EU-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-EU-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-EU-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-EU-D2-r{run}", 200));
 
             var before = await LoadAttemptsAsync(options, tripId, 0);
             var r0 = before[0].ReservationId;
@@ -369,11 +369,11 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-ERS-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-ERS-D2-r{run}", 200));
+                MatchingTestBuilders.Raw($"CLAIM-ERS-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-ERS-D2-r{run}", 200));
 
             // TEST-ONLY fixture: seed conclusive RESERVED (no production
-            // writer exists in U1 for this state).
+            // writer exists for this state).
             await SeedAttemptStatusFixtureAsync(options, tripId, 0, 0, "RESERVED");
 
             var blocked = await ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0))
@@ -395,9 +395,9 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-EJ-D1-r{run}", 100),
-                MatchingTestBuilders.Raw($"U1-EJ-D2-r{run}", 200),
-                MatchingTestBuilders.Raw($"U1-EJ-D3-r{run}", 300));
+                MatchingTestBuilders.Raw($"CLAIM-EJ-D1-r{run}", 100),
+                MatchingTestBuilders.Raw($"CLAIM-EJ-D2-r{run}", 200),
+                MatchingTestBuilders.Raw($"CLAIM-EJ-D3-r{run}", 300));
 
             // TEST-ONLY fixture: conclusive REJECTED predecessor.
             await SeedAttemptStatusFixtureAsync(options, tripId, 0, 0, "REJECTED");
@@ -426,8 +426,8 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-UNK-D1", 100),
-            MatchingTestBuilders.Raw("U1-UNK-D2", 200));
+            MatchingTestBuilders.Raw("CLAIM-UNK-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-UNK-D2", 200));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         var r0 = before[0].ReservationId;
@@ -442,7 +442,7 @@ public sealed class MatchingAttemptClaimTests
         var rows = await LoadAttemptsAsync(options, tripId, 0);
         Assert.Equal("UNKNOWN", rows[0].Status);
         Assert.Equal(r0, rows[0].ReservationId);
-        Assert.Equal("U1-UNK-D1", rows[0].DriverId);
+        Assert.Equal("CLAIM-UNK-D1", rows[0].DriverId);
         Assert.True(rows[0].UpdatedAt >= rows[0].CreatedAt);
 
         // Replay is an idempotent no-op: no second write, same state.
@@ -461,7 +461,7 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-UNR-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-UNR-D1", 100));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         var outcome = await ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0))
@@ -479,7 +479,7 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-UNRS-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-UNRS-D1", 100));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         await SeedAttemptStatusFixtureAsync(options, tripId, 0, 0, "RESERVED");
@@ -498,7 +498,7 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-WR-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-WR-D1", 100));
 
         var svc = ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0));
         Assert.IsType<MatchingAttemptClaimOutcome.Claimed>(await svc.TryClaimAsync(tripId, 0, 0));
@@ -520,7 +520,7 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-RSIF-D1-r{run}", 100));
+                MatchingTestBuilders.Raw($"CLAIM-RSIF-D1-r{run}", 100));
 
             var before = await LoadAttemptsAsync(options, tripId, 0);
             var svcA = ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0));
@@ -555,7 +555,7 @@ public sealed class MatchingAttemptClaimTests
             var tripId = Guid.NewGuid();
             var options = PgOptions();
             await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-                MatchingTestBuilders.Raw($"U1-RSU-D1-r{run}", 100));
+                MatchingTestBuilders.Raw($"CLAIM-RSU-D1-r{run}", 100));
 
             var before = await LoadAttemptsAsync(options, tripId, 0);
             var r0 = before[0].ReservationId;
@@ -581,14 +581,14 @@ public sealed class MatchingAttemptClaimTests
     }
 
     [Fact]
-    public async Task W5GetOrCreate_AfterClaim_DoesNotRegenerateIdentitiesOrSnapshot()
+    public async Task GetOrCreate_AfterClaim_DoesNotRegenerateIdentitiesOrSnapshot()
     {
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         var clock = new ManualTimeProvider(MatchingTestBuilders.T0);
         await CreateRoundAsync(options, tripId, 0, clock,
-            MatchingTestBuilders.Raw("U1-REPLAY-D1", 100),
-            MatchingTestBuilders.Raw("U1-REPLAY-D2", 200));
+            MatchingTestBuilders.Raw("CLAIM-REPLAY-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-REPLAY-D2", 200));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         var r0 = before[0].ReservationId;
@@ -605,7 +605,7 @@ public sealed class MatchingAttemptClaimTests
         var replay = await replaySvc.GetOrCreateAsync(tripId, 0, PickupLat, PickupLon);
         var canonical = Assert.IsType<MatchingRoundOutcome.CanonicalRound>(replay);
         Assert.Equal(new[] { r0, r1 }, canonical.Attempts.Select(a => a.ReservationId).ToArray());
-        Assert.Equal(new[] { "U1-REPLAY-D1", "U1-REPLAY-D2" }, canonical.Attempts.Select(a => a.DriverId).ToArray());
+        Assert.Equal(new[] { "CLAIM-REPLAY-D1", "CLAIM-REPLAY-D2" }, canonical.Attempts.Select(a => a.DriverId).ToArray());
         Assert.Equal(0, exploding.CallCount);
 
         // Durable statuses preserved (not reset to READY).
@@ -617,12 +617,12 @@ public sealed class MatchingAttemptClaimTests
     }
 
     [Fact]
-    public async Task W5GetOrCreate_AfterInFlight_PreservesLedger()
+    public async Task GetOrCreate_AfterInFlight_PreservesLedger()
     {
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-REPLAY-IF-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-REPLAY-IF-D1", 100));
 
         var before = await LoadAttemptsAsync(options, tripId, 0);
         Assert.IsType<MatchingAttemptClaimOutcome.Claimed>(
@@ -660,13 +660,13 @@ public sealed class MatchingAttemptClaimTests
         var tripA = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripA, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-LOUD-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-LOUD-D1", 100));
         var rowsA = await LoadAttemptsAsync(options, tripA, 0);
         var dupR = rowsA[0].ReservationId;
 
         await using var db = new MatchingDbContext(options);
         db.MatchingAttempts.Add(MatchingAttemptRecord.Create(
-            Guid.NewGuid(), 9, 0, "U1-LOUD-D9", dupR, 7, MatchingTestBuilders.T0.UtcDateTime));
+            Guid.NewGuid(), 9, 0, "CLAIM-LOUD-D9", dupR, 7, MatchingTestBuilders.T0.UtcDateTime));
         var ex = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
         Assert.False(MatchingAttemptClaimService.IsRoundClaimConflict(ex));
         Assert.False(MatchingAttemptClaimService.IsConnectionFailure(ex));
@@ -697,7 +697,7 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-CANCEL-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-CANCEL-D1", 100));
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -732,7 +732,7 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-SQL-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-SQL-D1", 100));
         var outcome = await ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0))
             .TryClaimAsync(tripId, 0, 0);
         Assert.IsType<MatchingAttemptClaimOutcome.Claimed>(outcome);
@@ -746,8 +746,8 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-DBDEF-D1", 100),
-            MatchingTestBuilders.Raw("U1-DBDEF-D2", 200));
+            MatchingTestBuilders.Raw("CLAIM-DBDEF-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-DBDEF-D2", 200));
 
         Assert.IsType<MatchingAttemptClaimOutcome.Claimed>(
             await ClaimService(options, new ManualTimeProvider(MatchingTestBuilders.T0)).TryClaimAsync(tripId, 0, 0));
@@ -788,8 +788,8 @@ public sealed class MatchingAttemptClaimTests
         var tripId = Guid.NewGuid();
         var options = PgOptions();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-DBWIN-D1", 100),
-            MatchingTestBuilders.Raw("U1-DBWIN-D2", 200));
+            MatchingTestBuilders.Raw("CLAIM-DBWIN-D1", 100),
+            MatchingTestBuilders.Raw("CLAIM-DBWIN-D2", 200));
 
         await SeedAttemptStatusFixtureAsync(options, tripId, 0, 0, "RESERVED");
 
@@ -841,7 +841,7 @@ public sealed class MatchingAttemptClaimTests
 
         var tripId = Guid.NewGuid();
         await CreateRoundAsync(options, tripId, 0, new ManualTimeProvider(MatchingTestBuilders.T0),
-            MatchingTestBuilders.Raw("U1-NF-D1", 100));
+            MatchingTestBuilders.Raw("CLAIM-NF-D1", 100));
         var missingOrdinal = await svc.TryClaimAsync(tripId, 0, 9);
         Assert.IsType<MatchingAttemptClaimOutcome.AttemptNotFound>(missingOrdinal);
     }

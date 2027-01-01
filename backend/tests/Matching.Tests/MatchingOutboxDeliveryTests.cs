@@ -166,7 +166,7 @@ public sealed class MatchingOutboxDeliveryTests(MatchingPostgresFixture pg, Matc
     }
 
     [Fact]
-    public async Task ExistingPendingW8IntentUpgradesWithoutChangingOriginalIdentityOrTerminalState()
+    public async Task ExistingPendingIntentUpgradesWithoutChangingOriginalIdentityOrTerminalState()
     {
         var options = await Database(); var original = await Seed(options);
         await using var db = new MatchingDbContext(options);

@@ -39,7 +39,7 @@ public sealed class TripConcurrencyTests
             {
                 await seedRepository.AddAsync(Trip.Domain.Trip.Create(
                     tripId,
-                    "rider-w4-occ",
+                    "rider-occ",
                     new GeoPoint(10.772, 106.698),
                     new GeoPoint(10.818, 106.652),
                     new FareSnapshot(185000, "VND", "v1", CreatedAt),
@@ -95,7 +95,7 @@ public sealed class TripConcurrencyTests
             {
                 await seedRepository.AddAsync(Trip.Domain.Trip.Create(
                     tripId,
-                    "rider-w4-occ-raw",
+                    "rider-occ-raw",
                     new GeoPoint(10.772, 106.698),
                     new GeoPoint(10.818, 106.652),
                     new FareSnapshot(185000, "VND", "v1", CreatedAt),

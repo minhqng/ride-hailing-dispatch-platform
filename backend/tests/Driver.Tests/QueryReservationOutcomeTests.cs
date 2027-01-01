@@ -21,7 +21,7 @@ public sealed class QueryReservationOutcomeTests
     public async Task CurrentOwnership_ReturnsCurrentlyOwned()
     {
         var options = PgOptions();
-        const string driverId = "W7-Q-D1";
+        const string driverId = "Q-D1";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 3, r, t);
@@ -40,7 +40,7 @@ public sealed class QueryReservationOutcomeTests
     public async Task ReleasedReservation_ReturnsHistoricallyReleased()
     {
         var options = PgOptions();
-        const string driverId = "W7-Q-D2";
+        const string driverId = "Q-D2";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);
@@ -61,7 +61,7 @@ public sealed class QueryReservationOutcomeTests
         // R1 released, R2 current: lookup R1 → historical; lookup R2 →
         // current. The old identity never shadows the new owner.
         var options = PgOptions();
-        const string driverId = "W7-Q-D3";
+        const string driverId = "Q-D3";
         var r1 = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         var r2 = Guid.NewGuid();
@@ -87,7 +87,7 @@ public sealed class QueryReservationOutcomeTests
     public async Task OtherCurrentOwner_ReturnsCurrentlyOwnedByOther()
     {
         var options = PgOptions();
-        const string driverId = "W7-Q-D4";
+        const string driverId = "Q-D4";
         var r1 = Guid.NewGuid();
         var t1 = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r1, t1);
@@ -105,14 +105,14 @@ public sealed class QueryReservationOutcomeTests
     public async Task SameReservationWrongDriverOrTrip_ReturnsContradictory_NeverSuccess()
     {
         var options = PgOptions();
-        const string driverId = "W7-Q-D5";
+        const string driverId = "Q-D5";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         await DriverSeed.SeedReservedAsync(options, driverId, 0, r, t);
 
         var svc = DriverBuilders.QueryService(options);
 
-        var wrongDriver = await svc.QueryAsync(DriverBuilders.Query("W7-Q-OTHER", t, r));
+        var wrongDriver = await svc.QueryAsync(DriverBuilders.Query("Q-OTHER", t, r));
         Assert.IsType<QueryReservationOutcome.ContradictoryIdentity>(wrongDriver);
 
         var wrongTrip = await svc.QueryAsync(DriverBuilders.Query(driverId, Guid.NewGuid(), r));
@@ -123,7 +123,7 @@ public sealed class QueryReservationOutcomeTests
     public async Task UnknownReservation_ReturnsNotObserved_NonTerminal()
     {
         var options = PgOptions();
-        const string driverId = "W7-Q-D6";
+        const string driverId = "Q-D6";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var unknownR = Guid.NewGuid();
@@ -148,7 +148,7 @@ public sealed class QueryReservationOutcomeTests
         cts.Cancel();
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             svc.QueryAsync(
-                DriverBuilders.Query("W7-Q-CANCEL", Guid.NewGuid(), Guid.NewGuid()),
+                DriverBuilders.Query("Q-CANCEL", Guid.NewGuid(), Guid.NewGuid()),
                 cts.Token));
     }
 }

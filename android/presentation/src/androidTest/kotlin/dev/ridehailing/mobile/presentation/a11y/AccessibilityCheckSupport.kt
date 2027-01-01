@@ -129,7 +129,7 @@ class A11yReportWriter(private val suiteLabel: String) {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
 
     private fun evidenceDir(): File {
-        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "w14-a11y/$suiteLabel")
+        val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "a11y/$suiteLabel")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }

@@ -16,7 +16,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * T10 /: no notification is required for canonical convergence.
+ * No notification is required for canonical convergence.
  * This reuses the existing Rider active-trip ViewModel and repository GET path;
  * no notification coordinator, polling coordinator or duplicate cache exists.
  */
@@ -36,7 +36,7 @@ class NotificationAbsenceRecoveryTest {
     }
 
     @Test
-    fun `T10 rider canonical refresh converges with no notification signal`() = runTest {
+    fun `rider canonical refresh converges with no notification signal`() = runTest {
         val repo = RecordingTripRepository().apply {
             byIdHandler = { id -> Result.success(tripSnapshot(id)) }
         }

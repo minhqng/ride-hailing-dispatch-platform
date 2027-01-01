@@ -34,7 +34,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Production permission/location-services boundary regressions (P1).
+ * Production permission/location-services boundary regressions.
  *
  * These tests drive the actual host↔ViewModel boundary actions —
  * [DriverHomeUiAction.SyncPermissionState] (resume/settings-return

@@ -40,7 +40,7 @@ class DriverHomeStaleRefetchTest {
     private val testDispatcher = StandardTestDispatcher()
 
     private fun state(status: DriverStatus, version: Int = 1) = DriverState(
-        driverId = "driver-w05-1",
+        driverId = "driver-1",
         status = status,
         version = version,
         currentTripId = null,

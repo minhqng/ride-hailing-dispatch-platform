@@ -61,7 +61,7 @@ public sealed class ReleaseConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-ABA-D-{run}";
+            var driverId = $"ABA-D-{run}";
             var r1 = Guid.NewGuid();
             var t1 = Guid.NewGuid();
             var r2 = Guid.NewGuid();
@@ -103,7 +103,7 @@ public sealed class ReleaseConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-RVR-D-{run}";
+            var driverId = $"RVR-D-{run}";
             var r1 = Guid.NewGuid();
             var t1 = Guid.NewGuid();
             var r2 = Guid.NewGuid();
@@ -164,7 +164,7 @@ public sealed class ReleaseConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var driverId = $"W7-DREL-D-{run}";
+            var driverId = $"DREL-D-{run}";
             var r1 = Guid.NewGuid();
             var t1 = Guid.NewGuid();
             await DriverSeed.SeedReservedAsync(options, driverId, 0, r1, t1);
@@ -206,8 +206,8 @@ public sealed class ReleaseConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var d1 = $"W7-TRIP-A-{run}";
-            var d2 = $"W7-TRIP-B-{run}";
+            var d1 = $"TRIP-A-{run}";
+            var d2 = $"TRIP-B-{run}";
             await DriverSeed.SeedAvailableAsync(options, d1, 0);
             await DriverSeed.SeedAvailableAsync(options, d2, 0);
 
@@ -261,8 +261,8 @@ public sealed class ReleaseConcurrencyTests
         for (var run = 0; run < 3; run++)
         {
             var options = PgOptions();
-            var d1 = $"W7-RID-A-{run}";
-            var d2 = $"W7-RID-B-{run}";
+            var d1 = $"RID-A-{run}";
+            var d2 = $"RID-B-{run}";
             await DriverSeed.SeedAvailableAsync(options, d1, 0);
             await DriverSeed.SeedAvailableAsync(options, d2, 0);
 

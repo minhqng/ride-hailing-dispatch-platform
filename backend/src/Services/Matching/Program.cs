@@ -5,7 +5,7 @@
 using Matching.Api;
 using Matching.Application;
 using Matching.Messaging;
-using MemberB.Outbox;
+using DriverMatchingRelay;
 using Matching.Domain;
 using Matching.Infrastructure;
 using Matching.Infrastructure.Persistence;

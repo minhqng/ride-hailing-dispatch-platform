@@ -129,13 +129,13 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["ride-hailing", "member-c", "w12"],
+  "tags": ["ride-hailing"],
   "templating": {"list": []},
   "time": {"from": "now-15m", "to": "now"},
   "timepicker": {},
   "timezone": "browser",
-  "title": "Ride Hailing - W12 Trust & Broker Observability",
-  "uid": "ride-hailing-w12",
+  "title": "Ride Hailing - Trust & Broker Observability",
+  "uid": "ride-hailing-observability",
   "version": 1,
   "weekStart": ""
 }

@@ -21,7 +21,7 @@ public sealed class ReserveDriverServiceTests
     public async Task AvailableMatchingVersion_Reserves_AndIncrementsExactlyOnce()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-D1";
+        const string driverId = "SVC-D1";
         await DriverSeed.SeedAvailableAsync(options, driverId, 7);
 
         var tripId = Guid.NewGuid();
@@ -49,7 +49,7 @@ public sealed class ReserveDriverServiceTests
     public async Task SameReservationSameTrip_ReplaysWithoutSecondWrite()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-D2";
+        const string driverId = "SVC-D2";
         await DriverSeed.SeedAvailableAsync(options, driverId, 3);
 
         var tripId = Guid.NewGuid();
@@ -76,7 +76,7 @@ public sealed class ReserveDriverServiceTests
     public async Task SameReservationContradictoryTrip_NeverReplaySuccess()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-D3";
+        const string driverId = "SVC-D3";
         await DriverSeed.SeedAvailableAsync(options, driverId, 0);
 
         var reservationId = Guid.NewGuid();
@@ -101,7 +101,7 @@ public sealed class ReserveDriverServiceTests
     public async Task DifferentReservation_NeverSteals_RegardlessOfVersion()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-D4";
+        const string driverId = "SVC-D4";
         await DriverSeed.SeedAvailableAsync(options, driverId, 5);
 
         var svc = DriverBuilders.Service(options);
@@ -125,7 +125,7 @@ public sealed class ReserveDriverServiceTests
     public async Task StaleExpectedVersion_ConflictsWithoutMutation()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-D5";
+        const string driverId = "SVC-D5";
         await DriverSeed.SeedAvailableAsync(options, driverId, 9);
 
         var svc = DriverBuilders.Service(options);
@@ -149,7 +149,7 @@ public sealed class ReserveDriverServiceTests
     public async Task NonReservableStatus_RejectsWithoutMutation(string status)
     {
         var options = PgOptions();
-        var driverId = "W6-SVC-D6-" + status;
+        var driverId = "SVC-D6-" + status;
         await DriverSeed.SeedAsync(options, DriverRecord.Create(
             driverId, status, 2, null, null, DriverBuilders.T0.UtcDateTime));
 
@@ -172,7 +172,7 @@ public sealed class ReserveDriverServiceTests
         var options = PgOptions();
         var svc = DriverBuilders.Service(options);
         var outcome = await svc.ReserveAsync(
-            DriverBuilders.Reserve("W6-SVC-MISSING", Guid.NewGuid(), Guid.NewGuid(), 0));
+            DriverBuilders.Reserve("SVC-MISSING", Guid.NewGuid(), Guid.NewGuid(), 0));
         Assert.Equal("not-found", Assert.IsType<ReserveDriverOutcome.DefinitivelyRejected>(outcome).Reason);
     }
 
@@ -185,7 +185,7 @@ public sealed class ReserveDriverServiceTests
         cts.Cancel();
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             svc.ReserveAsync(
-                DriverBuilders.Reserve("W6-SVC-CANCEL", Guid.NewGuid(), Guid.NewGuid(), 0),
+                DriverBuilders.Reserve("SVC-CANCEL", Guid.NewGuid(), Guid.NewGuid(), 0),
                 cts.Token));
     }
 
@@ -193,7 +193,7 @@ public sealed class ReserveDriverServiceTests
     public async Task CorruptReservedShape_StaysLoud()
     {
         var options = PgOptions();
-        const string driverId = "W6-SVC-CORRUPT";
+        const string driverId = "SVC-CORRUPT";
         const string checkName = "\"CK_drivers_reserved_requires_identity\"";
         const string checkDefinition =
             "status <> 'RESERVED' OR (reservation_id IS NOT NULL AND reserved_trip_id IS NOT NULL)";

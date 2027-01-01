@@ -17,7 +17,7 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
 {
     private const string Before = "20261020090345_AddProgressiveMatching";
     private const string Current = "20261022020732_AddMatchingOutboxDelivery";
-    private const string W11 = "20261024000100_AddRescueAdmission";
+    private const string RescueAdmission = "20261024000100_AddRescueAdmission";
     private static readonly string[] LockOrder = ["matching_outbox"];
     private readonly ManualTimeProvider clock = new(MatchingTestBuilders.T0);
 
@@ -215,13 +215,13 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
     {
         var options = await Database(); var original = await Seed(options);
         var catalog = await Catalog(options); var business = await Business(options);
-        var w11Gate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder);
-        await DownTo(Named(options, "w11-quiesced-down", w11Gate), Current);
-        Assert.Single(w11Gate.ValidatedGuardTransactionIds);
-        await using (var w11Check = new MatchingDbContext(options))
+        var rescueGate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder);
+        await DownTo(Named(options, "rescue-quiesced-down", rescueGate), Current);
+        Assert.Single(rescueGate.ValidatedGuardTransactionIds);
+        await using (var rescueCheck = new MatchingDbContext(options))
         {
-            Assert.DoesNotContain(W11, await w11Check.Database.GetAppliedMigrationsAsync());
-            Assert.Contains(Current, await w11Check.Database.GetAppliedMigrationsAsync());
+            Assert.DoesNotContain(RescueAdmission, await rescueCheck.Database.GetAppliedMigrationsAsync());
+            Assert.Contains(Current, await rescueCheck.Database.GetAppliedMigrationsAsync());
         }
         var gate = new MigrationConcurrencyProbe.GuardProbe("matching_outbox", LockOrder, pause: true);
         var down = Down(Named(options, "migration-first", gate));
@@ -239,8 +239,8 @@ public sealed class MatchingOutboxDowngradeConcurrencyTests(MatchingPostgresFixt
         }
         finally { gate.Resume.TrySetResult(); }
         await down;
-        output.WriteLine("Validated W11/W10 downgrade guard PostgreSQL transaction IDs: " +
-            string.Join(", ", w11Gate.ValidatedGuardTransactionIds.Concat(gate.ValidatedGuardTransactionIds)));
+        output.WriteLine("Validated downgrade guard PostgreSQL transaction IDs: " +
+            string.Join(", ", rescueGate.ValidatedGuardTransactionIds.Concat(gate.ValidatedGuardTransactionIds)));
         Assert.Single(gate.ValidatedGuardTransactionIds);
         Assert.NotNull(await Record.ExceptionAsync(() => claim));
         Assert.NotNull(await Record.ExceptionAsync(() => settlement));

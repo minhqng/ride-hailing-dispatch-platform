@@ -367,7 +367,7 @@ class RealDriverRepositoryLifecycleGenerationTest {
         assertEquals("/driver/state", server.takeRequest().path)
     }
 
-    // --- D1: durable pending GoOffline identity terminalization ---
+    // --- durable pending GoOffline identity terminalization ---
 
     private data class CommandWire(
         val sessionId: String,

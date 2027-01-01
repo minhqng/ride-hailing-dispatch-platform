@@ -90,9 +90,9 @@ public sealed class ProgressiveExperimentTests
 
     [Fact]
     [Trait("Category", "Performance")]
-    public async Task M01_M05_FrozenDatasets_NearestOnly_Versus_Progressive()
+    public async Task FrozenDatasets_NearestOnly_Versus_Progressive()
     {
-        var evidenceDir = Environment.GetEnvironmentVariable("W13_EVIDENCE_DIR");
+        var evidenceDir = Environment.GetEnvironmentVariable("TEST_EVIDENCE_DIR");
         var fixtureDir = string.IsNullOrWhiteSpace(evidenceDir) ? null
             : Path.Combine(evidenceDir, "progressive-vs-nearest", "fixtures");
         var rawDir = string.IsNullOrWhiteSpace(evidenceDir) ? null
@@ -104,7 +104,7 @@ public sealed class ProgressiveExperimentTests
         var violations = new List<string>();
         var metadata = new
         {
-            commit = Environment.GetEnvironmentVariable("W13_COMMIT") ?? "unknown",
+            commit = Environment.GetEnvironmentVariable("TEST_EVIDENCE_COMMIT") ?? "unknown",
             runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
             os = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
             processorCount = Environment.ProcessorCount,

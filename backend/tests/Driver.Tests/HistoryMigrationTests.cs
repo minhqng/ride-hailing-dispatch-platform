@@ -84,7 +84,7 @@ public sealed class HistoryMigrationTests
     }
 
     [Fact]
-    public async Task W6ActiveReservation_Upgrades_BackfilledReplayReleaseQuery()
+    public async Task ActiveReservation_Upgrades_BackfilledReplayReleaseQuery()
     {
         var cs = await CreateFreshDatabaseAsync(_pg.ConnectionString);
         var options = OptionsFor(cs);
@@ -95,7 +95,7 @@ public sealed class HistoryMigrationTests
             await migrator.MigrateAsync("AddDriverReservationGuard");
         }
 
-        const string driverId = "W7-MIG-UPGRADE";
+        const string driverId = "MIG-UPGRADE";
         var r = Guid.NewGuid();
         var t = Guid.NewGuid();
         var beforeUpgrade = new DateTime(2026, 10, 8, 12, 0, 0, DateTimeKind.Utc);
@@ -162,7 +162,7 @@ public sealed class HistoryMigrationTests
     }
 
     [Fact]
-    public async Task W7Down_RemovesOnlyHistoryObjects()
+    public async Task Down_RemovesOnlyHistoryObjects()
     {
         var cs = await CreateFreshDatabaseAsync(_pg.ConnectionString);
         var options = OptionsFor(cs);

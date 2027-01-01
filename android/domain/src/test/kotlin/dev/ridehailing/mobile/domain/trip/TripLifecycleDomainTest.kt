@@ -21,7 +21,7 @@ class TripLifecycleDomainTest {
         assignedDriverId: String? = "driver-1",
         reservationId: String? = "res-1"
     ) = TripSnapshot(
-        tripId = "trip-w10-1",
+        tripId = "trip-lifecycle-1",
         state = state,
         statusVersion = 5L,
         pickup = pickup,

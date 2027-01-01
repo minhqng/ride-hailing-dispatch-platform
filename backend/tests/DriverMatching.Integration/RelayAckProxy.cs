@@ -3,7 +3,7 @@ extern alias DriverSvc;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
-using Options = DriverSvc::MemberB.Outbox.IsolatedRelayOptions;
+using Options = DriverSvc::DriverMatchingRelay.IsolatedRelayOptions;
 
 namespace DriverMatching.Integration;
 

@@ -132,7 +132,7 @@ class RiderActiveTripScreenTest {
     fun assigned_rendersNeutralSearchCardWithoutIdentity() {
         setContent(
             RiderActiveTripUiState.Assigned(
-                info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
+                info(assignedDriverId = "driver-assigned", reservationId = "res-1")
             )
         )
 
@@ -143,14 +143,14 @@ class RiderActiveTripScreenTest {
                     "Thông tin tài xế sẽ hiện khi tài xế nhận chuyến."
             )
             .assertIsDisplayed()
-        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
+        composeTestRule.onNodeWithText("driver-assigned").assertDoesNotExist()
     }
 
     @Test
     fun acceptedAndReady_renderDistinctStatuses() {
         setContent(
             RiderActiveTripUiState.Accepted(
-                info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
+                info(assignedDriverId = "driver-assigned", reservationId = "res-1")
             )
         )
         composeTestRule
@@ -159,7 +159,7 @@ class RiderActiveTripScreenTest {
 
         setContent(
             RiderActiveTripUiState.ReadyToStart(
-                info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
+                info(assignedDriverId = "driver-assigned", reservationId = "res-1")
             )
         )
         composeTestRule
@@ -172,7 +172,7 @@ class RiderActiveTripScreenTest {
         setContent(RiderActiveTripUiState.Matching(info()))
 
         assertHeader("Đang tìm tài xế", "Chúng tôi đang tìm tài xế gần bạn.")
-        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
+        composeTestRule.onNodeWithText("driver-assigned").assertDoesNotExist()
         // No fabricated ETA, plate, photo or location affordances.
         composeTestRule.onNodeWithText("ETA", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("license plate", substring = true).assertDoesNotExist()
@@ -182,7 +182,7 @@ class RiderActiveTripScreenTest {
     fun acceptedWithPin_rendersGroupedPinAndSpokenDigitSemantics() {
         setContent(
             RiderActiveTripUiState.Accepted(
-                info(assignedDriverId = "driver-w05-a", reservationId = "res-1"),
+                info(assignedDriverId = "driver-assigned", reservationId = "res-1"),
                 pickupPin = PickupPinUiState.Pin("123456", "2099-12-31T23:59:59Z")
             )
         )
@@ -247,12 +247,12 @@ class RiderActiveTripScreenTest {
     @Test
     fun recovering_rendersReplacementStatusWithSameFareNote() {
         setContent(RiderActiveTripUiState.Recovering(info(
-            assignedDriverId = "driver-w05-a",
+            assignedDriverId = "driver-assigned",
             reservationId = "res-1"
         )))
 
         assertHeader("Đang tìm tài xế thay thế", "Cùng chuyến đi, cùng giá cước. Không cần đặt lại.")
-        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
+        composeTestRule.onNodeWithText("driver-assigned").assertDoesNotExist()
         composeTestRule.onNodeWithText("185.000 ₫").performScrollTo().assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Cùng chuyến đi, cùng giá cước — không cần đặt lại.").performScrollTo()
@@ -266,7 +266,7 @@ class RiderActiveTripScreenTest {
             RiderActiveTripUiState.NetworkUnavailable(
                 message = "Network connection is unavailable.",
                 lastKnown = RiderActiveTripUiState.Assigned(
-                    info(assignedDriverId = "driver-w05-a", reservationId = "res-1")
+                    info(assignedDriverId = "driver-assigned", reservationId = "res-1")
                 )
             ),
             onAction = { actions.add(it) }
@@ -274,7 +274,7 @@ class RiderActiveTripScreenTest {
 
         composeTestRule.onNodeWithText("Network connection is unavailable.").assertIsDisplayed()
         assertHeader("Đang kết nối tài xế", "Đã giữ chỗ tài xế. Chờ tài xế xác nhận chuyến.")
-        composeTestRule.onNodeWithText("driver-w05-a").assertDoesNotExist()
+        composeTestRule.onNodeWithText("driver-assigned").assertDoesNotExist()
         composeTestRule.onNodeWithText("Thử lại").assertIsDisplayed().performClick()
         assertEquals(listOf(RiderActiveTripUiAction.Refresh), actions)
     }

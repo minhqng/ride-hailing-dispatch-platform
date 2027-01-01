@@ -73,7 +73,7 @@ public static class RedisProjectionFunction
           if #a ~= #b then return #a < #b end
           return a < b
         end
-        -- B-W04-06 atomic availability/location projection (derived only).
+        -- Atomic availability/location projection (derived only).
         -- KEYS[1] metadata hash, KEYS[2] candidate GEO zset. Both supplied
         -- explicitly by the caller; no key names are generated here.
         -- ARGS: 1 aggregateVersion, 2 derivedStatus, 3 capturedAt (ISO8601 UTC,
@@ -170,10 +170,10 @@ public static class RedisProjectionFunction
           else
             apply_loc = (stored_at == false) or (incoming_at > stored_at)
           end
-          -- F-02: location-type write (incoming AVAILABLE without a version
+          -- Location-type write (incoming AVAILABLE without a version
           -- advance) must never advance metadata or report APPLIED while the
           -- retained status is OFFLINE. A new location sample does not
-          -- resurrect an OFFLINE Driver (01 section 10.4). Ensure GEO absent
+          -- resurrect an OFFLINE Driver. Ensure GEO absent
           -- without HSET and report a distinct rejection so the HTTP layer
           -- returns 409 instead of a misleading APPLIED. A duplicate that
           -- would otherwise be stale stays 0 to preserve canonical replay.

@@ -243,7 +243,7 @@ public sealed class TripLifecyclePersistenceTests
     }
 
     [Fact]
-    public async Task MigrationChain_ContainsAssignmentAndW4Columns()
+    public async Task MigrationChain_ContainsAssignmentPaymentAndFareColumns()
     {
         await using var db = CreateDbContext();
         await db.Database.MigrateAsync();

@@ -141,7 +141,7 @@ class AppContainerWiringTest {
 
     @Test
     fun `logout clears device global recovery hints through the single auth owner`() = runTest {
-        // N18: recovery pointers/role hints are not account-scoped. They must
+        // Recovery pointers/role hints are not account-scoped. They must
         // be cleared by logout so a later account can never observe the
         // previous account's recovery state.
         var cleared = 0
@@ -235,11 +235,11 @@ class AppContainerWiringTest {
             store = store
         )
         assertTrue(
-            "Debug build with useFixtures=false should bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
+            "Debug build with useFixtures=false should bind RealDriverRepository now that the Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
         )
         assertTrue(
-            "Debug build with useFixtures=false should bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
+            "Debug build with useFixtures=false should bind RealDriverLocationUploader now that the telemetry route is mapped",
             uploader is RealDriverLocationUploader
         )
         assertTrue(
@@ -297,11 +297,11 @@ class AppContainerWiringTest {
             store = store
         )
         assertTrue(
-            "Default TransportConfig must bind RealDriverRepository now that the W05 Driver HTTP seam is mapped",
+            "Default TransportConfig must bind RealDriverRepository now that the Driver HTTP seam is mapped",
             driverRepo is RealDriverRepository
         )
         assertTrue(
-            "Default TransportConfig must bind RealDriverLocationUploader now that the W05 telemetry route is mapped",
+            "Default TransportConfig must bind RealDriverLocationUploader now that the telemetry route is mapped",
             uploader is RealDriverLocationUploader
         )
         assertTrue(

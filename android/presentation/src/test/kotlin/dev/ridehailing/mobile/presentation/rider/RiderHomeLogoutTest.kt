@@ -28,7 +28,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * N18: Rider Home must expose a logout/account-switch entry that delegates to
+ * Rider Home must expose a logout/account-switch entry that delegates to
  * the single auth owner. The screen never clears credentials or invents a
  * session; navigation happens only after the owner confirms sign-out.
  */

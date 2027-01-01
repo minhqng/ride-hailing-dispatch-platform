@@ -16,7 +16,7 @@ public sealed class TripRescueDomainTests
 
     private static Trip.Domain.Trip NewTrip() =>
         Trip.Domain.Trip.Create(
-            Guid.NewGuid(), "rider-w11-001",
+            Guid.NewGuid(), "rider-rescue-001",
             new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),
             new FareSnapshot(185000, "VND", "v1", T0), T0);
 
@@ -128,7 +128,7 @@ public sealed class TripRescueDomainTests
     }
 
     [Fact]
-    public void P0_rescue_limit_is_one_cycle_per_trip()
+    public void Rescue_limit_is_one_cycle_per_trip()
     {
         var t = RecoveredTrip();
         Assert.True(t.RecordDriverReservation(DriverB, ResB, 1, At(6)));
@@ -328,7 +328,7 @@ public sealed class TripRescueDomainTests
     {
         var created = new DateTime(2026, 10, 25, 8, 0, 0, DateTimeKind.Utc);
         var trip = Trip.Domain.Trip.Rehydrate(
-            Guid.NewGuid(), "rider-w11-legacy", TripState.MatchFailed, 1, 7,
+            Guid.NewGuid(), "rider-rescue-legacy", TripState.MatchFailed, 1, 7,
             new GeoPoint(10.772, 106.698), new GeoPoint(10.818, 106.652),
             new FareSnapshot(185000, "VND", "v1", created), created, created.AddMinutes(7),
             isPaymentAuthorized: true, paymentOperationKey: PayKey, rescueCount: 1);
