@@ -35,8 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Static "About TỚI" page shared by the Rider and Driver accounts. The version
- * is a literal because the presentation module has no BuildConfig.
+ * Static "About TỚI" page shared by the Rider and Driver accounts.
  */
 @Composable
 fun ToiAboutScreen(
@@ -87,13 +86,13 @@ fun ToiAboutScreen(
                         letterSpacing = 1.sp,
                     )
                     Text(
-                        text = "Đặt xe demo cho môn Mobile",
+                        text = "Ứng dụng đặt và điều phối chuyến xe",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color.White.copy(alpha = 0.78f),
                         modifier = Modifier.padding(top = 4.dp),
                     )
                     Text(
-                        text = "Phiên bản 1.3.5 (demo môn Mobile)",
+                        text = "Phiên bản ${rememberAppVersion()}",
                         style = MaterialTheme.typography.labelMedium,
                         color = ToiBrand.Mint,
                         modifier = Modifier.padding(top = 10.dp),
@@ -110,12 +109,12 @@ fun ToiAboutScreen(
 
             AboutCard(title = "Mã nguồn") {
                 Text(
-                    text = "Repo demo: github.com/minhqng/ride-hailing-dispatch-platform",
+                    text = "github.com/minhqng/ride-hailing-dispatch-platform",
                     style = MaterialTheme.typography.bodyMedium,
                     color = ToiBrand.Navy,
                 )
                 Text(
-                    text = "Liên kết chỉ để tham khảo; bản demo không kèm khoá bí mật.",
+                    text = "Mã nguồn công khai, không kèm khoá bí mật.",
                     style = MaterialTheme.typography.bodySmall,
                     color = ToiBrand.Muted,
                     modifier = Modifier.padding(top = 4.dp),
@@ -141,7 +140,7 @@ fun ToiAboutScreen(
                         modifier = Modifier.size(20.dp),
                     )
                     Text(
-                        text = "Dữ liệu demo, không phải sản phẩm thương mại.",
+                        text = "Thanh toán là mô phỏng; đây không phải sản phẩm thương mại.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ToiBrand.Navy,
                         fontWeight = FontWeight.Medium,
@@ -200,7 +199,7 @@ fun ToiAboutEntryRow(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Phiên bản 1.3.5 · Thông tin demo",
+                    text = "Phiên bản ${rememberAppVersion()} · Thông tin ứng dụng",
                     style = MaterialTheme.typography.bodySmall,
                     color = ToiBrand.Muted,
                 )

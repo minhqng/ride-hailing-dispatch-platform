@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import dev.ridehailing.mobile.presentation.toi.ToiBrand
 import dev.ridehailing.mobile.presentation.toi.ToiWordmark
+import dev.ridehailing.mobile.presentation.toi.rememberAppVersion
 
 /**
  * Muted ink for small copy on the white form card. 8.2:1 on white and above
@@ -451,7 +452,7 @@ internal fun AuthLegalFooter(modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "TỚI · Phiên bản 1.3.5",
+            text = "TỚI · Phiên bản ${rememberAppVersion()}",
             style = MaterialTheme.typography.labelSmall,
             color = ToiBrand.Muted,
             modifier = Modifier.padding(top = 6.dp)

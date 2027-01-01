@@ -501,8 +501,8 @@ android {
         applicationId = "dev.ridehailing.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.3.6"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Endpoint and demo-credential BuildConfig fields are declared per build type.
     }
