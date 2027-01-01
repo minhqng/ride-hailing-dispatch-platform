@@ -1,302 +1,352 @@
-# Tính năng và luồng sản phẩm
+# Features and product flows
 
-Tài liệu mô tả những gì TỚI 1.3.6 làm được cho Rider, Driver và quản trị viên.
-Kiến trúc nằm ở [architecture.md](architecture.md); cách chạy demo ở
-[demo-runbook.md](demo-runbook.md).
+This document describes what TỚI 1.0.0 does for Riders, Drivers and
+administrators. The architecture is in [architecture.md](architecture.md); how to
+run the demo is in [demo-runbook.md](demo-runbook.md).
 
-## 1. Tổng quan tính năng
+## 1. Feature overview
 
-| Nhóm | Rider | Driver |
+| Group | Rider | Driver |
 |---|---|---|
-| Tài khoản | Đăng ký/đăng nhập bằng email hoặc số điện thoại, refresh token, logout | Như Rider; phải được admin duyệt mới vào được luồng tài xế |
-| Bản đồ & vị trí | Bản đồ OSM, GPS thật, tìm địa chỉ Nominatim, điểm đến gần đây | Bản đồ toàn màn hình, chia sẻ vị trí bằng foreground service |
-| Đặt chuyến | 3 hạng xe, quote khoá giá 5 phút, mã ưu đãi, thêm điểm dừng, đặt ngay hoặc hẹn 15/30/60 phút | Nhận offer (kể cả khi app ở nền), nhận/từ chối |
-| Trong chuyến | Theo dõi tài xế và ETA, PIN đón khách, chat, gọi tổng đài, huỷ trước khi bắt đầu | Chỉ đường có giọng nói, xác minh PIN, bắt đầu/hoàn thành, chat, gọi tổng đài, báo không đón được khách |
-| Thanh toán | Tiền mặt; thanh toán online qua cổng sandbox nội bộ (khi bật) | Xác nhận "Đã thu tiền mặt" |
-| Sau chuyến | Hoá đơn, đánh giá 1–5 sao + tip, lịch sử, membership | Thu nhập (gross/hoa hồng/thuế/net), lịch sử theo chuyến, điểm đánh giá |
+| Account | Register/sign in with an email address or phone number, refresh token, logout | Same as Rider; an admin must approve the account before the driver flow opens |
+| Map & location | OSM map, real GPS, Nominatim address search, recent destinations | Full-screen map, location sharing through a foreground service |
+| Booking | 3 vehicle classes, quote with a 5-minute price lock, promo codes, extra stops, book now or schedule in 15/30/60 minutes | Receive offers (also while the app is in the background), accept/decline |
+| During the trip | Driver tracking and ETA, pickup PIN, chat, hotline call, cancel before the start | Voice navigation, PIN verification, start/complete, chat, hotline call, report that the rider cannot be picked up |
+| Payment | Cash; online payment through the internal sandbox gateway (when enabled) | Confirm "Đã thu tiền mặt" (Cash collected) |
+| After the trip | Receipt, 1–5 star rating + tip, history, membership | Income (gross/commission/tax/net), per-trip history, rating |
 
-Quản trị viên chỉ có API (header `X-Identity-Admin-Key`): tạo, duyệt, khoá/mở
-tài khoản. Bảng giá, promo, hạng thành viên và TTL offer là cấu hình triển khai.
+Administrators have only an API (header `X-Identity-Admin-Key`): create, approve,
+disable and enable accounts. The price table, promos, membership tiers and offer
+TTL are deployment configuration.
 
-## 2. Luồng Rider
+## 2. Rider flow
 
-### 2.1 Đăng nhập và vai trò
+### 2.1 Sign-in and role
 
-Access token sống 15 phút, refresh token 30 ngày và xoay vòng mỗi lần dùng.
-Logout thu hồi phiên và xoá token cục bộ. Sai mật khẩu 5 lần trong 15 phút bị khoá
-tạm. Vai trò do server quyết; app chọn giao diện Rider hoặc Driver theo token.
+The access token lives for 15 minutes; the refresh token lives for 30 days and
+rotates on every use. Logout revokes the session and deletes the local tokens.
+Five wrong passwords within 15 minutes lock the login temporarily. The server
+decides the role; the app picks the Rider or Driver interface from the token.
 
-### 2.2 Trang chủ, bản đồ và tìm điểm đến
+### 2.2 Home, map and destination search
 
-- Bản đồ MapLibre + OpenFreeMap, điểm đón lấy từ GPS thật. Khi chưa cấp quyền,
-  GPS tắt hoặc timeout, app hiện trạng thái tương ứng và không bịa toạ độ.
-- Ô tìm kiếm gọi Nominatim (`countrycodes=vn`, tiếng Việt, tối đa 5 kết quả,
-  timeout 5 s); có reverse geocode để hiện địa chỉ dễ đọc.
-- 5 điểm đến gần nhất được lưu trên máy và hiện khi ô tìm kiếm trống.
-- Nếu Rider có chuyến hẹn giờ đang chờ, Trang chủ hiện thẻ chuyến kèm nút huỷ.
+- MapLibre + OpenFreeMap map; the pickup point comes from real GPS. When
+  permission is missing, GPS is off or the request times out, the app shows that
+  state and does not invent coordinates.
+- The search box calls Nominatim (`countrycodes=vn`, Vietnamese, at most 5
+  results, 5 s timeout); reverse geocoding shows a readable address.
+- The 5 most recent destinations are stored on the device and shown while the
+  search box is empty.
+- When the Rider has a pending scheduled trip, Home shows it as a card with a
+  cancel button.
 
-### 2.3 Quote, hạng xe, điểm dừng, ưu đãi
+### 2.3 Quote, vehicle class, stops, promos
 
-- `POST /quotes` là nguồn giá duy nhất: server tính theo hạng xe, quãng đường và
-  thời gian từ Valhalla, surge, promo và membership; trả breakdown cộng dồn.
-- Hạng xe `MOTORBIKE` / `CAR` / `LARGE_CAR`; đổi hạng thì quote lại.
-- **Điểm dừng:** nút "+ Thêm điểm dừng" cho phép thêm một điểm dừng trung gian
-  (backend chấp nhận tối đa 2); giá tính theo toàn tuyến và màn chuyến hiển thị
-  điểm dừng.
-- **Mã ưu đãi:** nhập `TOI20` hoặc `XEMAY15` ở màn xác nhận; server kiểm tra mã
-  và trả dòng giảm giá. Mã sai trả `400 PROMO_INVALID`.
-- Phương thức đặt chuyến là tiền mặt; Thẻ/Ví hiện nhưng bị tắt.
-- Quote hết hạn (5 phút) thì nút đặt xe bị chặn cho tới khi quote lại.
+- `POST /quotes` is the only source of fares: the server computes them from the
+  vehicle class, Valhalla's distance and time, surge, promo and membership, and
+  returns a breakdown that adds up to the total.
+- Vehicle classes are `MOTORBIKE` / `CAR` / `LARGE_CAR`; changing the class
+  requests a new quote.
+- **Stops:** the "+ Thêm điểm dừng" (Add stop) button adds one intermediate stop
+  (the backend accepts up to 2); the fare covers the whole route and the trip
+  screen shows the stop.
+- **Promo codes:** enter `TOI20` or `XEMAY15` on the confirmation screen; the
+  server checks the code and returns a discount line. A wrong code returns
+  `400 PROMO_INVALID`.
+- Trips are booked with cash; card and wallet are shown but disabled.
+- When a quote expires (5 minutes), the booking button is blocked until a new
+  quote arrives.
 
-### 2.4 Đặt chuyến ngay hoặc hẹn giờ
+### 2.4 Book now or schedule
 
-- **Đặt ngay:** `POST /rides` kèm `quoteId`, hạng xe, phương thức, promo, điểm
-  dừng và idempotency key. Trip kiểm tra quote (chủ sở hữu, hạn, toạ độ, hạng,
-  promo, route hash, phiên bản bảng giá) rồi đóng băng đúng snapshot. Bấm lại hoặc
-  retry không tạo chuyến thứ hai.
-- **Hẹn giờ:** chọn Bây giờ / 15 / 30 / 60 phút. App gọi `POST /rides/scheduled`;
-  worker của Trip tự tạo chuyến và bắt đầu matching khi đến giờ, kể cả khi app đã
-  đóng (giá tính lại tại thời điểm điều phối). Danh sách `GET /rides/scheduled`,
-  huỷ bằng `POST /rides/scheduled/{id}/cancel`. Server chấp nhận thời điểm cách
-  hiện tại từ 5 phút tới 24 giờ.
+- **Book now:** `POST /rides` with `quoteId`, vehicle class, payment method,
+  promo, stops and an idempotency key. Trip checks the quote (owner, expiry,
+  coordinates, class, promo, route hash, price table version) and then freezes
+  exactly that snapshot. Tapping again or retrying does not create a second trip.
+- **Schedule:** choose Bây giờ (Now) / 15 / 30 / 60 minutes. The app calls
+  `POST /rides/scheduled`; a Trip worker creates the trip and starts matching when
+  it is due, even if the app is closed (the fare is computed again at dispatch
+  time). List with `GET /rides/scheduled`, cancel with
+  `POST /rides/scheduled/{id}/cancel`. The server accepts times from 5 minutes to
+  24 hours ahead.
 
-### 2.5 Chờ tài xế
+### 2.5 Waiting for a driver
 
-Màn chờ hiển thị đồng hồ mm:ss tính từ `createdAt` của server và nút huỷ luôn
-hiện. Lỗi chỉ hiện khi server trả `MATCH_FAILED`. Rider chưa thấy tên/biển số tài
-xế cho tới khi tài xế nhận chuyến.
+The waiting screen shows an mm:ss timer that counts from the server's `createdAt`
+and always shows the cancel button. An error appears only when the server returns
+`MATCH_FAILED`. The Rider does not see the driver's name/plate until the driver
+accepts the trip.
 
-### 2.6 Chuyến đang diễn ra
+### 2.6 Active trip
 
-- Bản đồ vẽ điểm đón/dừng/trả, route Valhalla và vị trí tài xế
-  (`GET /rides/{id}/driver-location`). Thiếu vị trí thì ẩn marker, không nội suy.
-- Thẻ tài xế lấy từ `GET /rides/{id}/driver-profile` (tên, xe, biển số, điểm đánh giá).
-- ETA "Tài xế còn ~N phút"; ẩn khi vị trí tài xế cũ hơn 2 phút.
-- **PIN đón khách:** 6 chữ số, hạn 30 phút; Rider đọc PIN cho tài xế.
-- **Chat** với tài xế; **gọi tổng đài** mở trình quay số tới hotline TỚI, không lộ
-  số điện thoại hai bên.
-- **Huỷ chuyến** trước khi bắt đầu, có hộp thoại xác nhận theo trạng thái; sau khi
-  huỷ, nút Back không quay lại màn chuyến cũ. Không áp phí huỷ.
+- The map draws the pickup/stop/drop-off points, the Valhalla route and the
+  driver's position (`GET /rides/{id}/driver-location`). Without a position the
+  marker is hidden, not interpolated.
+- The driver card comes from `GET /rides/{id}/driver-profile` (name, vehicle,
+  plate, rating).
+- The ETA reads "Tài xế còn ~N phút" (Driver is ~N min away); it is hidden when
+  the driver's position is more than 2 minutes old.
+- **Pickup PIN:** 6 digits, valid for 30 minutes; the Rider reads it out to the
+  driver.
+- **Chat** with the driver; the **hotline call** opens the phone dialer with the
+  TỚI hotline and reveals neither side's phone number.
+- **Cancel the trip** before it starts, with a confirmation dialog that depends on
+  the state; after cancelling, Back does not return to the old trip screen. There
+  is no cancellation fee.
 
-### 2.7 Kết thúc, hoá đơn, đánh giá
+### 2.7 Completion, receipt, rating
 
-- Ngay sau khi chuyến hoàn thành, Rider thấy màn hoàn tất với phần đánh giá 1–5
-  sao và tip. Mỗi chuyến một đánh giá; gửi lại cùng nội dung trả kết quả cũ, khác
-  nội dung trả `RATING_CONFLICT`.
-- Hoá đơn (`GET /rides/{id}/receipt`) gồm cước, giảm giá promo, giảm giá thành
-  viên (dòng riêng), thuế, tip, tổng và trạng thái thanh toán. Chuyến tiền mặt chỉ
-  hiện "Đã thu tiền mặt" sau khi tài xế xác nhận; chuyến trả online hiện "Đã thanh
-  toán online".
-- Lịch sử `GET /rides` phân trang bằng cursor; mở lại hoá đơn và đánh giá. "Đặt
-  lại" giữ điểm đến/điểm dừng và quote lại.
+- As soon as the trip completes, the Rider sees the completion screen with the 1–5
+  star rating and tip. Each trip takes one rating; sending the same content again
+  returns the earlier result, different content returns `RATING_CONFLICT`.
+- The receipt (`GET /rides/{id}/receipt`) contains the fare, promo discount,
+  membership discount (a separate line), tax, tip, total and payment status. A
+  cash trip shows "Đã thu tiền mặt" (Cash collected) only after the driver
+  confirms; a trip paid online shows "Đã thanh toán online" (Paid online).
+- History (`GET /rides`) uses cursor pagination and reopens receipts and ratings.
+  "Đặt lại" (Book again) keeps the destination/stops and requests a new quote.
 
 ### 2.8 Membership
 
-Thẻ membership trong tab Tài khoản đọc `GET /membership/me`: hạng hiện tại, quyền
-lợi, thống kê 30 ngày và tiến độ lên hạng. Hạng được tính lại khi chuyến hoàn
-thành và khi tài xế xác nhận đã thu tiền mặt. Công thức ở mục 4.
+The membership card in the Account tab reads `GET /membership/me`: current tier,
+benefits, 30-day statistics and progress to the next tier. The tier is computed
+again when a trip completes and when the driver confirms that cash was collected.
+The formula is in section 4.
 
-### 2.9 Khôi phục sau khi app bị đóng
+### 2.9 Recovery after the app is closed
 
-App chỉ lưu tham chiếu (tài khoản, chuyến đang mở), không lưu trạng thái nghiệp
-vụ. Khi mở lại, app đọc `/rides/active` rồi hiển thị đúng màn; chuyến đã kết thúc
-thì về Trang chủ.
+The app stores only references (account, open trip), never business state. When it
+is reopened it reads `/rides/active` and shows the right screen; if the trip has
+ended, it goes to Home.
 
-## 3. Luồng Driver
+## 3. Driver flow
 
-### 3.1 Duyệt tài khoản và hồ sơ
+### 3.1 Account approval and profile
 
-- Driver tự đăng ký ở trạng thái chờ duyệt; app hiện màn chờ và backend trả
-  `403 DRIVER_NOT_APPROVED` cho mọi API tài xế. Admin duyệt bằng
-  `POST /auth/accounts/{id}/approve`; tài xế đăng nhập lại để token mang claim mới.
-- Header Trang chủ hiện tên và biển số từ `GET /driver/profile`. Hồ sơ xe nằm ở
-  Driver service (`display_name`, `vehicle_model`, `vehicle_color`, `vehicle_plate`).
+- A self-registered Driver starts as pending; the app shows a waiting screen and
+  the backend returns `403 DRIVER_NOT_APPROVED` for every driver API. An admin
+  approves with `POST /auth/accounts/{id}/approve`; the driver signs in again so
+  that the token carries the new claim.
+- The Home header shows the name and plate from `GET /driver/profile`. The vehicle
+  profile belongs to the Driver service (`display_name`, `vehicle_model`,
+  `vehicle_color`, `vehicle_plate`).
 
-### 3.2 Online và chia sẻ vị trí
+### 3.2 Going online and sharing location
 
-- Nút "Bắt đầu nhận chuyến" cần quyền vị trí, GPS bật và backend phản hồi. Khi
-  online, foreground service lấy fix GPS mới mỗi 15 s (kể cả khi đứng yên) để tài
-  xế luôn nằm trong cửa sổ freshness 60 s của Matching.
-- Trong lúc chờ fix mới, màn hình hiện "Đang cập nhật vị trí" kèm hướng dẫn kiểm
-  tra GPS/mạng thay vì báo đang nhận chuyến với vị trí đã cũ.
-- Nếu server báo phiên chia sẻ vị trí không còn hợp lệ (409), app tự khôi phục
-  phiên một lần. "Tạm dừng nhận chuyến" đưa tài xế về OFFLINE và dừng tracking.
+- The "Bắt đầu nhận chuyến" (Start receiving trips) button needs location
+  permission, GPS on and a backend response. While online, the foreground service
+  takes a new GPS fix every 15 s (even while stationary) so that the driver stays
+  within Matching's 60 s freshness window.
+- While waiting for a new fix, the screen shows "Đang cập nhật vị trí" (Updating
+  location) with advice to check GPS/network, instead of claiming to receive trips
+  with an old position.
+- If the server reports that the location-sharing session is no longer valid
+  (409), the app recovers the session once by itself. "Tạm dừng nhận chuyến"
+  (Pause receiving trips) sets the driver to OFFLINE and stops tracking.
 
-### 3.3 Offer
+### 3.3 Offers
 
-- Offer tự hiện khi tài xế online (banner + màn chuyến mới có đếm ngược); địa chỉ
-  đón/trả được reverse geocode, chưa có thì hiện "Đang cập nhật địa chỉ".
-- Khi app ở nền, thông báo "Chuyến mới" độ ưu tiên cao mở đúng màn nhận chuyến.
-- Đếm ngược chỉ để hiển thị; server quyết hạn offer (mặc định 30 s, cấu hình
-  1–300 s). Nhận: `POST /driver/trips/{id}/accept`; từ chối:
-  `POST /rides/{id}/reject`; offer bỏ quên được sweeper của Trip thu hồi.
-- Nếu tài xế đang giữ chuyến (RESERVED/ON_TRIP), Trang chủ tự mở màn chuyến.
+- An offer appears automatically while the driver is online (banner + new-trip
+  screen with a countdown); pickup/drop-off addresses are reverse-geocoded, and
+  "Đang cập nhật địa chỉ" (Updating address) is shown until they arrive.
+- While the app is in the background, a high-priority "Chuyến mới" (New trip)
+  notification opens the offer screen.
+- The countdown is only for display; the server decides when the offer expires
+  (default 30 s, configurable 1–300 s). Accept:
+  `POST /driver/trips/{id}/accept`; decline: `POST /rides/{id}/reject`; Trip's
+  sweeper takes back unanswered offers.
+- If the driver already holds a trip (RESERVED/ON_TRIP), Home opens the trip
+  screen by itself.
 
-### 3.4 Đón khách, bắt đầu, hoàn thành
+### 3.4 Pickup, start, completion
 
-- `POST /driver/rides/{id}/arrived` ghi `DRIVER_ARRIVED`.
-- Tài xế nhập PIN Rider đọc (`POST /driver/rides/{id}/pickup/verify`); sai được
-  báo số lần còn lại, sai 5 lần trong 15 phút bị khoá 15 phút.
-- `start` cần trạng thái `READY_TO_START` (hoặc `DRIVER_ARRIVED` đã authorize
-  thanh toán), đúng assignment và PIN đã xác minh.
-- Chỉ đường: trước khi đón là vị trí tài xế → điểm đón, sau khi bắt đầu là vị trí
-  tài xế → điểm trả; tự tính lại sau mỗi ~300 m; giọng nói tiếng Việt đọc hướng
-  dẫn rẽ ("Sau 180 m, rẽ phải"), có nút tắt tiếng; banner ETA "Còn 2,3 km · 7 phút".
-- `complete` ghi `COMPLETED`, cập nhật membership của Rider trong cùng
-  transaction; chuyến vẫn hoàn thành kể cả khi capture thanh toán sau đó lỗi.
+- `POST /driver/rides/{id}/arrived` records `DRIVER_ARRIVED`.
+- The driver enters the PIN read out by the Rider
+  (`POST /driver/rides/{id}/pickup/verify`); a wrong PIN shows the remaining
+  attempts, and 5 wrong attempts within 15 minutes lock it for 15 minutes.
+- `start` needs the state `READY_TO_START` (or `DRIVER_ARRIVED` with the payment
+  authorized), the right assignment and a verified PIN.
+- Navigation: before pickup, from the driver's position → pickup point; after the
+  start, from the driver's position → drop-off point; recalculated after every
+  ~300 m; Vietnamese voice guidance reads the turns ("Sau 180 m, rẽ phải", in
+  180 m, turn right) and can be muted; the ETA banner reads "Còn 2,3 km · 7 phút"
+  (2.3 km · 7 min left).
+- `complete` records `COMPLETED` and updates the Rider's membership in the same
+  transaction; the trip stays completed even if the payment capture fails later.
 
-### 3.5 Xác nhận thu tiền mặt
+### 3.5 Confirming cash collection
 
-Chuyến CASH đã hoàn thành có nút **Đã thu tiền mặt** gọi
-`POST /rides/{id}/cash-collected`. Chỉ tài xế được phân công gọi được; lệnh
-idempotent (gọi lại trả mốc ghi nhận đầu tiên). Hoá đơn Rider, thu nhập và
-membership cùng đọc một nguồn dữ liệu này. Chuyến đã trả online thì không còn nút
-này và lệnh trả `409`.
+A completed CASH trip has a **Đã thu tiền mặt** (Cash collected) button that calls
+`POST /rides/{id}/cash-collected`. Only the assigned driver can call it; the
+command is idempotent (a repeated call returns the first recorded time). The
+Rider's receipt, income and membership all read this one record. A trip already
+paid online no longer shows the button, and the command returns `409`.
 
-### 3.6 Không đón được khách (Ride Rescue)
+### 3.6 Unable to pick up the rider (Ride Rescue)
 
-Trước khi bắt đầu chuyến, tài xế có thể báo "Không thể đón khách"
-(`POST /rides/{id}/unable-to-pickup`). Chi tiết ở mục 5.2.
+Before the trip starts, the driver can report "Không thể đón khách" (Cannot pick
+up the rider) (`POST /rides/{id}/unable-to-pickup`). Details are in section 5.2.
 
-### 3.7 Thu nhập, lịch sử, tài khoản
+### 3.7 Income, history, account
 
-- Tab Thu nhập: tổng hôm nay/theo ngày từ `GET /driver/earnings/summary|daily`,
-  hiển thị net sau hoa hồng và thuế; điểm đánh giá từ `GET /driver/rating-summary`
-  ("Chưa có đánh giá" khi chưa có).
-- Tab Chuyến: chuyến đang giữ, tổng hợp theo ngày và lịch sử từng chuyến
-  (`GET /driver/earnings/trips`) với gross → hoa hồng → thuế → net và trạng thái
-  thu tiền/tip. Thu nhập là số liệu dự kiến từ cước đã khoá, không phải payout.
-- Tab Tài khoản: hồ sơ, trạng thái điều phối, màn "Về TỚI" và logout. Logout dừng
-  tracking, thu hồi phiên, không thay đổi trạng thái chuyến.
+- Income tab: today's and daily totals from
+  `GET /driver/earnings/summary|daily`, shown net of commission and tax; the
+  rating comes from `GET /driver/rating-summary` ("Chưa có đánh giá", No ratings
+  yet, when there is none).
+- Trips tab: the trip in hand, daily totals and the per-trip history
+  (`GET /driver/earnings/trips`) with gross → commission → tax → net and the
+  cash/tip status. Income is an estimate based on the locked fare, not a payout.
+- Account tab: profile, dispatch status, the "Về TỚI" (About TỚI) screen and
+  logout. Logout stops tracking and revokes the session; it does not change the
+  trip state.
 
-## 4. Giá, ưu đãi và membership
+## 4. Pricing, promos and membership
 
-### 4.1 Bảng giá `p1-v1` (VND)
+### 4.1 Price table `p1-v1` (VND)
 
-| Hạng | Mở cửa | Km đã gồm | Mỗi km | Mỗi phút | Phí đặt | Tối thiểu |
+| Class | Base fare | Km included | Per km | Per minute | Booking fee | Minimum |
 |---|---:|---:|---:|---:|---:|---:|
-| `MOTORBIKE` | 12.000 | 1 | 10.000 | 300 | 2.000 | 20.000 |
-| `CAR` | 25.000 | 1 | 15.000 | 500 | 5.000 | 55.000 |
-| `LARGE_CAR` | 35.000 | 1 | 20.000 | 700 | 5.000 | 85.000 |
+| `MOTORBIKE` | 12,000 | 1 | 10,000 | 300 | 2,000 | 20,000 |
+| `CAR` | 25,000 | 1 | 15,000 | 500 | 5,000 | 55,000 |
+| `LARGE_CAR` | 35,000 | 1 | 20,000 | 700 | 5,000 | 85,000 |
 
-`GET /pricing/tiers` trả giá "từ …" cho Trang chủ, không khoá giá.
+`GET /pricing/tiers` returns the "from …" prices shown on Home; they are not
+locked.
 
-### 4.2 Thứ tự tính
+### 4.2 Calculation order
 
 ```text
-cơ bản + km + phút + phí đặt
-  → surge (17:00–19:59 giờ Hà Nội, +20%, trần +50%)
-  → promo (một mã mỗi chuyến)
-  → giảm giá thành viên (trần 50.000đ/chuyến)
-  → giá tối thiểu của hạng
-  → VAT 8% (đã gồm trong giá)
-  → hoa hồng 20% trên phần chưa thuế → driver net
+base + km + minutes + booking fee
+  → surge (17:00–19:59 Hanoi time, +20%, capped at +50%)
+  → promo (one code per trip)
+  → membership discount (capped at 50,000 VND per trip)
+  → minimum fare of the class
+  → 8% VAT (included in the price)
+  → 20% commission on the pre-tax amount → driver net
 ```
 
-Làm tròn half-away-from-zero về đồng nguyên ở từng thành phần; breakdown luôn cộng
-khớp tổng. Tip cộng sau thuế/hoa hồng.
+Each component is rounded half away from zero to a whole dong; the breakdown
+always adds up to the total. The tip is added after tax/commission.
 
-### 4.3 Route và quote lock
+### 4.3 Route and quote lock
 
-- Valhalla costing `motorcycle` cho xe máy, `auto` cho ô tô; timeout 2 s; cache 5 phút.
-- Route hash (toạ độ làm tròn, hạng xe, bucket 100 m) chấp nhận sai lệch nhỏ nhưng
-  từ chối tuyến khác hẳn.
-- Production fail closed `503 ROUTE_UNAVAILABLE` khi Valhalla lỗi; chỉ Development
-  dùng khoảng cách đường chim bay.
-- Quote lưu snapshot 5 phút; `POST /rides` với `quoteId` không tính lại giá. Mọi
-  sai khác trả `QUOTE_INVALID` hoặc `QUOTE_EXPIRED` trước khi ghi.
+- Valhalla costing is `motorcycle` for motorbikes and `auto` for cars; 2 s
+  timeout; 5-minute cache.
+- The route hash (rounded coordinates, vehicle class, 100 m buckets) accepts small
+  differences but rejects a clearly different route.
+- Production fails closed with `503 ROUTE_UNAVAILABLE` when Valhalla fails; only
+  Development falls back to straight-line distance.
+- A quote stores its snapshot for 5 minutes; `POST /rides` with a `quoteId` does
+  not compute the fare again. Any mismatch returns `QUOTE_INVALID` or
+  `QUOTE_EXPIRED` before anything is written.
 
-### 4.4 Mã ưu đãi
+### 4.4 Promo codes
 
-| Mã | Giảm | Điều kiện |
+| Code | Discount | Condition |
 |---|---|---|
-| `TOI20` | 20%, tối đa 30.000đ | Cước từ 50.000đ |
-| `XEMAY15` | 15.000đ | Cước từ 30.000đ |
+| `TOI20` | 20%, up to 30,000 VND | Fare of at least 50,000 VND |
+| `XEMAY15` | 15,000 VND | Fare of at least 30,000 VND |
 
-Promo là cấu hình `Pricing:Promos` của Trip; mã không phân biệt hoa thường và
-được đóng băng trong snapshot giá.
+Promos are configured in Trip's `Pricing:Promos`; codes are case-insensitive and
+are frozen in the fare snapshot.
 
 ### 4.5 Membership
 
-| Hạng | Chuyến hoàn thành (30 ngày) | hoặc chi tiêu (30 ngày) | Giảm |
+| Tier | Completed trips (30 days) | or spending (30 days) | Discount |
 |---|---:|---:|---:|
 | BRONZE | — | — | 0% |
-| SILVER | 5 | 1.000.000đ | 3% |
-| GOLD | 20 | 5.000.000đ | 5% |
-| PLATINUM | 50 | 15.000.000đ | 8% |
+| SILVER | 5 | 1,000,000 VND | 3% |
+| GOLD | 20 | 5,000,000 VND | 5% |
+| PLATINUM | 50 | 15,000,000 VND | 8% |
 
-- Chỉ tính chuyến `COMPLETED` đã thanh toán: chuyến CASH có xác nhận thu tiền của
-  tài xế, phương thức khác đã được Payment authorize. Chi tiêu là cước sau giảm
-  giá, không gồm tip.
-- Mặc định đạt một trong hai ngưỡng (`RequireBothThresholds=false`).
-- Override hạng cho tài khoản cụ thể qua cấu hình `Membership:Overrides`.
+- Only paid `COMPLETED` trips count: CASH trips confirmed as collected by the
+  driver, and trips with other methods authorized by Payment. Spending is the fare
+  after discounts, without tips.
+- By default, reaching one of the two thresholds is enough
+  (`RequireBothThresholds=false`).
+- The tier of a specific account can be overridden with the `Membership:Overrides`
+  setting.
 
-## 5. Matching và Ride Rescue
+## 5. Matching and Ride Rescue
 
-### 5.1 Matching theo stage
+### 5.1 Staged matching
 
-| Stage | Bán kính | Số ứng viên tối đa |
+| Stage | Radius | Maximum candidates |
 |---|---:|---:|
 | S0 | 3 km | 5 |
 | S1 | 10 km | 10 |
 | S2 | 25 km | 20 |
 
-- Ứng viên lấy từ Redis GEO: phải `AVAILABLE`, vị trí mới trong 60 s, đúng hạng
-  xe. Xếp hạng tất định theo snapshot và cấu hình.
-- Chỉ sang stage kế khi mọi attempt hiện tại đã có kết luận; hết S2 thì chuyến
-  `MATCH_FAILED`. Reservation thật do Driver service quyết trên PostgreSQL.
-- Bán kính stage là cấu hình `Matching:Progressive`; mặc định được nới rộng để hai
-  thiết bị ở hai quận khác nhau vẫn ghép được.
-- `GET /nearby-drivers` (Rider) trả ô lưới 250 m ẩn danh (ẩn ô dưới 3 tài xế);
-  chỉ mang tính tham khảo, Trang chủ không vẽ marker xe.
+- Candidates come from Redis GEO: they must be `AVAILABLE`, have a location from
+  the last 60 s and match the vehicle class. The ranking is deterministic for a
+  given snapshot and configuration.
+- Matching moves to the next stage only when every current attempt has an outcome;
+  after S2 the trip becomes `MATCH_FAILED`. The Driver service decides the real
+  reservation in PostgreSQL.
+- The stage radii are configured in `Matching:Progressive`; the defaults are wide
+  so that two devices in different districts can still be matched.
+- `GET /nearby-drivers` (Rider) returns anonymous 250 m grid cells (cells with
+  fewer than 3 drivers are hidden); it is informational only, and Home draws no
+  vehicle markers.
 
 ### 5.2 Ride Rescue
 
-1. Tài xế báo không đón được khách kèm assignment hiện tại.
-2. Trip chuyển `RECOVERING`, thu hồi PIN cũ, nhả đúng reservation cũ.
-3. Khi việc nhả đã có kết luận: `matchingRound += 1`, chuyến về `MATCHING`, giữ
-   nguyên `tripId` và giá đã khoá.
-4. Tài xế mới nhận chuyến → PIN mới; tài xế cũ thấy chuyến đã được điều phối lại
-   và mất quyền thao tác.
-5. Không có tài xế thay thế → `CANCELLED (RESCUE_NO_DRIVER)`.
+1. The driver reports that the rider cannot be picked up, with the current
+   assignment.
+2. Trip moves to `RECOVERING`, revokes the old PIN and releases exactly the old
+   reservation.
+3. Once the release has an outcome: `matchingRound += 1` and the trip returns to
+   `MATCHING` with the same `tripId` and locked fare.
+4. A new driver accepts the trip → a new PIN; the old driver sees that the trip
+   was reassigned and loses control of it.
+5. No replacement driver → `CANCELLED (RESCUE_NO_DRIVER)`.
 
-Tối đa một lần rescue mỗi chuyến. Rescue cần bật `ReplacementTransport` ở Trip và
-`Matching:ReplacementAuthority` ở Matching (stack integration bật sẵn); khi tắt,
-endpoint `unable-to-pickup` không được map.
+Each trip can be rescued once. Rescue needs `ReplacementTransport` enabled in Trip
+and `Matching:ReplacementAuthority` in Matching (the integration stack enables
+both); when it is off, the `unable-to-pickup` endpoint is not mapped.
 
-## 6. Thanh toán
+## 6. Payment
 
-- **Tiền mặt:** mặc định. Payment service là bộ mô phỏng authorize/capture/void
-  được Trip saga điều khiển qua RabbitMQ; số tiền thực thu được ghi bằng xác nhận
-  của tài xế (mục 3.5).
-- **Thanh toán online (sandbox nội bộ):** nằm trong Trip service, mặc định tắt
-  (`Payment:Sandbox:Enabled`, bật sẵn trong `compose.integration.yaml`).
-  1. Rider bấm **Thanh toán online (Sandbox)** trên chuyến đang đi hoặc đã xong.
-  2. App gọi `POST /rides/{id}/sandbox-payment`, nhận `checkoutUrl` và mở trình duyệt.
-  3. Trang checkout ghi rõ "Sandbox nội bộ, không phải giao dịch thật", có
-     **Thanh toán thử** / **Huỷ**.
-  4. Form gửi `POST /sandbox/ipn` ký HMAC-SHA256; Trip kiểm chữ ký, đánh dấu đã
-     trả (idempotent, giữ mốc đầu tiên).
-  5. App poll `GET /rides/{id}/sandbox-payment` mỗi 2 s; hoá đơn chuyển "Đã thanh
-     toán online"; trang thành công có link `toi://payment/return?tripId=…`.
-- Một chuyến không thể vừa ghi thu tiền mặt vừa trả online: phiên online chỉ mở
-  khi chuyến đang diễn ra hoặc đã hoàn thành và chưa có ghi nhận thanh toán nào.
+- **Cash:** the default. The Payment service is an authorize/capture/void
+  simulator driven by the Trip saga over RabbitMQ; the amount actually collected
+  is recorded when the driver confirms it (section 3.5).
+- **Online payment (internal sandbox):** part of the Trip service, off by default
+  (`Payment:Sandbox:Enabled`, enabled in `compose.integration.yaml`).
+  1. While the trip is in progress, the Rider taps **Thanh toán online (Sandbox)**
+     (Pay online) on the active-trip screen. Once the trip completes, the app moves
+     to the completion screen, which has no such button.
+  2. The app calls `POST /rides/{id}/sandbox-payment`, receives a `checkoutUrl` and
+     opens the browser.
+  3. The checkout page clearly says "Sandbox nội bộ, không phải giao dịch thật"
+     (Internal sandbox, not a real transaction) and offers **Thanh toán thử** (Test
+     payment) / **Huỷ** (Cancel).
+  4. The form sends `POST /sandbox/ipn` signed with HMAC-SHA256; Trip checks the
+     signature and marks the trip as paid (idempotent, keeps the first timestamp).
+  5. The app polls `GET /rides/{id}/sandbox-payment` every 2 s; the receipt changes
+     to "Đã thanh toán online" (Paid online); the success page links to
+     `toi://payment/return?tripId=…`.
+- A trip can never be both collected in cash and paid online: the API opens an
+  online session only for a trip that is in progress or completed and has no
+  payment record yet.
 
-## 7. Realtime và thông báo
+## 7. Realtime and notifications
 
-- **SSE:** Rider và Driver nhận snapshot khi trạng thái chuyến đổi, heartbeat mỗi
-  15 s; reconnect có backoff và luôn có polling song song.
-- **Polling:** chuyến đang diễn ra 5 s (15 s khi SSE khoẻ), chat 2 s, badge chưa
-  đọc 5 s. Mọi action xong đều refetch trạng thái chuẩn.
-- **Chat:** mở từ `DRIVER_RESERVED` tới `IN_PROGRESS`; tối đa 500 ký tự, 20 tin/phút;
-  có read receipt và số tin chưa đọc; chuyến kết thúc trả `409 CHAT_CLOSED`.
-- **FCM:** backend gửi tin dạng data khi chuyến/thanh toán thay đổi; app hiển thị
-  nội dung chung "Bạn có cập nhật chuyến đi." / "Bạn có cập nhật thanh toán.",
-  không hiển thị mã định danh hay kết quả thanh toán.
-- **Offer nền:** xem mục 3.3.
+- **SSE:** Rider and Driver receive a snapshot when the trip state changes and a
+  heartbeat every 15 s; reconnects use backoff, and polling always runs alongside.
+- **Polling:** active trip 5 s (15 s while SSE is healthy), chat 2 s, unread badge
+  5 s. Every action is followed by a refetch of the canonical state.
+- **Chat:** open from `DRIVER_RESERVED` to `IN_PROGRESS`; at most 500 characters
+  and 20 messages/minute; with read receipts and an unread count; after the trip
+  ends it returns `409 CHAT_CLOSED`.
+- **FCM:** the backend sends a data message when the trip/payment changes; the app
+  shows the generic text "Bạn có cập nhật chuyến đi." (You have a trip update) or
+  "Bạn có cập nhật thanh toán." (You have a payment update) and never shows
+  identifiers or payment results.
+- **Background offers:** see section 3.3.
 
-## 8. Ngoài phạm vi
+## 8. Out of scope
 
-Không có trong sản phẩm: thanh toán thẻ/ví thật, hoàn tiền, payout và đối soát,
-KYC/hồ sơ giấy tờ tài xế, gọi điện che số (chỉ có hotline), SOS/chia sẻ hành
-trình, trung tâm thông báo, phí huỷ/phí chờ, giao diện quản trị và MFA trên app.
+Not part of the product: real card/wallet payment, refunds, payouts and
+settlement, driver KYC/document checks, masked calls (hotline only), SOS/trip
+sharing, a notification center, cancellation/waiting fees, an admin interface and
+MFA in the app.

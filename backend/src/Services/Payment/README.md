@@ -40,7 +40,7 @@ Available only in Development, with PostgreSQL configured:
 - `ConnectionStrings:Payment` (or `Database:Host/Name/Username/Password`),
   `Messaging:Enabled` + `Messaging:*`.
 - The schema is created automatically only in Development/Testing. In Production
-  apply `payment-schema.sql` once (see [docs/operations.md](../../../../docs/operations.md#63-schema-paymentnotification)).
+  apply `payment-schema.sql` once (see [docs/operations.md](../../../../docs/operations.md#63-payment-and-notification-schemas)).
 - Smoke tests on a disposable Compose project: `python scripts/test/payment-smoke.py`
   (kills and restarts Payment) and `python scripts/test/payment-messaging-smoke.py`.
 

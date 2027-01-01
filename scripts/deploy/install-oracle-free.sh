@@ -481,7 +481,7 @@ Next:
       sudo systemctl restart ${SERVICE_NAME}
   - Run a restore drill after the first backup:
       sudo bash scripts/deploy/restore.sh --backup /opt/toi/backups/daily/<file>.tar.gz
-  - Read docs/DEPLOY-ZERO-COST.md for security caveats, updates and rollback.
+  - Read docs/operations.md (section 6) for security caveats, updates and rollback.
 
 Never publish PostgreSQL 5432, Redis 6379, RabbitMQ 5672/15672 or Valhalla 8002.
 EOF

@@ -3,7 +3,7 @@
 Self-contained Compose bundle for running TỚI on one host. It does not merge
 with `compose.yaml` or `compose.integration.yaml`; its project name is always
 `toi-prod`. Step-by-step instructions, backup/restore and troubleshooting are in
-[docs/operations.md](../../docs/operations.md#6-production-một-host).
+[docs/operations.md](../../docs/operations.md#6-single-host-production).
 
 | File | Purpose |
 | --- | --- |

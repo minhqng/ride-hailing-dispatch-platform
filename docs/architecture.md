@@ -1,45 +1,47 @@
-# Kiến trúc và công nghệ
+# Architecture and technology
 
-TỚI là ứng dụng gọi xe hai chiều cho Hà Nội: **một APK Android** dùng chung cho
-Rider và Driver, chạy trên backend .NET 10 nhiều service. Giá tính bằng VND theo
-bảng `p1-v1`, khu vực `HANOI`. Android gửi lệnh và hiển thị trạng thái; backend
-giữ toàn bộ sự thật nghiệp vụ.
+TỚI is a two-sided ride-hailing app for Hanoi: **one Android APK** shared by
+Riders and Drivers, running on a multi-service .NET 10 backend. Fares are in VND,
+based on the `p1-v1` price table for the `HANOI` region. Android sends commands
+and shows state; the backend holds the whole business truth.
 
-Xem thêm: [tính năng và luồng](features.md), [vận hành](operations.md),
+See also: [features and flows](features.md), [operations](operations.md),
 [demo runbook](demo-runbook.md).
 
-## 1. Nguyên tắc nền
+## 1. Core principles
 
-1. Server sở hữu trạng thái chuyến (FSM), giá đã khoá, assignment, reservation,
-   thanh toán và PIN đón khách.
-2. SSE, FCM, bản đồ và đồng hồ đếm ngược trên máy chỉ là **tín hiệu**; client
-   luôn đọc lại trạng thái chuẩn từ server.
-3. Lệnh có tác dụng phụ mang danh tính logic ổn định (idempotency key,
-   operation id, `expectedVersion`). Timeout là `UNKNOWN` và phải đối soát, không
-   coi là thất bại.
-4. Thiếu cấu hình hoặc credential thì **fail closed**, không sinh principal/token giả.
-5. Mỗi service một database và một role; không join, không FK xuyên service.
+1. The server owns the trip state (FSM), locked fare, assignment, reservation,
+   payment and pickup PIN.
+2. SSE, FCM, the map and on-device countdowns are only **signals**; the client
+   always reads the canonical state from the server again.
+3. Commands with side effects carry a stable logical identity (idempotency key,
+   operation id, `expectedVersion`). A timeout is `UNKNOWN` and must be
+   reconciled, not treated as a failure.
+4. Missing configuration or credentials **fail closed**; no fake principal or
+   token is created.
+5. One database and one role per service; no cross-service joins or foreign keys.
 
-### Actor
+### Actors
 
-| Actor | Quyền chính | Ràng buộc |
+| Actor | Main permissions | Constraints |
 |---|---|---|
-| Rider | Đăng ký/đăng nhập, quote, đặt chuyến (ngay hoặc hẹn giờ), huỷ trước khi bắt đầu, xem PIN, chat, thanh toán, hoá đơn/đánh giá, membership | Chỉ thấy chuyến của mình; một chuyến active tại một thời điểm |
-| Driver | Online/offline, gửi vị trí, nhận/từ chối offer, đến điểm đón, xác minh PIN, bắt đầu/hoàn thành, xác nhận thu tiền mặt, chat, thu nhập | Phải có claim `driverApproved=true` và phiên Driver hiện hành; chỉ thao tác trên assignment của mình |
-| Admin | Tạo/duyệt/khoá tài khoản | Header tĩnh `X-Identity-Admin-Key`; chưa có UI admin |
+| Rider | Register/sign in, get quotes, book trips (now or scheduled), cancel before the start, see the PIN, chat, pay, receipts/ratings, membership | Sees only their own trips; one active trip at a time |
+| Driver | Go online/offline, send location, accept/decline offers, arrive at pickup, verify the PIN, start/complete, confirm cash collection, chat, income | Needs the claim `driverApproved=true` and the current Driver session; acts only on their own assignment |
+| Admin | Create/approve/disable accounts | Static header `X-Identity-Admin-Key`; no admin UI |
 
-**Dịch vụ bên ngoài:** Nominatim (tìm/reverse địa chỉ từ Android, giới hạn Việt
-Nam, 5 kết quả, timeout 5 s); OpenFreeMap (vector tile cho MapLibre, không cần API
-key); Valhalla self-host (route, ma trận, map-matching cho pricing và chỉ đường);
-FCM (tín hiệu cập nhật); DuckDNS, Let's Encrypt, Cloudflare Tunnel (DNS, TLS,
-đường ra cho bản một host).
+**External services:** Nominatim (address search and reverse lookup from Android,
+limited to Vietnam, 5 results, 5 s timeout); OpenFreeMap (vector tiles for
+MapLibre, no API key); self-hosted Valhalla (routes, matrices and map matching
+for pricing and navigation); FCM (update signals); DuckDNS, Let's Encrypt and
+Cloudflare Tunnel (DNS, TLS and the public entry point of the single-host
+deployment).
 
-## 2. Thành phần hệ thống
+## 2. System components
 
 ```mermaid
 flowchart TB
-  A["APK Android<br/>Rider + Driver"]
-  C["Caddy (production)<br/>TLS public + TLS nội bộ"]
+  A["Android APK<br/>Rider + Driver"]
+  C["Caddy (production)<br/>public TLS + internal TLS"]
   G["Gateway"]
   I["Identity"]
   T["Trip"]
@@ -48,7 +50,7 @@ flowchart TB
   P["Payment"]
   N["Notification worker"]
   V["Valhalla"]
-  PG[("PostgreSQL<br/>6 DB / 6 role")]
+  PG[("PostgreSQL<br/>6 DBs / 6 roles")]
   R[("Redis<br/>GEO projection")]
   Q[("RabbitMQ")]
   X["Nominatim / OpenFreeMap"]
@@ -58,7 +60,7 @@ flowchart TB
   A -.-> X
   G --> I & T & D & M & N & V
   T -->|pricing| V
-  T -->|assignment, phiên Driver| D
+  T -->|assignment, Driver session| D
   M -->|reserve| D
   M -->|candidate-start| T
   I & T & D & M & P & N --> PG
@@ -67,234 +69,258 @@ flowchart TB
   N --> F
 ```
 
-| Thành phần | Trách nhiệm | Dữ liệu |
+| Component | Responsibility | Data |
 |---|---|---|
-| **Gateway** | Edge mỏng: xác thực bearer, allowlist path, proxy REST/SSE, proxy `/routing/*` tới Valhalla kèm cache; giữ nguyên `Host` gốc khi forward | Không có DB |
-| **Identity** | Tài khoản, login/refresh/logout, phiên, duyệt Driver, khoá đăng nhập, MFA TOTP (backend) | `identity_db` |
-| **Trip** | FSM chuyến, quote/price lock, pricing/promo, membership, chuyến hẹn giờ, điểm dừng, PIN, chat, hoá đơn/đánh giá, thu nhập, xác nhận tiền mặt, sandbox thanh toán online, saga và outbox | `trip_db` |
-| **Driver** | Availability, vị trí, reservation, chấp nhận offer, khôi phục phiên, start/complete phía Driver, hồ sơ tài xế, tự sửa Redis GEO projection | `driver_db` + Redis |
-| **Matching** | Matching theo vòng/stage trên Redis GEO, gọi Driver để reserve, read model `/nearby-drivers` | `matching_db` |
-| **Payment** | Bộ mô phỏng authorize/capture/void có ledger, outbox/inbox | `payment_db` |
-| **Notification** | Đăng ký thiết bị FCM, inbox chống trùng, delivery job, gửi FCM HTTP v1 | `notification_db` |
+| **Gateway** | Thin edge: bearer authentication, path allowlist, REST/SSE proxy, `/routing/*` proxy to Valhalla with a cache; keeps the original `Host` when forwarding | No database |
+| **Identity** | Accounts, login/refresh/logout, sessions, Driver approval, login lockout, TOTP MFA (backend) | `identity_db` |
+| **Trip** | Trip FSM, quote/price lock, pricing/promos, membership, scheduled trips, stops, PIN, chat, receipts/ratings, income, cash confirmation, online payment sandbox, saga and outbox | `trip_db` |
+| **Driver** | Availability, location, reservations, offer acceptance, session recovery, start/complete on the Driver side, driver profile, self-repair of the Redis GEO projection | `driver_db` + Redis |
+| **Matching** | Matching by round/stage on Redis GEO, reserve calls to Driver, `/nearby-drivers` read model | `matching_db` |
+| **Payment** | Authorize/capture/void simulator with a ledger, outbox/inbox | `payment_db` |
+| **Notification** | FCM device registration, deduplicating inbox, delivery jobs, FCM HTTP v1 sender | `notification_db` |
 
-### Công nghệ
+### Tech stack
 
-| Lớp | Phiên bản |
+| Layer | Versions |
 |---|---|
 | Backend | .NET 10 / ASP.NET Core, EF Core 10.0.12, Npgsql 10.0.3, RabbitMQ.Client 7.2.1, StackExchange.Redis 3.3.1, OpenTelemetry 1.17.0 |
-| Hạ tầng | PostgreSQL 18.6, Redis 8.10.2, RabbitMQ 4.3.6, Caddy 2.10.2, Valhalla (dữ liệu OSM Việt Nam) |
+| Infrastructure | PostgreSQL 18.6, Redis 8.10.2, RabbitMQ 4.3.6, Caddy 2.10.2, Valhalla (OSM Vietnam data) |
 | Android | Kotlin 2.4.20, AGP 9.4.1, `compileSdk 37`, `targetSdk 36`, `minSdk 26`, JDK 17, Compose BOM 2026.09.00, Navigation Compose 2.10.2, Retrofit 3.0.0, OkHttp 4.12.0, MapLibre Compose 0.20.0, Firebase BOM 35.2.0 |
 
-### Đồng bộ và bất đồng bộ
+### Synchronous and asynchronous communication
 
-- **Đồng bộ (HTTP):** Gateway → service owner (deadline 10 s); Trip → Driver
-  authority; Matching → Trip/Driver; Trip → Valhalla khi tính giá (2 s); Gateway
-  → Valhalla (7 s). Kết quả không rõ trả `UNKNOWN`, không retry mù.
-- **Bất đồng bộ (RabbitMQ):** outbox ghi cùng transaction nghiệp vụ, consumer ghi
-  inbox/receipt rồi mới ACK. At-least-once, không 2PC. Gateway là reverse proxy
-  tự viết trên `IHttpClientFactory` (không dùng YARP).
+- **Synchronous (HTTP):** Gateway → owning service (10 s deadline); Trip → Driver
+  authority; Matching → Trip/Driver; Trip → Valhalla for pricing (2 s); Gateway →
+  Valhalla (7 s). An unclear result returns `UNKNOWN`; there are no blind
+  retries.
+- **Asynchronous (RabbitMQ):** the outbox is written in the business transaction,
+  and the consumer writes an inbox row/receipt before it ACKs. At-least-once, no
+  2PC. The Gateway is a hand-written reverse proxy on `IHttpClientFactory` (not
+  YARP).
 
 ## 3. Android
 
-### Module
+### Modules
 
-| Module | Trách nhiệm | Ràng buộc |
+| Module | Responsibility | Constraints |
 |---|---|---|
-| `:domain` | Model, use case, port, `AppError`/`RetryDirective` | Kotlin/JVM thuần, không Android SDK |
-| `:data` | Retrofit/OkHttp, DTO/mapper, repository, token store, uploader vị trí, đăng ký FCM | Chỉ implement port của `:domain` |
-| `:presentation` | Màn hình Compose, ViewModel, UI state, design system, bản đồ, chat | Không phụ thuộc implementation của `:data` |
-| `:app` | `AppContainer`, NavHost, `MainActivity`, foreground service, FCM service | Composition root (phụ thuộc cả ba module), không chứa luật nghiệp vụ |
+| `:domain` | Models, use cases, ports, `AppError`/`RetryDirective` | Pure Kotlin/JVM, no Android SDK |
+| `:data` | Retrofit/OkHttp, DTOs/mappers, repositories, token store, location uploader, FCM registration | Only implements `:domain` ports |
+| `:presentation` | Compose screens, ViewModels, UI state, design system, map, chat | Does not depend on `:data` implementations |
+| `:app` | `AppContainer`, NavHost, `MainActivity`, foreground service, FCM service | Composition root (depends on all three modules), holds no business rules |
 
-### UDF, DI và phiên
+### UDF, DI and sessions
 
-- ViewModel giữ `StateFlow<UiState>`, màn hình collect theo lifecycle; action là
-  sealed type; UI state bất biến. Chat không optimistic: chỉ hiển thị tin server trả.
-- Fence theo generation/`statusVersion`: snapshot cũ không ghi đè snapshot mới khi
-  polling và SSE chạy song song.
-- **DI thủ công** (không Hilt/Koin): `RideHailingApp` tạo `AppContainer`;
-  `DataModule` dựng OkHttp/Retrofit/DataStore.
-- Một `AuthSessionManager` sở hữu token: refresh trước khi hết hạn, authenticator
-  401 refresh **một lần** rồi retry, refresh tuần tự hoá bằng `Mutex`.
-- Token lưu trong DataStore app-private (`auth_tokens`), loại khỏi backup; không
-  lưu mật khẩu, không log token.
-- Logout: huỷ đăng ký FCM → `/auth/logout` → xoá token → dừng tracking.
+- Each ViewModel holds a `StateFlow<UiState>` and screens collect it with the
+  lifecycle; actions are sealed types and UI state is immutable. Chat is not
+  optimistic: it shows only messages returned by the server.
+- Fencing by generation/`statusVersion`: an old snapshot never overwrites a newer
+  one while polling and SSE run in parallel.
+- **Manual DI** (no Hilt/Koin): `RideHailingApp` creates the `AppContainer`;
+  `DataModule` builds OkHttp/Retrofit/DataStore.
+- A single `AuthSessionManager` owns the tokens: it refreshes them before they
+  expire, the 401 authenticator refreshes **once** and then retries, and refreshes
+  are serialized by a `Mutex`.
+- Tokens are stored in an app-private DataStore (`auth_tokens`) that is excluded
+  from backup; passwords are never stored and tokens are never logged.
+- Logout: unregister FCM → `/auth/logout` → delete tokens → stop tracking.
 
-### Vòng cập nhật
+### Refresh loops
 
-| Vòng | Chu kỳ |
+| Loop | Interval |
 |---|---|
-| Poll chuyến đang diễn ra | 5 s; 15 s khi SSE đang khoẻ |
-| SSE reconnect | backoff 1 → 15 s; read timeout 45 s (3 nhịp heartbeat) |
-| Chat | 2 s khi màn chat mở; badge chưa đọc 5 s |
-| Offer khi app ở nền | 5 s khi Driver AVAILABLE/RESERVED, 15 s khi không đủ điều kiện |
-| Thanh toán sandbox | 2 s khi đang chờ kết quả |
+| Active trip polling | 5 s; 15 s while SSE is healthy |
+| SSE reconnect | backoff 1 → 15 s; 45 s read timeout (3 heartbeats) |
+| Chat | 2 s while the chat screen is open; unread badge every 5 s |
+| Offers while the app is in the background | 5 s when the Driver is AVAILABLE/RESERVED, 15 s when not eligible |
+| Sandbox payment | 2 s while waiting for the result |
 
-Khởi động có `StartupRecoveryViewModel` đọc phiên + chuyến/Driver chuẩn một lần;
-sau process death app chỉ dựa vào DataStore + refetch, không có authority cục bộ.
+At startup, `StartupRecoveryViewModel` reads the session and the canonical
+trip/Driver state once. After process death the app relies only on DataStore and a
+refetch; it holds no local authority.
 
-### Bản đồ, vị trí và foreground service
+### Map, location and foreground service
 
-- **Bản đồ:** MapLibre Compose, style OpenFreeMap positron, attribution OSM.
-- **Route:** `POST /routing/route` qua Gateway → Valhalla; release không tự vẽ
-  đường thẳng khi route lỗi.
-- **Vị trí Rider:** `LocationManager` thật; không bịa toạ độ khi bị từ chối
-  quyền, tắt GPS hoặc timeout.
-- **Vị trí Driver:** `AndroidLocationSource` (GPS → Network → Passive), lấy fix
-  mới mỗi 15 s kể cả khi đứng yên để luôn nằm trong cửa sổ freshness 60 s của
-  Matching; `DriverTrackingCoordinator` là collector duy nhất; buffer có giới hạn;
-  mỗi mẫu mang session/sequence. Khi bắt đầu phiên chia sẻ, app không phát lại fix
-  cũ; phản hồi `STALE_FIX` chỉ bỏ qua mẫu đó.
-- **Phiên chia sẻ vị trí:** `DriverLifecycleSessionStore` giữ epoch/session qua
-  DataStore; khi server trả 409 do mất phiên, app tự khôi phục một lần.
-- **Foreground service:** `LocationForegroundService` loại `location`, chỉ giữ
-  notification; go-offline theo thứ tự backend → coordinator → FGS. Manifest
-  không xin quyền vị trí nền.
-- **Chỉ đường Driver:** route từ vị trí tài xế tới điểm đón (trước khi bắt đầu)
-  hoặc điểm trả (sau khi bắt đầu), tự tính lại sau mỗi ~300 m di chuyển; giọng nói tiếng
-  Việt đọc hướng dẫn rẽ (`TextToSpeech`, có nút tắt); ETA động theo vị trí và
-  thời lượng route.
+- **Map:** MapLibre Compose, OpenFreeMap positron style, OSM attribution.
+- **Route:** `POST /routing/route` through the Gateway → Valhalla; release builds
+  never draw a straight line when routing fails.
+- **Rider location:** the real `LocationManager`; no coordinates are invented when
+  permission is denied, GPS is off or the request times out.
+- **Driver location:** `AndroidLocationSource` (GPS → Network → Passive) takes a
+  new fix every 15 s, even while stationary, to stay within Matching's 60 s
+  freshness window; `DriverTrackingCoordinator` is the only collector; the buffer
+  is bounded; every sample carries a session/sequence. When a sharing session
+  starts, the app does not replay an old fix; a `STALE_FIX` response drops only
+  that sample.
+- **Location-sharing session:** `DriverLifecycleSessionStore` keeps the
+  epoch/session in DataStore; when the server returns 409 because the session was
+  lost, the app recovers once by itself.
+- **Foreground service:** `LocationForegroundService` has type `location` and only
+  holds the notification; going offline runs in the order backend → coordinator →
+  FGS. The manifest does not request background location permission.
+- **Driver navigation:** the route runs from the driver's position to the pickup
+  point (before the start) or to the drop-off point (after the start) and is
+  recalculated after every ~300 m of movement; Vietnamese voice guidance reads the
+  turns (`TextToSpeech`, with a mute button); the ETA follows the position and the
+  route duration.
 
-### Điều hướng và thông báo
+### Navigation and notifications
 
-- Navigation Compose type-safe: route `@Serializable` chỉ mang ID.
-  `RootDestinationResolver` chọn Auth/Rider/Driver graph theo vai trò server trả.
-- Rider 5 tab: Trang chủ, Chuyến đi, Đặt xe, Ưu đãi, Tài khoản. Driver 5 tab:
-  Tổng quan, Chuyến, Tìm khách, Thu nhập, Tài khoản.
-- `ToiFirebaseMessagingService` đọc cả tin dạng data (`TripChanged`,
-  `PaymentChanged`) và chỉ hiển thị nội dung chung; bấm thông báo mở app bình
-  thường, không điều hướng theo payload.
-- `DriverOfferBackgroundNotifier` hiển thị thông báo "Chuyến mới" độ ưu tiên cao
-  khi Driver online nhưng app ở nền; bấm mở đúng màn nhận chuyến.
-- Deep link `toi://payment/return?tripId=…` đưa người dùng về app sau trang
-  thanh toán sandbox.
+- Type-safe Navigation Compose: `@Serializable` routes carry only IDs.
+  `RootDestinationResolver` picks the Auth, Rider or Driver graph from the role
+  returned by the server.
+- Rider has 5 tabs: Trang chủ (Home), Chuyến đi (Trips), Đặt xe (Book), Ưu đãi
+  (Promotions), Tài khoản (Account). Driver has 5 tabs: Tổng quan (Overview),
+  Chuyến (Trips), Tìm khách (Find riders), Thu nhập (Income), Tài khoản (Account).
+- `ToiFirebaseMessagingService` handles data messages (`TripChanged`,
+  `PaymentChanged`) and shows only generic text; tapping a notification opens the
+  app normally and does not navigate by payload.
+- `DriverOfferBackgroundNotifier` shows a high-priority "Chuyến mới" (New trip)
+  notification when the Driver is online but the app is in the background; tapping
+  it opens the offer screen.
+- The deep link `toi://payment/return?tripId=…` brings the user back to the app
+  after the sandbox payment page.
 
-## 4. Dữ liệu và messaging
+## 4. Data and messaging
 
-### PostgreSQL theo service
+### PostgreSQL per service
 
-Sáu cặp DB/role `<service>_db` / `<service>_app` (identity, driver, trip,
-matching, payment, notification), tạo bởi `infra/postgres/init/01-roles.sh` (thu
-hồi quyền `PUBLIC`). Identity, Driver, Trip, Matching dùng EF migrations;
-Payment và Notification dùng `payment-schema.sql` / `notification-schema.sql`,
-chỉ tự chạy ở Development/Testing.
+Six `<service>_db` / `<service>_app` database/role pairs (identity, driver, trip,
+matching, payment, notification), created by `infra/postgres/init/01-roles.sh`,
+which also revokes `PUBLIC` privileges. Identity, Driver, Trip and Matching use EF
+migrations; Payment and Notification use `payment-schema.sql` /
+`notification-schema.sql`, which run automatically only in Development/Testing.
 
-### Dữ liệu then chốt của Trip
+### Key Trip data
 
-- `trips`: trạng thái, `version` (OCC), fare snapshot, assignment/reservation,
-  điểm dừng, mốc đến/hoàn thành, mốc thu tiền mặt và trả online; unique index bảo
-  đảm một chuyến active mỗi Rider.
-- `trip_quotes`: quote là **price lock** 5 phút, lưu breakdown, `route_hash`,
-  promo và membership.
-- `ride_create_keys`: idempotency của `POST /rides`; cùng key khác nội dung trả
-  `IDEMPOTENCY_CONFLICT`.
-- `trip_pickup_challenges`: PIN 6 số sinh bằng CSPRNG, bảo vệ bằng Data Protection,
-  hạn 30 phút, sai 5 lần trong 15 phút thì khoá 15 phút.
-- `cash_collections`: một xác nhận thu tiền mặt cho mỗi chuyến CASH đã hoàn thành.
-- Chuyến hẹn giờ, phiên thanh toán sandbox, saga thanh toán, outbox, receipt
-  message, đánh giá, membership, chat và con trỏ đã đọc.
+- `trips`: state, `version` (OCC), fare snapshot, assignment/reservation, stops,
+  arrival/completion timestamps, cash-collected and paid-online timestamps; a
+  unique index allows one active trip per Rider.
+- `trip_quotes`: a quote is a 5-minute **price lock** that stores the breakdown,
+  `route_hash`, promo and membership.
+- `ride_create_keys`: idempotency for `POST /rides`; the same key with different
+  content returns `IDEMPOTENCY_CONFLICT`.
+- `trip_pickup_challenges`: a 6-digit PIN generated with a CSPRNG and protected
+  with Data Protection; valid for 30 minutes; 5 wrong attempts within 15 minutes
+  lock it for 15 minutes.
+- `cash_collections`: one cash-collection confirmation per completed CASH trip.
+- Scheduled trips, sandbox payment sessions, the payment saga, outbox, message
+  receipts, ratings, membership, chat and read cursors.
 
-Giá tính hoàn toàn ở server (bảng giá, surge, promo, membership, VAT, hoa hồng);
-chi tiết ở [features.md](features.md) mục 4.
+Fares are computed entirely on the server (price table, surge, promo, membership,
+VAT, commission); see [features.md](features.md), section 4.
 
 ### Redis projection
 
-- Key `driver:candidates` (GEO) và `driver:projection:{driverId}` (metadata),
-  ghi bằng Redis Function `*_v4` chạy nguyên tử, có fence theo version, epoch phiên
-  và độ mới của mẫu vị trí.
-- Matching đọc `GEOSEARCH` rồi lọc `AVAILABLE` + vị trí còn mới; kết quả chỉ là
-  ứng viên, reservation thật luôn qua PostgreSQL của Driver.
-- **Tự sửa:** `DriverProjectionRepairService` chạy 5 s sau khi Driver khởi động và
-  mỗi 60 s, đối chiếu PostgreSQL (trạng thái, version, epoch, vị trí ≤ 5 phút) để
-  dựng lại projection khi Redis restart hoặc mất dữ liệu.
+- The keys `driver:candidates` (GEO) and `driver:projection:{driverId}` (metadata)
+  are written by atomic `*_v4` Redis Functions, fenced by version, session epoch
+  and the freshness of the location sample.
+- Matching runs `GEOSEARCH` and then filters on `AVAILABLE` and a fresh location;
+  the result is only a list of candidates, and the real reservation always goes
+  through Driver's PostgreSQL.
+- **Self-repair:** `DriverProjectionRepairService` runs 5 s after Driver starts
+  and then every 60 s. It compares PostgreSQL (status, version, epoch, location
+  ≤ 5 minutes old) with the projection and rebuilds it after Redis restarts or
+  loses data.
 
-### Outbox, inbox và RabbitMQ
+### Outbox, inbox and RabbitMQ
 
-- Envelope `MessageEnvelopeV1` (`messageId`, `messageType`, `schemaVersion`,
+- `MessageEnvelopeV1` envelope (`messageId`, `messageType`, `schemaVersion`,
   `correlationId`, `causationId`, `aggregateId`, `aggregateVersion`, `payload`).
-- Exchange `ride.events.v1` và `ride.commands.v1`; mỗi queue owner có
-  `.retry/.dead`; queue quan trọng dùng quorum.
-- Publisher confirm + manual ACK sau khi ghi inbox/receipt. Duplicate cùng nội
-  dung là no-op; khác nội dung là conflict.
-- Trip phát `RideRequested`, lệnh thanh toán và `NotificationRequested`; nhận sự
-  kiện `Driver*`, `Matching*`, `Payment*`.
+- Exchanges `ride.events.v1` and `ride.commands.v1`; every owner queue has
+  `.retry/.dead`; critical queues use quorum queues.
+- Publisher confirms + manual ACK after the inbox row/receipt is written. A
+  duplicate with the same content is a no-op; different content is a conflict.
+- Trip publishes `RideRequested`, payment commands and `NotificationRequested`; it
+  consumes `Driver*`, `Matching*` and `Payment*` events.
 
-### Mô hình nhất quán
+### Consistency model
 
-Strong trong một transaction của một service; eventual giữa các service, Redis và
-FCM. OCC/version + unique index là trọng tài cuối. `COMPLETED` là terminal: lỗi
-capture sau khi hoàn thành đi theo forward recovery của Payment.
+Strong within one transaction of one service; eventual between services, Redis and
+FCM. OCC/version and unique indexes are the final arbiter. `COMPLETED` is
+terminal: a capture failure after completion goes through Payment's forward
+recovery.
 
-## 5. Realtime và bảo mật
+## 5. Realtime and security
 
 ### SSE
 
-- `GET /rides/{id}/events` (Rider) và `GET /driver/rides/{id}/events` (Driver);
-  quyền sở hữu được kiểm trước byte đầu tiên.
-- Frame `snapshot` khi `statusVersion` đổi, `heartbeat` mỗi 15 s; stream đóng khi
-  chuyến kết thúc hoặc sau 10 phút. Không replay; reconnect đọc snapshot mới.
-- Gateway không buffer, idle timeout 10 phút; Caddy flush ngay cho route SSE.
-- Chat là REST + polling: mở từ khi có tài xế giữ chỗ tới khi chuyến kết thúc
-  (sau đó `CHAT_CLOSED`), `clientMessageId` chống trùng, read cursor.
+- `GET /rides/{id}/events` (Rider) and `GET /driver/rides/{id}/events` (Driver);
+  ownership is checked before the first byte.
+- A `snapshot` frame when `statusVersion` changes and a `heartbeat` every 15 s;
+  the stream closes when the trip ends or after 10 minutes. There is no replay; a
+  reconnect reads a new snapshot.
+- The Gateway does not buffer and has a 10-minute idle timeout; Caddy flushes SSE
+  routes immediately.
+- Chat is REST + polling: open from the moment a driver is reserved until the trip
+  ends (then `CHAT_CLOSED`), `clientMessageId` for deduplication, read cursor.
 
 ### FCM
 
-Đăng ký `PUT/DELETE /notifications/installations/{id}` (token active thuộc một
-tài khoản). Trip outbox → `notification.requested` → inbox chống trùng → job theo
-thiết bị → FCM HTTP v1, payload chỉ gồm `eventType/resourceType/resourceId/notificationId`.
-FCM là gợi ý, không bảo đảm giao; app luôn refetch.
+Registration through `PUT/DELETE /notifications/installations/{id}` (an active
+token belongs to one account). Trip outbox → `notification.requested` →
+deduplicating inbox → one job per device → FCM HTTP v1, with a payload of only
+`eventType/resourceType/resourceId/notificationId`. FCM is a hint without a
+delivery guarantee; the app always refetches.
 
-### JWT, phiên Driver và PIN
+### JWT, Driver session and PIN
 
-- HS256, issuer/audience/key từ cấu hình, key ≥ 32 byte, `ClockSkew=0`. Access
-  token 15 phút, refresh 30 ngày xoay vòng dùng một lần. Service token mang role
-  `TripService`/`DriverService`/`MatchingService` và subject cố định.
-- Phiên Driver: header `X-Driver-Session-Epoch`/`X-Driver-Session-Id` lấy từ grant
-  server cấp; Trip so với assignment của Driver authority, sai thì 403
-  `DRIVER_SESSION_INVALID`.
-- Offer TTL do server quyết (mặc định 30 s, 1–300 s, Trip và Driver cùng giá trị).
-- PIN chỉ Rider sở hữu chuyến đọc được, không có trong snapshot/SSE/log; bắt đầu
-  chuyến cần PIN `VERIFIED` và đúng assignment.
+- HS256 with issuer/audience/key from configuration, key ≥ 32 bytes,
+  `ClockSkew=0`. Access tokens last 15 minutes; refresh tokens last 30 days,
+  rotate and work once. Service tokens carry the role
+  `TripService`/`DriverService`/`MatchingService` and a fixed subject.
+- Driver session: the headers `X-Driver-Session-Epoch`/`X-Driver-Session-Id` come
+  from the grant issued by the server; Trip compares them with the assignment held
+  by the Driver authority, and a mismatch returns 403 `DRIVER_SESSION_INVALID`.
+- The server decides the offer TTL (default 30 s, 1–300 s, same value in Trip and
+  Driver).
+- Only the Rider who owns the trip can read the PIN; it is never in a
+  snapshot/SSE/log. Starting a trip needs a `VERIFIED` PIN and the right
+  assignment.
 
-### Giới hạn tần suất
+### Rate limits
 
-Login 5 lần sai/15 phút theo account + IP; register 10 request/phút/IP; chat 20
-tin/phút mỗi người gửi mỗi chuyến (ba giới hạn này nằm trong bộ nhớ tiến trình);
-PIN 5 lần/15 phút rồi khoá 15 phút (PostgreSQL). Gateway và Caddy không có rate
-limit toàn cục; Caddy giới hạn body 2 MB.
+Login: 5 failures/15 minutes per account + IP; register: 10 requests/minute/IP;
+chat: 20 messages/minute per sender and trip (these three limits live in process
+memory); PIN: 5 attempts/15 minutes, then a 15-minute lock (PostgreSQL). Gateway
+and Caddy have no global rate limit; Caddy limits request bodies to 2 MB.
 
-## 6. Triển khai
+## 6. Deployment
 
-| Môi trường | File | Ghi chú |
+| Environment | File | Notes |
 |---|---|---|
-| Local integration | `compose.yaml` + `compose.integration.yaml` | Project `ride-hailing-mobile-integration`, cổng loopback, bật messaging, matching, rescue, chuyến hẹn giờ và sandbox thanh toán |
-| Identity demo (debug) | thêm `compose.demo.yaml` | Phiên demo cho bản debug, chỉ Development |
-| Notification + FCM local | thêm `compose.notification.yaml` | Mount service account read-only, cổng loopback 8086 |
-| Production một host | `deploy/prod/compose.yaml` | 12 service, chỉ Caddy publish 80/443, TLS nội bộ 8443–8450 |
+| Local integration | `compose.yaml` + `compose.integration.yaml` | Project `ride-hailing-mobile-integration`, loopback ports; enables messaging, matching, rescue, scheduled trips and the payment sandbox |
+| Identity demo (debug) | add `compose.demo.yaml` | Demo sessions for the debug build, Development only |
+| Local Notification + FCM | add `compose.notification.yaml` | Mounts the service account read-only, loopback port 8086 |
+| Single-host production | `deploy/prod/compose.yaml` | 12 services, only Caddy publishes 80/443, internal TLS on 8443–8450 |
 
-Cổng local: Gateway 8080 (demo dùng 8090), Identity 8081, Driver 8082, Trip 8083,
-Matching 8084, Payment 8085; PostgreSQL 5432, Redis 6379, RabbitMQ 5672/15672;
-Valhalla 8002. Lệnh chi tiết ở [operations.md](operations.md).
+Local ports: Gateway 8080 (the demo uses 8090), Identity 8081, Driver 8082, Trip
+8083, Matching 8084, Payment 8085; PostgreSQL 5432, Redis 6379, RabbitMQ
+5672/15672; Valhalla 8002. Commands are in [operations.md](operations.md).
 
-## 7. Quyết định kiến trúc và giới hạn
+## 7. Architecture decisions and limitations
 
-| Quyết định | Lý do | Hệ quả |
+| Decision | Reason | Consequence |
 |---|---|---|
-| Mỗi service một DB/role, deploy độc lập | Cưỡng chế ownership, cô lập lỗi | Phải dùng outbox/projection, vận hành 6 DB |
-| Gateway mỏng, owner kiểm quyền | Edge đơn giản | Policy lặp ở Gateway và service |
-| Outbox/inbox thay 2PC | Không mất message | Event trễ/trùng; cần idempotency, client refetch |
-| SSE + polling thay WebSocket | Đơn giản qua proxy | Không hai chiều, chat vẫn poll |
-| Pricing ở server + quote lock | Giá công bằng, client không sửa được | Phụ thuộc Valhalla |
-| Một APK, vai trò từ server | Một bản phân phối | Bản build chứa cả hai luồng |
-| Redis chỉ là projection | Redis lỗi không mất reservation | Projection có thể cũ; có job tự sửa |
-| Payment mô phỏng, FCM chỉ là gợi ý | Không cần nhà cung cấp/PCI; correctness không phụ thuộc push | Không có tiền thật; không bảo đảm giao |
+| One DB/role per service, independent deployment | Enforces ownership and isolates failures | Needs outbox/projections and 6 databases to operate |
+| Thin Gateway, owners check permissions | Simple edge | Policy is repeated in the Gateway and the services |
+| Outbox/inbox instead of 2PC | No message loss | Late/duplicate events; needs idempotency and client refetch |
+| SSE + polling instead of WebSocket | Simple through proxies | Not bidirectional; chat still polls |
+| Server-side pricing + quote lock | Fair fares that the client cannot change | Depends on Valhalla |
+| One APK, role from the server | One distribution | Each build contains both flows |
+| Redis is only a projection | A Redis failure does not lose reservations | The projection can be stale; a repair job fixes it |
+| Simulated payment, FCM only as a hint | No provider or PCI needed; correctness does not depend on push | No real money; no delivery guarantee |
 
-Giới hạn đã biết:
+Known limitations:
 
-- Dùng chung khoá HS256, không `kid`/JWKS; service token dài hạn, không refresh.
-  Admin API dùng key tĩnh, chưa có audit và UI.
-- Token trên Android lưu DataStore app-private, không mã hoá bằng Keystore. Token
-  FCM đổi giữa phiên chỉ được đăng ký lại ở lần `register()` kế tiếp.
-- Redis không bật AUTH (chỉ bảo vệ bằng network); RabbitMQ plaintext trong Docker;
-  Valhalla không auth/TLS riêng; không WAF/rate limit ở edge.
-- Chưa có job retention/xoá PII cho chuyến, chat, đánh giá.
-- Production chạy một host, không HA/SLA; schema Payment/Notification áp thủ công.
+- One shared HS256 key, no `kid`/JWKS; service tokens are long-lived and not
+  refreshed. The Admin API uses a static key, with no audit trail or UI.
+- Tokens on Android are stored in an app-private DataStore and not encrypted with
+  the Keystore. If the FCM token changes mid-session, it is registered again only
+  on the next `register()` call.
+- Redis runs without AUTH (protected only by the network); RabbitMQ is plaintext
+  inside Docker; Valhalla has no auth/TLS of its own; there is no WAF/rate limit
+  at the edge.
+- There is no retention/PII deletion job for trips, chats and ratings.
+- Production runs on one host without HA/SLA; the Payment/Notification schemas are
+  applied manually.
