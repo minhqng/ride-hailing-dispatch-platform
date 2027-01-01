@@ -61,6 +61,21 @@ class MintTokenTests(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertLess(claims_of(result.stdout.strip())["exp"], int(time.time()))
 
+    def test_driver_token_carries_approval_and_session(self) -> None:
+        key = secrets.token_urlsafe(48)
+        result = run_minter(key, "--role", "Driver", "--subject", "driver-1",
+                            "--driver-session-epoch", "3", "--driver-session-id", "session-1")
+        self.assertEqual(0, result.returncode, result.stderr)
+        claims = claims_of(result.stdout.strip())
+        self.assertIs(True, claims["driverApproved"])
+        self.assertEqual(("3", "session-1"), (claims["driver_session_epoch"], claims["driver_session_id"]))
+
+    def test_service_token_has_no_driver_claims(self) -> None:
+        key = secrets.token_urlsafe(48)
+        result = run_minter(key, "--role", "TripService", "--subject", "trip-service")
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertNotIn("driverApproved", claims_of(result.stdout.strip()))
+
 
 if __name__ == "__main__":
     unittest.main()

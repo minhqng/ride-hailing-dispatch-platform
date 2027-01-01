@@ -101,6 +101,8 @@ def main() -> int:
         "exp": now - 300 if args.expired else now + args.minutes * 60,
     }
     if args.role == "Driver":
+        # Gateway, Trip and Driver refuse Driver tokens without Identity's approval claim.
+        claims["driverApproved"] = True
         claims["driver_session_epoch"] = str(args.driver_session_epoch)
         claims["driver_session_id"] = args.driver_session_id
 
