@@ -175,6 +175,7 @@ python scripts/demo/driver_bot.py
 | The driver sees "Đang cập nhật vị trí" (Updating location) for a long time | Check GPS/network; on a device without GPS, send `set-test-provider-location` again |
 | The app cannot connect (option A) | Run `adb -s <serial> reverse tcp:8090 tcp:8090` again |
 | Tunnel returns 502 / is down (option B) | Run `start-demo.ps1` again and install the new APK |
+| The install fails with `INSTALL_FAILED_VERSION_DOWNGRADE` or `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The device has an earlier or differently signed build: run `adb -s <serial> uninstall dev.ridehailing.mobile.qa`, then install again (this signs the app out); `toi-demo.sh` does it by itself |
 | The sandbox checkout page does not open | Check `PAYMENT_SANDBOX_SECRET` and that Trip is running |
 | The host runs out of RAM | Close other applications; an emulator needs about 2.5 GB |
 | Destination search finds nothing; the pickup point stays at "Đang lấy GPS…" (Getting GPS…) | The app calls Nominatim directly (`nominatim.openstreetmap.org`), and some ISP DNS servers do not resolve `openstreetmap.org`. Change the device's DNS (Private DNS `dns.google`); emulators started by `toi-demo.sh` already use DNS 1.1.1.1/8.8.8.8 |

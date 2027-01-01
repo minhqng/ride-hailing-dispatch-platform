@@ -943,8 +943,9 @@ prepare_devices() {
     if [[ $(cat "$STATE/installed-$name.sha256" 2>/dev/null) != "$sha" ]] ||
       [[ -z $(adb -s "$serial" shell pm path "$APP_ID" 2>/dev/null) ]]; then
       if ! adb -s "$serial" install -r -g "$APK" >"$LOGS/install-$name.log" 2>&1; then
-        # A different signing key (e.g. a new demo keystore) needs a clean install.
-        grep -q 'INSTALL_FAILED_UPDATE_INCOMPATIBLE' "$LOGS/install-$name.log" ||
+        # A different signing key (e.g. a new demo keystore) or a build with a
+        # higher version code cannot be updated in place: install it clean.
+        grep -qE 'INSTALL_FAILED_(UPDATE_INCOMPATIBLE|VERSION_DOWNGRADE)' "$LOGS/install-$name.log" ||
           die "Installing the APK on $name failed: $(tail -n 2 "$LOGS/install-$name.log")"
         adb -s "$serial" uninstall "$APP_ID" >/dev/null 2>&1 || true
         adb -s "$serial" install -g "$APK" >"$LOGS/install-$name.log" 2>&1 ||
