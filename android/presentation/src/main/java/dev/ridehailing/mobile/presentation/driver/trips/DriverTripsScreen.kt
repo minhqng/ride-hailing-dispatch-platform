@@ -1134,8 +1134,17 @@ private fun filterEmptyMessage(filter: DriverTripsFilter): String = when (filter
 // Per-trip earnings history
 // ---------------------------------------------------------------------------
 
+/**
+ * A sandbox online payment outranks every cash state, as on the server: a trip
+ * booked as CASH and then paid online keeps `paymentMethod = CASH` and an
+ * unconfirmed cash collection, but its money is settled.
+ */
+private fun isEarningsTripOnlinePaid(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): Boolean =
+    trip.paymentStatus.equals("ONLINE_PAID", ignoreCase = true)
+
 /** Truthful money-state chip copy; never claims more than the server reported. */
 internal fun earningsTripMoneyStatusLabel(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): String {
+    if (isEarningsTripOnlinePaid(trip)) return "Đã thanh toán online"
     if (trip.paymentMethod.equals("CASH", ignoreCase = true)) {
         return when (trip.cashConfirmed) {
             true -> "Đã thu (tài xế xác nhận)"
@@ -1150,9 +1159,23 @@ internal fun earningsTripMoneyStatusLabel(trip: dev.ridehailing.mobile.domain.dr
         trip.paymentStatus?.equals("NOT_CHARGED", ignoreCase = true) == true -> "Chưa thu tiền"
         trip.paymentStatus?.equals("CAPTURE_PENDING", ignoreCase = true) == true ->
             "Đang xác nhận thu tiền"
+        trip.paymentStatus?.equals("NOT_AUTHORIZED", ignoreCase = true) == true -> "Chưa uỷ quyền"
+        // The capture outcome is unresolved; same copy as the trip detail screen.
+        trip.paymentStatus?.equals("REQUIRES_REVIEW", ignoreCase = true) == true -> "Đang chờ duyệt"
         else -> "Không rõ trạng thái"
     }
 }
+
+/** Success only for money the server reports as settled. */
+internal fun earningsTripMoneyStatusStyle(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): StatusStyle =
+    when {
+        isEarningsTripOnlinePaid(trip) -> StatusStyle.SUCCESS
+        trip.paymentMethod.equals("CASH", ignoreCase = true) ->
+            if (trip.cashConfirmed == true) StatusStyle.SUCCESS else StatusStyle.NEUTRAL
+        trip.paymentStatus.equals("CAPTURED", ignoreCase = true) -> StatusStyle.SUCCESS
+        trip.paymentStatus.equals("REQUIRES_REVIEW", ignoreCase = true) -> StatusStyle.WARNING
+        else -> StatusStyle.NEUTRAL
+    }
 
 /** Truthful tip caption; recorded is never rendered as earned. */
 internal fun earningsTripTipLabel(trip: dev.ridehailing.mobile.domain.driver.DriverEarningsTrip): String =
@@ -1326,14 +1349,7 @@ private fun EarningsTripCard(
                 )
                 StatusChip(
                     label = earningsTripMoneyStatusLabel(trip),
-                    style = when {
-                        trip.paymentMethod.equals("CASH", ignoreCase = true) &&
-                            trip.cashConfirmed == true -> StatusStyle.SUCCESS
-                        !trip.paymentMethod.equals("CASH", ignoreCase = true) &&
-                            trip.paymentStatus?.equals("CAPTURED", ignoreCase = true) == true ->
-                            StatusStyle.SUCCESS
-                        else -> StatusStyle.NEUTRAL
-                    },
+                    style = earningsTripMoneyStatusStyle(trip),
                     modifier = Modifier.testTag("earnings_trip_${trip.tripId}_status")
                 )
             }

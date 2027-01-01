@@ -108,7 +108,15 @@ public sealed class SandboxPaymentApiTests(TripPostgresFixture postgres) : IAsyn
     private sealed record CompletedSeed(
         Trip.Domain.Trip Trip, string RiderId, string DriverId, long FareMinor);
 
-    private async Task<CompletedSeed> SeedCompletedAsync()
+    private HttpClient DriverClient(WebApplicationFactory<Program> host, string driverId)
+    {
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-Sub", driverId);
+        client.DefaultRequestHeaders.Add("X-Test-Role", "Driver");
+        return client;
+    }
+
+    private async Task<CompletedSeed> SeedCompletedAsync(long? tipMinor = null)
     {
         var riderId = "sandbox-rider-" + Guid.NewGuid().ToString("N");
         var driverId = "sandbox-driver-" + Guid.NewGuid().ToString("N");
@@ -128,7 +136,14 @@ public sealed class SandboxPaymentApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.True(trip.CompleteTrip(driverId, reservation, 0, at.AddMinutes(6)));
 
         await using (var db = new TripDbContext(TripOptions))
+        {
             await new TripRepository(db).AddAsync(trip);
+            if (tipMinor is { } tip)
+            {
+                db.Ratings.Add(TripRating.Create(trip.TripId, riderId, driverId, 5, tip, at.AddMinutes(7)));
+                await db.SaveChangesAsync();
+            }
+        }
         return new(trip, riderId, driverId, fare.AmountMinor);
     }
 
@@ -298,6 +313,61 @@ public sealed class SandboxPaymentApiTests(TripPostgresFixture postgres) : IAsyn
         Assert.NotNull(session.PaidAt);
         Assert.Equal(sessionId, row.OnlinePaymentSessionId);
         Assert.Equal(session.PaidAt, row.OnlinePaidAt);
+    }
+
+    [Fact]
+    public async Task Online_payment_of_a_cash_trip_settles_the_fare_and_leaves_the_tip_uncollected()
+    {
+        const long tip = 15_000;
+        var seed = await SeedCompletedAsync(tip);
+        using var rider = RiderClient(enabledHost, seed.RiderId);
+        using var driver = DriverClient(enabledHost, seed.DriverId);
+        using var browser = enabledHost.CreateClient();
+
+        // Unpaid cash: the tip goes with the cash handover.
+        var receipt = await ReceiptAsync(rider, seed.Trip.TripId);
+        Assert.Equal("CASH_PENDING_COLLECTION",
+            receipt.GetProperty("payment").GetProperty("status").GetString());
+        Assert.Equal("OUT_OF_BAND", receipt.GetProperty("fare").GetProperty("tipStatus").GetString());
+        var item = await EarningsTripAsync(driver);
+        Assert.Equal("CASH_PENDING_COLLECTION", item.GetProperty("paymentStatus").GetString());
+        Assert.Equal("OUT_OF_BAND", item.GetProperty("tipStatus").GetString());
+
+        var started = await StartSessionAsync(rider, seed.Trip.TripId);
+        Assert.Equal(seed.FareMinor, started.GetProperty("amountMinor").GetInt64());
+        using var ipn = await browser.PostAsync("sandbox/ipn",
+            SignedForm(started.GetProperty("sessionId").GetGuid(), SandboxPaymentStatus.Paid));
+        Assert.Equal(HttpStatusCode.OK, ipn.StatusCode);
+
+        // Paid online: the fare is settled, the tip was never part of the charge.
+        receipt = await ReceiptAsync(rider, seed.Trip.TripId);
+        Assert.Equal("ONLINE_PAID", receipt.GetProperty("payment").GetProperty("status").GetString());
+        Assert.Equal(seed.FareMinor, receipt.GetProperty("fare").GetProperty("chargedMinor").GetInt64());
+        Assert.Equal("RECORDED_NOT_COLLECTED",
+            receipt.GetProperty("fare").GetProperty("tipStatus").GetString());
+
+        item = await EarningsTripAsync(driver);
+        Assert.Equal(seed.Trip.TripId, item.GetProperty("tripId").GetGuid());
+        Assert.Equal("CASH", item.GetProperty("paymentMethod").GetString());
+        Assert.Equal("ONLINE_PAID", item.GetProperty("paymentStatus").GetString());
+        Assert.False(item.GetProperty("cashConfirmed").GetBoolean());
+        Assert.True(item.GetProperty("onlinePaid").GetBoolean());
+        Assert.Equal(tip, item.GetProperty("tipMinor").GetInt64());
+        Assert.Equal("RECORDED_NOT_COLLECTED", item.GetProperty("tipStatus").GetString());
+    }
+
+    private static async Task<JsonElement> ReceiptAsync(HttpClient rider, Guid tripId)
+    {
+        using var response = await rider.GetAsync($"rides/{tripId}/receipt");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await JsonAsync(response);
+    }
+
+    private static async Task<JsonElement> EarningsTripAsync(HttpClient driver)
+    {
+        using var response = await driver.GetAsync("driver/earnings/trips");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return Assert.Single((await JsonAsync(response)).GetProperty("items").EnumerateArray());
     }
 
     [Fact]

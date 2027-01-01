@@ -324,9 +324,7 @@ public static class DriverEarningsEndpoints
                     row.FareCommissionMinor ?? 0,
                     DriverNet(row.FareDriverNetMinor, row.FareAmountMinor, IsLegacyPriceVersion(row.FarePriceVersion)),
                     tip,
-                    tip == 0 ? RiderProductEndpoints.TipStatusNone :
-                        isCash ? RiderProductEndpoints.TipStatusOutOfBand :
-                        RiderProductEndpoints.TipStatusRecordedNotCollected,
+                    RiderProductEndpoints.TipStatusFor(tip, isCash, row.OnlinePaidAt is not null),
                     TruthfulPaymentStatus(row, currentSaga, confirmed),
                     confirmed,
                     row.FarePriceVersion ?? string.Empty,

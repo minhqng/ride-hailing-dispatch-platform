@@ -2,6 +2,7 @@ package dev.ridehailing.mobile.presentation.driver.trips
 
 import dev.ridehailing.mobile.domain.driver.DailyEarnings
 import dev.ridehailing.mobile.domain.driver.DriverDailyEarnings
+import dev.ridehailing.mobile.domain.driver.DriverEarningsTrip
 import dev.ridehailing.mobile.domain.driver.DriverEarningsSummary
 import dev.ridehailing.mobile.domain.driver.DriverStatus
 import dev.ridehailing.mobile.presentation.designsystem.components.StatusStyle
@@ -164,5 +165,73 @@ class DriverTripsPresentationTest {
             driverTripsCountLabel(DriverEarningsUiState.Loading, hasActiveTrip = true) ==
                 "Đang phục vụ"
         )
+    }
+
+    private fun earningsTrip(
+        paymentMethod: String = "CASH",
+        paymentStatus: String? = "CASH_PENDING_COLLECTION",
+        cashConfirmed: Boolean? = false
+    ) = DriverEarningsTrip(
+        tripId = "trip-1",
+        completedAt = "2026-12-20T08:00:00Z",
+        serviceTier = "MOTORBIKE",
+        paymentMethod = paymentMethod,
+        fareMinor = 50_000L,
+        paymentStatus = paymentStatus,
+        cashConfirmed = cashConfirmed
+    )
+
+    @Test
+    fun `cash trip paid online shows online paid instead of pending cash`() {
+        val trip = earningsTrip(paymentStatus = "ONLINE_PAID", cashConfirmed = false)
+
+        assertEquals("Đã thanh toán online", earningsTripMoneyStatusLabel(trip))
+        assertEquals(StatusStyle.SUCCESS, earningsTripMoneyStatusStyle(trip))
+    }
+
+    @Test
+    fun `unpaid cash trip still waits for cash collection`() {
+        val trip = earningsTrip()
+
+        assertEquals("Chờ thu tiền mặt", earningsTripMoneyStatusLabel(trip))
+        assertEquals(StatusStyle.NEUTRAL, earningsTripMoneyStatusStyle(trip))
+    }
+
+    @Test
+    fun `confirmed cash collection is a settled chip`() {
+        val trip = earningsTrip(paymentStatus = "CASH_COLLECTED", cashConfirmed = true)
+
+        assertEquals("Đã thu (tài xế xác nhận)", earningsTripMoneyStatusLabel(trip))
+        assertEquals(StatusStyle.SUCCESS, earningsTripMoneyStatusStyle(trip))
+    }
+
+    @Test
+    fun `simulated non-cash capture keeps its own status`() {
+        val captured = earningsTrip(paymentMethod = "CARD", paymentStatus = "CAPTURED", cashConfirmed = false)
+        val authorized = earningsTrip(paymentMethod = "CARD", paymentStatus = "AUTHORIZED", cashConfirmed = false)
+
+        assertEquals("Đã thanh toán (mô phỏng)", earningsTripMoneyStatusLabel(captured))
+        assertEquals(StatusStyle.SUCCESS, earningsTripMoneyStatusStyle(captured))
+        assertEquals("Đã uỷ quyền", earningsTripMoneyStatusLabel(authorized))
+        assertEquals(StatusStyle.NEUTRAL, earningsTripMoneyStatusStyle(authorized))
+    }
+
+    @Test
+    fun `unresolved capture and missing authorization have their own labels`() {
+        val review = earningsTrip(paymentMethod = "CARD", paymentStatus = "REQUIRES_REVIEW", cashConfirmed = false)
+        val notAuthorized = earningsTrip(paymentMethod = "WALLET", paymentStatus = "NOT_AUTHORIZED", cashConfirmed = false)
+
+        assertEquals("Đang chờ duyệt", earningsTripMoneyStatusLabel(review))
+        assertEquals(StatusStyle.WARNING, earningsTripMoneyStatusStyle(review))
+        assertEquals("Chưa uỷ quyền", earningsTripMoneyStatusLabel(notAuthorized))
+        assertEquals(StatusStyle.NEUTRAL, earningsTripMoneyStatusStyle(notAuthorized))
+    }
+
+    @Test
+    fun `status the server never sent stays unknown`() {
+        val missing = earningsTrip(paymentMethod = "CARD", paymentStatus = null, cashConfirmed = null)
+
+        assertEquals("Không rõ trạng thái", earningsTripMoneyStatusLabel(missing))
+        assertEquals(StatusStyle.NEUTRAL, earningsTripMoneyStatusStyle(missing))
     }
 }

@@ -60,6 +60,13 @@ public static class RiderProductEndpoints
     public const string PaymentStatusCashCollected = CashCollectionConfirmation.CashCollected;
     public const string PaymentStatusOnlinePaid = SandboxPaymentPolicy.OnlinePaid;
 
+    // Tips live on the rating and have no payment operation. A cash handover
+    // settles them out of band; an online payment charges only the frozen fare,
+    // so a CASH trip paid online leaves its tip recorded and uncollected.
+    public static string TipStatusFor(long tipMinor, bool isCash, bool onlinePaid) =>
+        tipMinor == 0 ? TipStatusNone :
+        isCash && !onlinePaid ? TipStatusOutOfBand : TipStatusRecordedNotCollected;
+
     public sealed record ReceiptPaymentDto(string Method, bool Authorized, string Status)
     {
         // The capture outcome is unresolved for the current round (reconciliation
@@ -300,9 +307,7 @@ public static class RiderProductEndpoints
                 chargedMinor = 0;
             }
 
-            // Tips live on the rating and have no payment operation.
-            var tipStatus = tip == 0 ? TipStatusNone :
-                isCash ? TipStatusOutOfBand : TipStatusRecordedNotCollected;
+            var tipStatus = TipStatusFor(tip, isCash, onlinePaidAt is not null);
 
             var distanceKm = domain.Fare.DistanceMeters > 0
                 ? domain.Fare.DistanceMeters / 1000.0
